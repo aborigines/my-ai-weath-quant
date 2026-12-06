@@ -4,16 +4,16 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::common::{
-    build_ordered_weights, calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets,
-    compute_sma, downsample_curve, finalize_monthly_switches, i18n, normalize_ym,
-    parse_asset_filter, parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow,
-    CapitalCalc, CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode,
-    TargetAllocation, YearlyRow,
+    build_daily_rebal_dates, build_ordered_weights, calc_cagr, calc_capital_plan,
+    calc_yearly_rows_cf, collect_held_assets, compute_sma, downsample_curve,
+    finalize_monthly_switches, i18n, normalize_ym, parse_asset_filter, parse_deposit_events,
+    parse_order_mode, sum_deposit_cash, BenchmarkRow, CapitalCalc, CurvePoint, DailyBar,
+    DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, YearlyRow,
 };
 
-pub const WEALTHX_TICKERS: [&str; 8] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SGOV", "THB=X"];
+pub const WEALTHX_TICKERS: [&str; 9] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV", "THB=X"];
 const CORE_MASTERS: [&str; 6] = ["IVV", "QQQM", "VT", "GLDM", "SMH", "SGOV"];
-const ALL_MASTERS: [&str; 7] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SGOV"];
+const ALL_MASTERS: [&str; 8] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV"];
 const LOOKBACKS: [usize; 3] = [21, 63, 126];
 
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -21,6 +21,7 @@ enum FundTier {
     SeriesX,
     WarTheme,
     Semi,
+    HighDiv,
     Gov,
     Mmf,
 }
@@ -34,16 +35,17 @@ struct FundMeta {
     defensive: bool,
 }
 
-pub const WEALTHX_UNIVERSE: [&str; 6] = [
+pub const WEALTHX_UNIVERSE: [&str; 7] = [
     "TLUS500-UH-X",
     "TLUSNDQ-UH-X",
     "TLWORLD-X",
     "ONE-GOLD-X-UH",
     "TLDEFENSE",
     "SCBSEMI(A)",
+    "TLUSHD",
 ];
 
-const RISK_FUNDS: [FundMeta; 6] = [
+const RISK_FUNDS: [FundMeta; 7] = [
     FundMeta {
         code: "TLUS500-UH-X",
         rmf: "TLUS500RMF",
@@ -92,6 +94,14 @@ const RISK_FUNDS: [FundMeta; 6] = [
         tier: FundTier::Semi,
         defensive: false,
     },
+    FundMeta {
+        code: "TLUSHD",
+        rmf: "TLUSHD",
+        master: "SCHD",
+        role: "[[@@eng.wx.roleHighDiv]]",
+        tier: FundTier::HighDiv,
+        defensive: false,
+    },
 ];
 
 fn find_fund(code: &str) -> Option<&'static FundMeta> {
@@ -102,6 +112,7 @@ fn find_fund(code: &str) -> Option<&'static FundMeta> {
 pub struct WealthxQuery {
     pub capital: Option<f64>,
     pub top_k: Option<usize>,
+    pub rebal_days: Option<usize>,
     pub buy_fee: Option<f64>,
     pub sell_fee: Option<f64>,
     pub mgmt_fee_yr: Option<f64>,
@@ -384,6 +395,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                     FundTier::SeriesX => mgmt_fee_yr,
                     FundTier::WarTheme => 0.005,
                     FundTier::Semi => 0.0116,
+                    FundTier::HighDiv => 0.0148,
                     FundTier::Gov | FundTier::Mmf => 0.0015,
                 };
                 let v = px * fx * (1.0 - drag_yr).powf(yrs);
@@ -419,15 +431,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
     let last_eval_idx = *eval_indices.last().unwrap();
 
     let eval_dates: Vec<String> = eval_indices.iter().map(|&i| dates[i].clone()).collect();
-    let mut rebal_dates = HashMap::new();
-    let mut prev_ym = String::new();
-    for d in &eval_dates {
-        let ym = &d[..7];
-        if ym != prev_ym {
-            rebal_dates.insert(d.clone(), ());
-            prev_ym = ym.to_string();
-        }
-    }
+    let rebal_dates = build_daily_rebal_dates(&eval_dates, q.rebal_days);
 
     let mut cash = capital;
     let mut units: HashMap<String, f64> = HashMap::new();
@@ -473,10 +477,11 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         FundTier::Mmf | FundTier::Gov => 0.0,
         FundTier::WarTheme => 0.005,
         FundTier::Semi => 0.0107,
+        FundTier::HighDiv => 0.01,
         FundTier::SeriesX => buy_fee,
     };
     let f_sell = |code: &str| match tier_of(code) {
-        FundTier::Mmf | FundTier::Gov | FundTier::WarTheme | FundTier::Semi => 0.0,
+        FundTier::Mmf | FundTier::Gov | FundTier::WarTheme | FundTier::Semi | FundTier::HighDiv => 0.0,
         FundTier::SeriesX => sell_fee,
     };
 
@@ -729,6 +734,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         ("Hold TLUS500-UH-X (IVV)".to_string(), "TLUS500-UH-X", buy_fee, "S&P 500 Unhedged".to_string()),
         ("Hold TLWORLD-X (VT)".to_string(), "TLWORLD-X", buy_fee, i18n("eng.wx.bhWorld", &[])),
         ("Hold TLDEFENSE (SHLD*)".to_string(), "TLDEFENSE", 0.005, i18n("eng.wx.bhDefense", &[])),
+        ("Hold TLUSHD (SCHD)".to_string(), "TLUSHD", 0.01, i18n("eng.wx.bhHighDiv", &[])),
         ("Hold TLUSGOV (SGOV UH)".to_string(), "TLUSGOV", 0.0, i18n("eng.wx.bhUsgov", &[])),
         (i18n("eng.wx.bhMmfName", &[]), "TLMMF-A", 0.0, i18n("eng.wx.bhMmfNote", &[])),
     ] {

@@ -440,6 +440,43 @@ pub fn i18n(key: &str, params: &[(&str, String)]) -> String {
     out
 }
 
+pub fn build_daily_rebal_dates(
+    eval_dates: &[String],
+    rebal_days: Option<usize>,
+) -> std::collections::HashMap<String, ()> {
+    let mut rebal_dates = std::collections::HashMap::new();
+    match rebal_days {
+        None | Some(30) => {
+            let mut prev_ym = String::new();
+            for d in eval_dates {
+                let ym = &d[..7];
+                if ym != prev_ym {
+                    rebal_dates.insert(d.clone(), ());
+                    prev_ym = ym.to_string();
+                }
+            }
+        }
+        Some(raw_days) => {
+            let step = raw_days.clamp(1, 365) as i64;
+            let mut last_dt: Option<chrono::NaiveDate> = None;
+            for d in eval_dates {
+                let Ok(cur) = chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d") else {
+                    continue;
+                };
+                let hit = match last_dt {
+                    None => true,
+                    Some(prev) => (cur - prev).num_days() >= step,
+                };
+                if hit {
+                    rebal_dates.insert(d.clone(), ());
+                    last_dt = Some(cur);
+                }
+            }
+        }
+    }
+    rebal_dates
+}
+
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum OrderMode {
     Momentum,

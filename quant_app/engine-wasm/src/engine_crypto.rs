@@ -136,7 +136,7 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
     let active_assets = parse_asset_filter(q.assets.as_deref(), &CRYPTO_SYMBOLS);
     let allowed_set: HashSet<&str> = active_assets.iter().map(|s| s.as_str()).collect();
     let top_k = q.top_k.unwrap_or(2).clamp(1, active_assets.len().max(1));
-    let rebal_days = q.rebal_days.unwrap_or(7).clamp(1, 90);
+    let rebal_days = q.rebal_days.unwrap_or(7).clamp(1, 365);
     let leverage = q.leverage.unwrap_or(1.0).max(1.0);
     let borrow_apr = q.borrow_apr.unwrap_or(12.0).max(0.0);
     let target_daily = q.target_daily.unwrap_or(30.0).max(1.0);

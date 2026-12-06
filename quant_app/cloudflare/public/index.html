@@ -200,13 +200,7 @@
           <div id="calc-area" class="mt-3"></div>
         </div>
         <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 xl:col-span-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h2 class="text-sm font-bold" data-i18n="card.monthlySwitches">Monthly Rotation Timeline</h2>
-            <div class="join border border-base-300 rounded-lg overflow-hidden" role="group">
-              <button class="btn btn-xs join-item btn-primary" type="button" data-monthly-filter="changes" data-i18n="monthly.changesOnly">Switches Only</button>
-              <button class="btn btn-xs join-item btn-ghost bg-base-200" type="button" data-monthly-filter="all" data-i18n="monthly.allMonths">All Months</button>
-            </div>
-          </div>
+          <h2 class="text-sm font-bold mb-2" data-i18n="card.monthlySwitches">Monthly Rotation Timeline</h2>
           <div id="monthly-area" class="max-h-72 overflow-y-auto overflow-x-auto"></div>
         </div>
       </div>
@@ -383,7 +377,8 @@
         { id: 'TLWORLD-X', label: 'TLWORLD' },
         { id: 'ONE-GOLD-X-UH', label: 'ONE-GOLD' },
         { id: 'TLDEFENSE', label: 'TLDEFENSE' },
-        { id: 'SCBSEMI(A)', label: 'SCBSEMI(A)' }
+        { id: 'SCBSEMI(A)', label: 'SCBSEMI(A)' },
+        { id: 'TLUSHD', label: 'TLUSHD' }
       ],
       etf: [
         { id: 'VTI', label: 'VTI' },
@@ -409,8 +404,8 @@
         { id: 'margin15', titleKey: 'preset.margin15.title', subKey: 'preset.margin15.sub', cfg: { top_k: 2, rebal_days: 7, leverage: 1.5, assets: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','PAXGUSDT'] } }
       ],
       wealthx: [
-        { id: 'wx_full', titleKey: 'preset.wx_full.title', subKey: 'preset.wx_full.sub', cfg: { top_k: 1, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)'] } },
-        { id: 'wx_top2', titleKey: 'preset.wx_top2.title', subKey: 'preset.wx_top2.sub', cfg: { top_k: 2, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)'] } },
+        { id: 'wx_full', titleKey: 'preset.wx_full.title', subKey: 'preset.wx_full.sub', cfg: { top_k: 1, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)','TLUSHD'] } },
+        { id: 'wx_top2', titleKey: 'preset.wx_top2.title', subKey: 'preset.wx_top2.sub', cfg: { top_k: 2, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)','TLUSHD'] } },
         { id: 'wx_core4', titleKey: 'preset.wx_core4.title', subKey: 'preset.wx_core4.sub', cfg: { top_k: 1, cash_fund: 'TLMMF-A', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH'] } },
         { id: 'wx_rmf', titleKey: 'preset.wx_rmf.title', subKey: 'preset.wx_rmf.sub', cfg: { top_k: 1, cash_fund: 'TLMMF-A', rmf: true, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','TLDEFENSE','SCBSEMI(A)'] } }
       ],
@@ -531,7 +526,6 @@
     let displayCurrency = getCurrencyCookie();
     let viewMode = 'all';
     let scoreSort = 'score';
-    let monthlyFilter = 'changes';
     let fxRate = savedFx || DEFAULT_FX;
     let fxCustom = savedFx !== null;
     let fxDate = savedFx !== null ? t('fx.customLabel') : '';
@@ -553,8 +547,8 @@
 
     const state = {
       crypto: { capital: 1000, top_k: 2, rebal_days: 7, leverage: 1.0, borrow_apr: 12, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('crypto'), order_mode: 'start_first' },
-      wealthx: { capital: 35000, top_k: 1, cash_fund: 'TLUSGOV', buy_fee: 0.001, sell_fee: 0.003, target_daily: 1000, rmf: false, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('wealthx'), order_mode: 'start_first' },
-      etf: { capital: 1000, top_k: 2, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('etf'), order_mode: 'start_first' }
+      wealthx: { capital: 35000, top_k: 1, rebal_days: 30, cash_fund: 'TLUSGOV', buy_fee: 0.001, sell_fee: 0.003, target_daily: 1000, rmf: false, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('wealthx'), order_mode: 'start_first' },
+      etf: { capital: 1000, top_k: 2, rebal_days: 30, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('etf'), order_mode: 'start_first' }
     };
 
     const searchState = {
@@ -564,6 +558,11 @@
       toDate: '',
       sort: 'dt_desc',
       limit: 100
+    };
+
+    const clampRebalDays = (v, fallback) => {
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? Math.min(365, Math.max(1, n)) : fallback;
     };
 
     function sanitizeAssets(tab, arr, allowEmpty = false) {
@@ -589,6 +588,7 @@
         const entry = {
           capital: Number(s.capital) > 0 ? Number(Number(s.capital).toFixed(2)) : 0,
           top_k: Number(s.top_k) >= 1 ? parseInt(s.top_k, 10) : 1,
+          rebal_days: clampRebalDays(s.rebal_days, tab === 'crypto' ? 7 : 30),
           target_daily: Number(s.target_daily) > 0 ? Number(Number(s.target_daily).toFixed(2)) : 0,
           start_ym: isYmStr(s.start_ym) ? s.start_ym : '',
           end_ym: isYmStr(s.end_ym) ? s.end_ym : '',
@@ -598,7 +598,6 @@
           order_mode: (s.order_mode === 'sequence' || s.order_mode === 'momentum' || s.order_mode === 'start_first') ? s.order_mode : 'start_first'
         };
         if (tab === 'crypto') {
-          entry.rebal_days = Number(s.rebal_days) > 0 ? parseInt(s.rebal_days, 10) : 7;
           entry.leverage = Number(s.leverage) >= 1 ? Number(s.leverage) : 1.0;
           entry.borrow_apr = Number.isFinite(Number(s.borrow_apr)) && Number(s.borrow_apr) >= 0 ? Number(s.borrow_apr) : 12;
         } else if (tab === 'wealthx') {
@@ -619,12 +618,12 @@
         if (!entry || typeof entry !== 'object') continue;
         if (Number(entry.capital) > 0) state[tab].capital = Number(entry.capital);
         if (Number(entry.top_k) >= 1) state[tab].top_k = parseInt(entry.top_k, 10);
+        if (Number(entry.rebal_days) > 0) state[tab].rebal_days = clampRebalDays(entry.rebal_days, state[tab].rebal_days);
         if (Number(entry.target_daily) > 0) state[tab].target_daily = Number(entry.target_daily);
         if (isYmStr(entry.start_ym)) state[tab].start_ym = entry.start_ym;
         if (isYmStr(entry.end_ym)) state[tab].end_ym = entry.end_ym;
         if (Number(entry.monthly_dca) > 0) state[tab].monthly_dca = Number(entry.monthly_dca);
         if (tab === 'crypto') {
-          if (Number(entry.rebal_days) > 0) state[tab].rebal_days = parseInt(entry.rebal_days, 10);
           if (Number(entry.leverage) >= 1) state[tab].leverage = Number(entry.leverage);
           if (entry.borrow_apr != null && Number.isFinite(Number(entry.borrow_apr)) && Number(entry.borrow_apr) >= 0) {
             state[tab].borrow_apr = Number(entry.borrow_apr);
@@ -705,17 +704,6 @@
       scoreSort = mode === 'basket' ? 'basket' : 'score';
       document.querySelectorAll('[data-score-sort]').forEach(b => {
         const active = b.dataset.scoreSort === scoreSort;
-        b.classList.toggle('btn-primary', active);
-        b.classList.toggle('btn-ghost', !active);
-        b.classList.toggle('bg-base-200', !active);
-      });
-      if (lastData && currentTab !== 'search') renderData(lastData);
-    }
-
-    function applyMonthlyFilter(mode) {
-      monthlyFilter = mode === 'all' ? 'all' : 'changes';
-      document.querySelectorAll('[data-monthly-filter]').forEach(b => {
-        const active = b.dataset.monthlyFilter === monthlyFilter;
         b.classList.toggle('btn-primary', active);
         b.classList.toggle('btn-ghost', !active);
         b.classList.toggle('bg-base-200', !active);
@@ -1217,16 +1205,17 @@
 
       let coreFields = `<div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital', { unit: unitTxt }))}</label><input id="in-cap" class="input input-sm input-bordered w-full bg-base-200/70 font-semibold" type="number" step="${capStep}" value="${dispCap}"></div>`;
       coreFields += `<div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</label><select id="in-topk" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${topKOpts}</select></div>`;
+      coreFields += `
+        <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.rebal'))}</label>
+          <input id="in-rebal" list="rebal-presets" class="input input-sm input-bordered w-full bg-base-200/70 font-semibold" type="number" min="1" max="365" step="1" value="${s.rebal_days}">
+          <datalist id="rebal-presets"><option value="1"></option><option value="3"></option><option value="7"></option><option value="14"></option><option value="30"></option><option value="60"></option><option value="90"></option></datalist>
+        </div>`;
 
       let advStrategyFields = '';
       if (currentTab === 'crypto') {
         coreFields += `
           <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.leverage'))}</label>
             <select id="in-lev" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold"><option value="1" ${s.leverage==1?'selected':''}>${escapeHtml(t('ctrl.lev1'))}</option><option value="1.5" ${s.leverage==1.5?'selected':''}>${escapeHtml(t('ctrl.lev15'))}</option><option value="2" ${s.leverage==2?'selected':''}>2.0x</option><option value="3" ${s.leverage==3?'selected':''}>${escapeHtml(t('ctrl.lev3'))}</option></select>
-          </div>`;
-        advStrategyFields = `
-          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.rebal'))}</label>
-            <select id="in-rebal" class="select select-sm select-bordered w-full bg-base-100 font-semibold"><option value="7" ${s.rebal_days==7?'selected':''}>${escapeHtml(t('ctrl.rebalDays', { d: 7 }))}</option><option value="14" ${s.rebal_days==14?'selected':''}>${escapeHtml(t('ctrl.rebalDays', { d: 14 }))}</option><option value="30" ${s.rebal_days==30?'selected':''}>${escapeHtml(t('ctrl.rebalDays', { d: 30 }))}</option></select>
           </div>`;
       } else if (currentTab === 'wealthx') {
         coreFields += `
@@ -1422,10 +1411,10 @@
 
       const topkEl = document.getElementById('in-topk');
       if (topkEl) s.top_k = parseInt(topkEl.value, 10) || s.top_k;
+      const rebEl = document.getElementById('in-rebal');
+      if (rebEl) s.rebal_days = clampRebalDays(rebEl.value, s.rebal_days);
       if (currentTab === 'crypto') {
-        const rebEl = document.getElementById('in-rebal');
         const levEl = document.getElementById('in-lev');
-        if (rebEl) s.rebal_days = parseInt(rebEl.value, 10) || 7;
         if (levEl) s.leverage = parseFloat(levEl.value) || 1.0;
       } else if (currentTab === 'wealthx') {
         const cashEl = document.getElementById('in-cash');
@@ -1948,7 +1937,7 @@
           inList: isFirst ? curr : curr.filter(h => !prev.includes(h))
         };
       });
-      const monthlyRows = (monthlyFilter === 'changes' ? monthlyEnriched.filter(r => r.changed) : monthlyEnriched).slice().reverse();
+      const monthlyRows = monthlyEnriched.slice().reverse();
       document.getElementById('monthly-area').innerHTML = monthlyRows.length === 0
         ? `<p class="text-xs text-base-content/60">${escapeHtml(t('monthly.empty'))}</p>`
         : `<table class="table table-xs w-full">
@@ -2214,9 +2203,6 @@
       });
       document.querySelectorAll('[data-score-sort]').forEach(btn => {
         btn.addEventListener('click', () => applyScoreSort(btn.dataset.scoreSort));
-      });
-      document.querySelectorAll('[data-monthly-filter]').forEach(btn => {
-        btn.addEventListener('click', () => applyMonthlyFilter(btn.dataset.monthlyFilter));
       });
       document.getElementById('cur-usd').addEventListener('click', () => setCurrency('USD'));
       document.getElementById('cur-thb').addEventListener('click', () => setCurrency('THB'));

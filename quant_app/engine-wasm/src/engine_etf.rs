@@ -4,11 +4,11 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::common::{
-    build_ordered_weights, calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets,
-    compute_sma, downsample_curve, finalize_monthly_switches, i18n, normalize_ym,
-    parse_asset_filter, parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow,
-    CapitalCalc, CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode,
-    TargetAllocation, YearlyRow,
+    build_daily_rebal_dates, build_ordered_weights, calc_cagr, calc_capital_plan,
+    calc_yearly_rows_cf, collect_held_assets, compute_sma, downsample_curve,
+    finalize_monthly_switches, i18n, normalize_ym, parse_asset_filter, parse_deposit_events,
+    parse_order_mode, sum_deposit_cash, BenchmarkRow, CapitalCalc, CurvePoint, DailyBar,
+    DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, YearlyRow,
 };
 
 pub const ETF_SYMBOLS: [&str; 7] = ["VTI", "QQQ", "GLD", "TLT", "SHLD", "XLE", "SGOV"];
@@ -21,6 +21,7 @@ const LOOKBACKS: [usize; 3] = [21, 63, 126];
 pub struct EtfQuery {
     pub capital: Option<f64>,
     pub top_k: Option<usize>,
+    pub rebal_days: Option<usize>,
     pub fee: Option<f64>,
     pub target_daily: Option<f64>,
     pub start_date: Option<String>,
@@ -276,16 +277,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
     }
     let last_eval_idx = *eval_indices.last().unwrap();
     let eval_dates: Vec<String> = eval_indices.iter().map(|&i| dates[i].clone()).collect();
-
-    let mut rebal_dates = HashMap::new();
-    let mut prev_ym = String::new();
-    for d in &eval_dates {
-        let ym = &d[..7];
-        if ym != prev_ym {
-            rebal_dates.insert(d.clone(), ());
-            prev_ym = ym.to_string();
-        }
-    }
+    let rebal_dates = build_daily_rebal_dates(&eval_dates, q.rebal_days);
 
     let mut cash = capital;
     let mut pos: HashMap<String, f64> = HashMap::new();
