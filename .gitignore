@@ -1,11 +1,14 @@
 # === Project-Specific Rules (my-ai-weath-quant) ===
 # Rust build artifacts & binaries
-quant_app/target/
-!quant_app/Cargo.lock
+quant_app/engine-wasm/target/
+quant_app/cloudflare/target/
+quant_app/cloudflare/build/
+!quant_app/engine-wasm/Cargo.lock
+!quant_app/cloudflare/Cargo.lock
 !quant_app/cloudflare/public/quant_wasm.wasm
 
 # Cached market data lakes & SQLite snapshots (generated locally or synced to R2)
-quant_app/data/
+quant_app/prep-data/data/
 crypto_quant/data/
 wealthx_quant/data/
 etf_quant/data/

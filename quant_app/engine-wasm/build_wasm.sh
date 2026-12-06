@@ -7,7 +7,7 @@ rustup target add wasm32-unknown-unknown >/dev/null
 cargo build --lib --target wasm32-unknown-unknown --release
 
 SRC="$SCRIPT_DIR/target/wasm32-unknown-unknown/release/quant_wasm.wasm"
-DST="$SCRIPT_DIR/cloudflare/public/quant_wasm.wasm"
+DST="$SCRIPT_DIR/../cloudflare/public/quant_wasm.wasm"
 mkdir -p "$(dirname "$DST")"
 cp "$SRC" "$DST"
 

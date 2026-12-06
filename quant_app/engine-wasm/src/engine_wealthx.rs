@@ -1,16 +1,14 @@
-use std::collections::{BTreeMap, HashMap};
-#[cfg(not(target_arch = "wasm32"))]
-use std::path::Path;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::common::{
-    calc_cagr, calc_capital_plan, calc_yearly_rows, compute_sma, downsample_curve, BenchmarkRow,
-    CapitalCalc, CurvePoint, DailyBar, TargetAllocation, YearlyRow,
+    build_ordered_weights, calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets,
+    compute_sma, downsample_curve, finalize_monthly_switches, normalize_ym, parse_asset_filter,
+    parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow, CapitalCalc,
+    CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, YearlyRow,
 };
-#[cfg(not(target_arch = "wasm32"))]
-use crate::hive_csv::load_daily_bars;
 
 pub const WEALTHX_TICKERS: [&str; 8] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SGOV", "THB=X"];
 const CORE_MASTERS: [&str; 6] = ["IVV", "QQQM", "VT", "GLDM", "SMH", "SGOV"];
@@ -34,6 +32,15 @@ struct FundMeta {
     tier: FundTier,
     defensive: bool,
 }
+
+pub const WEALTHX_UNIVERSE: [&str; 6] = [
+    "TLUS500-UH-X",
+    "TLUSNDQ-UH-X",
+    "TLWORLD-X",
+    "ONE-GOLD-X-UH",
+    "TLDEFENSE",
+    "SCBSEMI(A)",
+];
 
 const RISK_FUNDS: [FundMeta; 6] = [
     FundMeta {
@@ -102,12 +109,19 @@ pub struct WealthxQuery {
     pub cash_fund: Option<String>,
     pub rmf: Option<bool>,
     pub start_date: Option<String>,
+    pub start_ym: Option<String>,
+    pub end_ym: Option<String>,
+    pub monthly_dca: Option<f64>,
+    pub deposits: Option<String>,
+    pub assets: Option<String>,
+    pub order_mode: Option<String>,
     pub fresh: Option<bool>,
 }
 
 #[derive(Clone, Debug, Serialize)]
 pub struct WealthxScoreRow {
     pub code: String,
+    pub raw_code: String,
     pub master: String,
     pub role: String,
     pub ret_21d: f64,
@@ -115,17 +129,25 @@ pub struct WealthxScoreRow {
     pub ret_126d: f64,
     pub avg_score: f64,
     pub selected: bool,
+    pub enabled: bool,
 }
 
 #[derive(Debug, Serialize)]
 pub struct WealthxResponse {
     pub strategy_name: String,
     pub capital_thb: f64,
+    pub total_invested: f64,
+    pub net_profit: f64,
+    pub contrib_count: usize,
+    pub monthly_dca: f64,
+    pub active_assets: Vec<String>,
     pub top_k: usize,
     pub cash_fund: String,
     pub rmf_mode: bool,
     pub start_date: String,
     pub end_date: String,
+    pub available_start_ym: String,
+    pub available_end_ym: String,
     pub days: f64,
     pub final_equity_thb: f64,
     pub roi_pct: f64,
@@ -146,6 +168,7 @@ pub struct WealthxResponse {
     pub action_summary: String,
     pub scores: Vec<WealthxScoreRow>,
     pub targets: Vec<TargetAllocation>,
+    pub monthly_switches: Vec<MonthlySwitchRow>,
 }
 
 fn calc_master_scores(
@@ -188,11 +211,15 @@ fn select_weights(
     bull: bool,
     top_k: usize,
     cash_fund: &str,
+    allowed_set: &HashSet<&str>,
 ) -> HashMap<String, f64> {
     let hurdle = scores.get("SGOV").copied().unwrap_or(0.0);
     let mut cands: Vec<(&str, f64)> = RISK_FUNDS
         .iter()
         .filter_map(|f| {
+            if !allowed_set.contains(f.code) {
+                return None;
+            }
             let sc = *scores.get(f.master)?;
             if sc > hurdle && sc > 0.0 && (bull || f.defensive) {
                 Some((f.code, sc))
@@ -220,43 +247,66 @@ fn eval_thb_bh(
     eval_dates: &[String],
     capital: f64,
     buy_fee: f64,
+    monthly_dca: f64,
+    extra_deposits: &BTreeMap<String, f64>,
 ) -> Option<(f64, f64, f64, f64, String)> {
     let sub: Vec<&String> = eval_dates.iter().filter(|d| nav_map.contains_key(*d)).collect();
     if sub.len() < 2 {
         return None;
     }
     let d0 = sub[0];
-    let u = (capital * (1.0 - buy_fee)) / nav_map[d0];
-    let mut peak = capital;
+    let mut u = (capital * (1.0 - buy_fee)) / nav_map[d0];
+    let mut invested = capital;
+    let mut shares = capital;
+    let mut peak_nav = 1.0_f64;
     let mut mdd = 0.0_f64;
     let mut final_eq = capital;
+    let mut final_nav = 1.0_f64;
+    let mut last_ym = String::new();
     for &d in &sub {
+        let ym = &d[..7];
+        if ym != last_ym {
+            let is_first = last_ym.is_empty();
+            last_ym = ym.to_string();
+            let mut inject = 0.0_f64;
+            if !is_first && monthly_dca > 0.0 {
+                inject += monthly_dca;
+            }
+            if let Some(&extra) = extra_deposits.get(ym) {
+                inject += extra;
+            }
+            if inject > 0.0 {
+                let v_before = u * nav_map[d];
+                let nav_before = if shares > 0.0 { v_before / shares } else { 1.0 };
+                shares += inject / nav_before.max(1e-6);
+                invested += inject;
+                u += (inject * (1.0 - buy_fee)) / nav_map[d];
+            }
+        }
         let eq = u * nav_map[d];
-        peak = peak.max(eq);
-        mdd = mdd.max((peak - eq) / peak * 100.0);
+        let nav = if shares > 0.0 { eq / shares } else { 1.0 };
+        peak_nav = peak_nav.max(nav);
+        mdd = mdd.max((peak_nav - nav) / peak_nav * 100.0);
         final_eq = eq;
+        final_nav = nav;
     }
     let first_dt = NaiveDate::parse_from_str(d0, "%Y-%m-%d").ok()?;
     let last_dt = NaiveDate::parse_from_str(sub.last().unwrap(), "%Y-%m-%d").ok()?;
     let days = ((last_dt - first_dt).num_days().max(1)) as f64;
     Some((
         final_eq,
-        (final_eq - capital) / capital * 100.0,
-        calc_cagr(final_eq, capital, days),
+        (final_eq - invested) / invested * 100.0,
+        calc_cagr(final_nav, 1.0, days),
         mdd,
         d0.clone(),
     ))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-pub fn run_wealthx(data_dir: &Path, q: &WealthxQuery) -> Result<WealthxResponse, String> {
-    let bars = load_daily_bars(data_dir, "wealthx")?;
-    run_wealthx_bars(bars, q)
-}
-
 pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<WealthxResponse, String> {
     let capital = q.capital.unwrap_or(35000.0).max(100.0);
-    let top_k = q.top_k.unwrap_or(1).clamp(1, RISK_FUNDS.len());
+    let active_assets = parse_asset_filter(q.assets.as_deref(), &WEALTHX_UNIVERSE);
+    let allowed_set: HashSet<&str> = active_assets.iter().map(|s| s.as_str()).collect();
+    let top_k = q.top_k.unwrap_or(1).clamp(1, active_assets.len().max(1));
     let buy_fee = q.buy_fee.unwrap_or(0.001).max(0.0);
     let sell_fee = q.sell_fee.unwrap_or(0.003).max(0.0);
     let mgmt_fee_yr = q.mgmt_fee_yr.unwrap_or(0.001).max(0.0);
@@ -267,7 +317,17 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         Some("TLMMF-A") => "TLMMF-A".to_string(),
         _ => "TLUSGOV".to_string(),
     };
-    let start_date = q.start_date.clone().unwrap_or_else(|| "2022-01-01".to_string());
+    let start_ym = normalize_ym(q.start_ym.as_deref());
+    let end_ym = normalize_ym(q.end_ym.as_deref());
+    let monthly_dca = q.monthly_dca.unwrap_or(0.0).max(0.0);
+    let deposit_events = parse_deposit_events(q.deposits.as_deref());
+    let extra_deposits = sum_deposit_cash(&deposit_events);
+    let start_date = if let Some(ref ym) = start_ym {
+        format!("{ym}-01")
+    } else {
+        q.start_date.clone().unwrap_or_else(|| "2022-01-01".to_string())
+    };
+    let end_date_limit = end_ym.as_ref().map(|ym| format!("{ym}-31"));
     let mut adj_maps: HashMap<String, HashMap<String, f64>> = HashMap::new();
     for &m in &ALL_MASTERS {
         adj_maps.insert(m.to_string(), HashMap::new());
@@ -340,13 +400,22 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
     let ivv_series: Vec<f64> = dates.iter().map(|d| adj_maps["IVV"][d]).collect();
     let regime_sma = compute_sma(&ivv_series, 200);
     let warmup = LOOKBACKS[2].max(200);
+    if dates.len() <= warmup + 2 {
+        return Err("Insufficient WealthX data after warmup".to_string());
+    }
+    let available_start_ym = dates[warmup][..7].to_string();
+    let available_end_ym = dates.last().unwrap()[..7].to_string();
 
     let eval_indices: Vec<usize> = (warmup..dates.len())
-        .filter(|&i| dates[i] >= start_date)
+        .filter(|&i| {
+            dates[i] >= start_date
+                && end_date_limit.as_ref().map_or(true, |e| &dates[i] <= e)
+        })
         .collect();
-    if eval_indices.is_empty() {
-        return Err(format!("No dates >= {start_date} after warmup"));
+    if eval_indices.len() < 2 {
+        return Err(format!("ไม่พบข้อมูล WealthX ในช่วงเดือนที่เลือก ({start_date})"));
     }
+    let last_eval_idx = *eval_indices.last().unwrap();
 
     let eval_dates: Vec<String> = eval_indices.iter().map(|&i| dates[i].clone()).collect();
     let mut rebal_dates = HashMap::new();
@@ -361,11 +430,34 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
 
     let mut cash = capital;
     let mut units: HashMap<String, f64> = HashMap::new();
-    let mut peak = capital;
+    let mut manual_units: HashMap<String, f64> = HashMap::new();
+    let mut active_override: Option<String> = None;
+    let mut total_invested = capital;
+    let mut contrib_count = 0_usize;
+    let mut twr_shares = capital;
+    let mut peak_nav = 1.0_f64;
     let mut max_dd_pct = 0.0_f64;
     let mut switches = 0_usize;
     let mut total_fees_thb = 0.0_f64;
-    let mut eq_series: Vec<(String, f64)> = Vec::with_capacity(eval_indices.len());
+    let mut last_seen_ym = String::new();
+    let mut eq_series: Vec<(String, f64, f64, f64)> = Vec::with_capacity(eval_indices.len());
+    let mut monthly_map: BTreeMap<String, (Vec<String>, f64)> = BTreeMap::new();
+    let order_mode = parse_order_mode(q.order_mode.as_deref());
+    let mut rebal_step: usize = 0;
+
+    let canonical_wealthx = |raw: &str| -> Option<String> {
+        let t = raw.trim();
+        if t.eq_ignore_ascii_case("TLUSGOV") {
+            return Some("TLUSGOV".to_string());
+        }
+        if t.eq_ignore_ascii_case("TLMMF-A") || t.eq_ignore_ascii_case("TLMMRMF") {
+            return Some("TLMMF-A".to_string());
+        }
+        RISK_FUNDS
+            .iter()
+            .find(|f| f.code.eq_ignore_ascii_case(t) || f.rmf.eq_ignore_ascii_case(t))
+            .map(|f| f.code.to_string())
+    };
 
     let tier_of = |code: &str| {
         if code == "TLMMF-A" {
@@ -389,22 +481,130 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
 
     for &i in &eval_indices {
         let d = &dates[i];
-        let mut cur_eq = cash
-            + units
-                .iter()
-                .map(|(c, &u)| u * thb_nav[c][d])
-                .sum::<f64>();
+        let nav_sum = |map: &HashMap<String, f64>| -> f64 {
+            map.iter()
+                .map(|(c, &u)| u * thb_nav.get(c).and_then(|m| m.get(d)).copied().unwrap_or(0.0))
+                .sum::<f64>()
+        };
+        let mut cur_eq = cash + nav_sum(&units) + nav_sum(&manual_units);
+        let mut force_rebal = false;
 
-        if rebal_dates.contains_key(d) {
-            let (scores, _) = calc_master_scores(&adj_maps, &dates, i);
-            let bull = adj_maps["IVV"][d] > regime_sma[i].unwrap_or(f64::MAX);
-            let weights = select_weights(&scores, bull, top_k, &cash_fund);
+        let ym = &d[..7];
+        if ym != last_seen_ym {
+            let is_first = last_seen_ym.is_empty();
+            last_seen_ym = ym.to_string();
+
+            if !is_first && monthly_dca > 0.0 {
+                if cur_eq > 1e-6 && twr_shares > 1e-6 {
+                    let nav_before = cur_eq / twr_shares;
+                    twr_shares += monthly_dca / nav_before;
+                } else {
+                    twr_shares = (cur_eq + monthly_dca).max(1e-6);
+                }
+                cash += monthly_dca;
+                total_invested += monthly_dca;
+                contrib_count += 1;
+                cur_eq += monthly_dca;
+            }
+
+            if let Some(ev_list) = deposit_events.get(ym) {
+                for ev in ev_list {
+                    if ev.amount > 0.0 {
+                        if cur_eq > 1e-6 && twr_shares > 1e-6 {
+                            let nav_before = cur_eq / twr_shares;
+                            twr_shares += ev.amount / nav_before;
+                        } else {
+                            twr_shares = (cur_eq + ev.amount).max(1e-6);
+                        }
+                        total_invested += ev.amount;
+                        contrib_count += 1;
+                    }
+                    match ev.action {
+                        DepositAction::Auto => {
+                            cash += ev.amount;
+                        }
+                        DepositAction::BuyAsset => {
+                            if let Some(sym) = ev.asset.as_deref().and_then(canonical_wealthx) {
+                                if let Some(&nav_px) = thb_nav.get(&sym).and_then(|m| m.get(d)) {
+                                    let fee_amt = ev.amount * f_buy(&sym);
+                                    *manual_units.entry(sym).or_insert(0.0) +=
+                                        (ev.amount - fee_amt) / nav_px;
+                                    total_fees_thb += fee_amt;
+                                    switches += 1;
+                                } else {
+                                    cash += ev.amount;
+                                }
+                            } else {
+                                cash += ev.amount;
+                            }
+                        }
+                        DepositAction::SwitchTo => {
+                            cash += ev.amount;
+                            let man_keys: Vec<String> = manual_units.keys().cloned().collect();
+                            for mc in man_keys {
+                                let mu = manual_units.remove(&mc).unwrap_or(0.0);
+                                if mu > 0.0 {
+                                    if let Some(&nav_px) = thb_nav.get(&mc).and_then(|m| m.get(d)) {
+                                        let gross = mu * nav_px;
+                                        let fee_amt = gross * f_sell(&mc);
+                                        cash += gross - fee_amt;
+                                        total_fees_thb += fee_amt;
+                                        switches += 1;
+                                    }
+                                }
+                            }
+                            if let Some(raw_t) = ev.asset.as_deref() {
+                                if raw_t.trim().eq_ignore_ascii_case("AUTO") {
+                                    active_override = None;
+                                } else if let Some(canon) = canonical_wealthx(raw_t) {
+                                    active_override = Some(canon);
+                                }
+                            }
+                            force_rebal = true;
+                        }
+                    }
+                    cur_eq = cash + nav_sum(&units) + nav_sum(&manual_units);
+                }
+            }
+        }
+
+        if rebal_dates.contains_key(d) || force_rebal {
+            let weights = if let Some(ref locked) = active_override {
+                let mut w = HashMap::new();
+                if thb_nav.get(locked).and_then(|m| m.get(d)).is_some() {
+                    w.insert(locked.clone(), 1.0);
+                } else {
+                    w.insert(cash_fund.clone(), 1.0);
+                }
+                w
+            } else {
+                let is_sched = rebal_dates.contains_key(d);
+                let use_ordered = order_mode == OrderMode::Sequence
+                    || (order_mode == OrderMode::StartFirst && rebal_step == 0);
+                let w = if use_ordered {
+                    build_ordered_weights(
+                        &active_assets,
+                        top_k,
+                        rebal_step,
+                        |code| thb_nav.get(code).and_then(|m| m.get(d)).is_some(),
+                        &cash_fund,
+                    )
+                } else {
+                    let (scores, _) = calc_master_scores(&adj_maps, &dates, i);
+                    let bull = adj_maps["IVV"][d] > regime_sma[i].unwrap_or(f64::MAX);
+                    select_weights(&scores, bull, top_k, &cash_fund, &allowed_set)
+                };
+                if is_sched || rebal_step == 0 {
+                    rebal_step += 1;
+                }
+                w
+            };
 
             let held: Vec<String> = units.keys().cloned().collect();
             for code in held {
                 if !weights.contains_key(&code) {
                     let u = units.remove(&code).unwrap_or(0.0);
-                    let gross = u * thb_nav[&code][d];
+                    let gross = u * thb_nav.get(&code).and_then(|m| m.get(d)).copied().unwrap_or(0.0);
                     let fee_amt = gross * f_sell(&code);
                     cash += gross - fee_amt;
                     total_fees_thb += fee_amt;
@@ -412,15 +612,13 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                 }
             }
 
-            cur_eq = cash
-                + units
-                    .iter()
-                    .map(|(c, &u)| u * thb_nav[c][d])
-                    .sum::<f64>();
+            let mut auto_eq = cash + nav_sum(&units);
             for (code, &w) in &weights {
-                let nav_px = thb_nav[code][d];
+                let Some(&nav_px) = thb_nav.get(code).and_then(|m| m.get(d)) else {
+                    continue;
+                };
                 let have = units.get(code).copied().unwrap_or(0.0) * nav_px;
-                let diff = cur_eq * w - have;
+                let diff = auto_eq * w - have;
                 if diff < -50.0 {
                     let su = (-diff) / nav_px;
                     let gross = su * nav_px;
@@ -432,15 +630,13 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                 }
             }
 
-            cur_eq = cash
-                + units
-                    .iter()
-                    .map(|(c, &u)| u * thb_nav[c][d])
-                    .sum::<f64>();
+            auto_eq = cash + nav_sum(&units);
             for (code, &w) in &weights {
-                let nav_px = thb_nav[code][d];
+                let Some(&nav_px) = thb_nav.get(code).and_then(|m| m.get(d)) else {
+                    continue;
+                };
                 let have = units.get(code).copied().unwrap_or(0.0) * nav_px;
-                let diff = cur_eq * w - have;
+                let diff = auto_eq * w - have;
                 if diff > 50.0 && cash > 50.0 {
                     let buy_gross = cash.min(diff);
                     let fee_amt = buy_gross * f_buy(code);
@@ -451,38 +647,62 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                 }
             }
 
-            cur_eq = cash
-                + units
-                    .iter()
-                    .map(|(c, &u)| u * thb_nav[c][d])
-                    .sum::<f64>();
+            cur_eq = cash + nav_sum(&units) + nav_sum(&manual_units);
         }
 
-        peak = peak.max(cur_eq);
-        max_dd_pct = max_dd_pct.max((peak - cur_eq) / peak * 100.0);
-        eq_series.push((d.clone(), cur_eq));
+        let nav = if twr_shares > 0.0 { cur_eq / twr_shares } else { 0.0 };
+        peak_nav = peak_nav.max(nav);
+        max_dd_pct = max_dd_pct.max((peak_nav - nav) / peak_nav * 100.0);
+        eq_series.push((d.clone(), cur_eq, nav, total_invested));
+        if d.len() >= 7 {
+            monthly_map.insert(
+                d[..7].to_string(),
+                (collect_held_assets(&units, &manual_units, &cash_fund), nav),
+            );
+        }
     }
 
     let first_dt = NaiveDate::parse_from_str(&eval_dates[0], "%Y-%m-%d").unwrap_or(d0);
     let last_dt = NaiveDate::parse_from_str(eval_dates.last().unwrap(), "%Y-%m-%d").unwrap_or(d0);
     let days = ((last_dt - first_dt).num_days().max(1)) as f64;
     let final_eq = eq_series.last().map(|x| x.1).unwrap_or(capital);
-    let roi_pct = (final_eq - capital) / capital * 100.0;
-    let cagr_pct = calc_cagr(final_eq, capital, days);
+    let final_nav = eq_series.last().map(|x| x.2).unwrap_or(1.0);
+    let net_profit = final_eq - total_invested;
+    let roi_pct = (final_eq - total_invested) / total_invested * 100.0;
+    let cagr_pct = calc_cagr(final_nav, 1.0, days);
 
-    let yearly_input: Vec<(i32, f64)> = eq_series
+    let yearly_input: Vec<(i32, f64, f64)> = eq_series
         .iter()
-        .map(|(d, eq)| (d[..4].parse::<i32>().unwrap_or(2026), *eq))
+        .map(|(d, eq, nav, _)| (d[..4].parse::<i32>().unwrap_or(2026), *eq, *nav))
         .collect();
-    let yearly = calc_yearly_rows(&yearly_input, capital);
+    let yearly = calc_yearly_rows_cf(&yearly_input, capital);
 
-    let ivv_u = (capital * (1.0 - buy_fee)) / thb_nav["TLUS500-UH-X"][&eval_dates[0]];
+    let mut ivv_u = (capital * (1.0 - buy_fee)) / thb_nav["TLUS500-UH-X"][&eval_dates[0]];
+    let mut ivv_last_ym = String::new();
     let raw_curve: Vec<CurvePoint> = eq_series
         .iter()
-        .map(|(d, eq)| CurvePoint {
-            label: d.clone(),
-            strategy: (*eq * 100.0).round() / 100.0,
-            benchmark: (ivv_u * thb_nav["TLUS500-UH-X"][d] * 100.0).round() / 100.0,
+        .map(|(d, eq, _, inv)| {
+            let ym = &d[..7];
+            if ym != ivv_last_ym {
+                let is_first = ivv_last_ym.is_empty();
+                ivv_last_ym = ym.to_string();
+                let mut inject = 0.0_f64;
+                if !is_first && monthly_dca > 0.0 {
+                    inject += monthly_dca;
+                }
+                if let Some(&extra) = extra_deposits.get(ym) {
+                    inject += extra;
+                }
+                if inject > 0.0 {
+                    ivv_u += (inject * (1.0 - buy_fee)) / thb_nav["TLUS500-UH-X"][d];
+                }
+            }
+            CurvePoint {
+                label: d.clone(),
+                strategy: (*eq * 100.0).round() / 100.0,
+                benchmark: (ivv_u * thb_nav["TLUS500-UH-X"][d] * 100.0).round() / 100.0,
+                invested: (*inv * 100.0).round() / 100.0,
+            }
         })
         .collect();
     let curve = downsample_curve(raw_curve, 180);
@@ -505,7 +725,14 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         ("Hold TLUSGOV (SGOV UH)", "TLUSGOV", 0.0, "US T-Bill ดอลลาร์ UH"),
         ("Hold TLMMF-A (ตลาดเงิน)", "TLMMF-A", 0.0, "1.8%/ปี นิ่งปลอดภัย"),
     ] {
-        if let Some((fe, r, c, m, st_d)) = eval_thb_bh(&thb_nav[key], &eval_dates, capital, bf) {
+        if let Some((fe, r, c, m, st_d)) = eval_thb_bh(
+            &thb_nav[key],
+            &eval_dates,
+            capital,
+            bf,
+            monthly_dca,
+            &extra_deposits,
+        ) {
             let full_note = if st_d != eval_dates[0] {
                 format!("{note} (เริ่ม {st_d})")
             } else {
@@ -522,14 +749,13 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         }
     }
 
-    let last_idx = dates.len() - 1;
-    let last_d = &dates[last_idx];
+    let last_d = &dates[last_eval_idx];
     let usd_thb = fx_map[last_d];
     let ivv_price = adj_maps["IVV"][last_d];
-    let ivv_sma200 = regime_sma[last_idx].unwrap_or(0.0);
+    let ivv_sma200 = regime_sma[last_eval_idx].unwrap_or(0.0);
     let ivv_bull = ivv_price > ivv_sma200;
-    let (live_scores, live_details) = calc_master_scores(&adj_maps, &dates, last_idx);
-    let live_weights = select_weights(&live_scores, ivv_bull, top_k, &cash_fund);
+    let (live_scores, live_details) = calc_master_scores(&adj_maps, &dates, last_eval_idx);
+    let live_weights = select_weights(&live_scores, ivv_bull, top_k, &cash_fund, &allowed_set);
 
     let mut score_rows: Vec<WealthxScoreRow> = RISK_FUNDS
         .iter()
@@ -539,6 +765,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
             let display_code = if rmf_mode { f.rmf } else { f.code };
             Some(WealthxScoreRow {
                 code: display_code.to_string(),
+                raw_code: f.code.to_string(),
                 master: f.master.to_string(),
                 role: f.role.to_string(),
                 ret_21d: d[0] * 100.0,
@@ -546,6 +773,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                 ret_126d: d[2] * 100.0,
                 avg_score: avg * 100.0,
                 selected: live_weights.contains_key(f.code),
+                enabled: allowed_set.contains(f.code),
             })
         })
         .collect();
@@ -557,6 +785,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
     let sgov_d = live_details["SGOV"];
     score_rows.push(WealthxScoreRow {
         code: "(เกณฑ์วัด SGOV)".to_string(),
+        raw_code: "SGOV".to_string(),
         master: "SGOV".to_string(),
         role: "เกณฑ์ขั้นต่ำที่ต้องเอาชนะ".to_string(),
         ret_21d: sgov_d[0] * 100.0,
@@ -564,6 +793,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         ret_126d: sgov_d[2] * 100.0,
         avg_score: live_scores["SGOV"] * 100.0,
         selected: false,
+        enabled: true,
     });
 
     let mut target_allocs: Vec<TargetAllocation> = live_weights
@@ -615,11 +845,18 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
     Ok(WealthxResponse {
         strategy_name: format!("WealthX + Wartime UH Top-{top_k} ({cash_fund})"),
         capital_thb: capital,
+        total_invested,
+        net_profit,
+        contrib_count,
+        monthly_dca,
+        active_assets,
         top_k,
         cash_fund,
         rmf_mode,
         start_date: eval_dates[0].clone(),
         end_date: eval_dates.last().unwrap().clone(),
+        available_start_ym,
+        available_end_ym,
         days,
         final_equity_thb: final_eq,
         roi_pct,
@@ -640,5 +877,6 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         action_summary,
         scores: score_rows,
         targets: target_allocs,
+        monthly_switches: finalize_monthly_switches(monthly_map),
     })
 }

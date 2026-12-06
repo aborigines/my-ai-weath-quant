@@ -3,10 +3,11 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { loadQuantWasm } from '../cloudflare/public/wasm_bridge.js';
+import { loadQuantWasm } from '../../cloudflare/public/wasm_bridge.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, '..');
+const prepRoot = path.resolve(__dirname, '..');
+const appRoot = path.resolve(prepRoot, '..');
 
 function collectCsvText(dir) {
   const files = [];
@@ -22,15 +23,15 @@ function collectCsvText(dir) {
   return files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 }
 
-const wasmPath = path.join(root, 'target', 'wasm32-unknown-unknown', 'release', 'quant_wasm.wasm');
+const wasmPath = path.join(appRoot, 'engine-wasm', 'target', 'wasm32-unknown-unknown', 'release', 'quant_wasm.wasm');
 const wasmBytes = fs.readFileSync(wasmPath);
 console.log(`WASM Binary: ${wasmPath} (${(wasmBytes.length / 1024).toFixed(2)} KB)`);
 
 const engine = await loadQuantWasm(wasmBytes);
 
-const cryptoCsv = collectCsvText(path.join(root, 'data', 'crypto', 'interval=4h'));
-const wealthxCsv = collectCsvText(path.join(root, 'data', 'wealthx', 'interval=1d'));
-const etfCsv = collectCsvText(path.join(root, 'data', 'etf', 'interval=1d'));
+const cryptoCsv = collectCsvText(path.join(prepRoot, 'data', 'crypto', 'interval=4h'));
+const wealthxCsv = collectCsvText(path.join(prepRoot, 'data', 'wealthx', 'interval=1d'));
+const etfCsv = collectCsvText(path.join(prepRoot, 'data', 'etf', 'interval=1d'));
 
 function timed(label, fn) {
   const t0 = performance.now();

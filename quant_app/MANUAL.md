@@ -1,137 +1,105 @@
-# Quant Rotation Desk User Manual (`quant_app` — Rust + Material Design 3)
+# Quant Rotation Desk User & Operations Manual (`quant_app`)
 
-Complete user guide for **Quant Rotation Desk**, a unified Dual Momentum calculator and backtest suite across all three asset classes packaged into a **single Rust binary** for **Windows** and **Linux** (built with `rustls`; no Python or OpenSSL runtime installation required).
-
----
-
-## 1. System Overview & Verified Results
-
-Calculations match the Python reference scripts down to every metric, with market data persisted in `quant_app/data/` using **Monthly Hive CSV** partitioning:
-
-| App Tab | Supported Assets | Default Settings | Verified Backtest Result | Latest Signal (`2026-12-04`) |
-|---|---|---|---|---|
-| **Crypto 6-Coin (4H)** | `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` | `$1,000`, `Top-2`, `7`-day rebalance, `Spot 1.0x` | `$8,484.34` (`ROI +748.4%`, `330` switches) | Hold cash `USDT 100%` (`BTC <= EMA200`) |
-| **WealthX Thai Funds** | `TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE` (`SHLD`), `SCBSEMI(A)` (`SMH`) | `35,000 THB`, `Top-1`, cash park `TLUSGOV` | `88,003.74 THB` (`ROI +151.4%`, `CAGR +20.6%/yr`) | **`TLDEFENSE 100%`** (`SHLD +1.7%`) |
-| **US ETF** | `VTI`, `QQQ`, `GLD`, `TLT`, `SHLD`, `XLE`, `SGOV` | `$1,000`, `Top-2` | `$2,736.31` (`ROI +173.6%`, `CAGR +22.7%/yr`) | **`XLE 50% + SHLD 50%`** |
+Complete reference for **Quant Rotation Desk** running on **Cloudflare Workers (`workers-rs`) + Workers Static Assets (`public/`) + Rust WebAssembly (`quant_wasm.wasm`) + Read-Only `quant.sqlite` on R2**.
 
 ---
 
-## 2. Material Design 3 UI & `USD` / `THB` Currency System
+## 1. Architecture Overview (Single Writer / Many Readers)
 
-### Top App Bar Components (M3 Top App Bar)
-1. **FX Assist Chip (`1 USD = XX.XX THB`):** Displays the live `USD/THB` exchange rate from the latest `THB=X` data (served via `/api/health` and `/api/fx`).
-2. **Currency Switcher (`USD ($)` | `THB (฿)` — M3 Segmented Button):**
-   - **Default:** **`USD`** on first visit or when no cookie is present.
-   - **Cookie Persistence:** Stored in the browser under **`quant_currency`** with a **`30-day`** lifetime (`max-age=2592000`, `SameSite=Lax`), automatically renewed for another 30 days on every toggle.
-   - **Instant Conversion (Zero-Drift):** Switching `USD ↔ THB` converts every display value across the interface immediately—including `Portfolio Capital` and `Daily Profit Target` inputs, action signal banners, KPI cards, the Equity Curve chart, Momentum table price columns, Yearly Return tables, Benchmarks, and the Capital Sizing calculator.
-   - **Numerical Precision:** Base inputs are preserved internally in each engine's native currency (`Crypto`/`US ETF` = `USD`, `WealthX` = `THB`) and are only overwritten when the user manually edits a number field. Toggling `USD ↔ THB` repeatedly will never introduce rounding drift.
-3. **`Sync Latest Prices` Button (M3 Tonal Sync Button):** Fetches fresh Binance (`4h`) candles and Yahoo Finance (`1d` plus `THB=X` when on the Crypto/ETF tabs) into the Hive CSV cache and re-runs calculations immediately.
+```text
+prep-data/ (Python + Hive CSV) ──▶ quant.sqlite ──▶ Cloudflare R2 (QUANT_R2 bucket)
+                                                          │
+Browser ◀── Workers Static Assets (public/) ◀── Cloudflare Worker (workers-rs)
+  ├── index.html (Tailwind CSS v4 + DaisyUI v5 + EN/TH i18n)
+  ├── wasm_bridge.js + quant_wasm.wasm (compiled from engine-wasm/)
+  └── sql.js (SQLite WASM + IndexedDB ETag cache via GET /api/db)
+```
 
-### Strategy Navigation Tabs (M3 Primary Tabs)
-- Switch seamlessly between **Crypto 6-Coin (4H)**, **WealthX Thai Funds**, and **US ETF** from the primary tab bar at the top (highlighted by a Material primary active indicator).
+- **`engine-wasm/`**: Pure Rust strategy engines (`common.rs`, `engine_crypto.rs`, `engine_wealthx.rs`, `engine_etf.rs`, `wasm_api.rs`). No desktop HTTP server or local disk I/O dependencies.
+- **`prep-data/`**: Builds and updates `quant.sqlite` (`sync_sqlite.py`, `sync_r2.ps1`, `sync_r2.sh`) and verifies engine parity (`verify_sqlite_to_wasm.py`).
+- **`cloudflare/`**: Rust Cloudflare Worker (`src/lib.rs`, `wrangler.toml`) serving `public/` static files via `[assets]` (`run_worker_first = true`), streaming `/api/db` from R2 `QUANT_R2`, and enforcing optional password auth (`QUANT_PASSWORD`).
 
 ---
 
-## 3. Installation, Build, and Launch
+## 2. Top App Bar, Themes, Language & Currency
 
-### Windows
-The easiest way is to launch via the PowerShell helper script in `quant_app`:
-```powershell
-cd quant_app
-.\run_windows.ps1
-```
-*(The script prepends `%USERPROFILE%\.cargo\bin` to `PATH`, runs `cargo build --release` automatically if `quant_app.exe` does not exist yet, and opens `http://127.0.0.1:8787`.)*
+1. **Strategy Tabs:** `Crypto 6-Coin (4H)`, `WealthX Thai Funds`, `US ETF`, and `SQLite Search`.
+2. **View Mode (`All` | `Charts & Scores` | `Yearly & Bench`):** Focuses either overview panels or detailed tables.
+3. **Theme Selector (`35` DaisyUI v5 Themes):** Default is `light`. Selection persists for 30 days in cookie **`quant_theme`**.
+4. **Language Switcher (`EN` | `TH`):** Defaults to **`en`** (`<html lang="en">`) and persists for 30 days in cookie **`quant_lang`**. Translates both UI labels (`207` 1:1 keys) and dynamic Rust engine text via regex rules while preserving asset codes (`PAXG / XAUT`).
+5. **Currency Switcher (`USD ($)` | `THB (฿)`) & FX Chip:**
+   - Defaults to **`USD`** (30-day cookie **`quant_currency`**), using the live `THB=X` FX rate from SQLite or a custom user override (cookie **`quant_fx`**).
+   - Native engine currencies (`Crypto`/`ETF` = `USD`, `WealthX` = `THB`) stay drift-free across toggles; inputs only overwrite native state when edited (`dataset.dirty === '1'`).
 
-Or execute the compiled binary directly:
-```powershell
-.\target\release\quant_app.exe
-```
+---
 
-### Linux (Desktop & VPS)
-Compiled with Pure Rust (`rustls-tls`), requiring zero `openssl-dev` or `pkg-config` system dependencies:
-```bash
-cd quant_app
-./run_linux.sh
-```
-For a **Linux VPS / Headless Server** (disables browser auto-open and binds to all interfaces behind a firewall/reverse proxy):
-```bash
-./target/release/quant_app --host 0.0.0.0 --port 8787 --no-browser --data-dir /opt/quant_app/data
-```
+## 3. Sidebar Controls & Cookie Persistence (`quant_sim_v1`)
 
-#### Example Linux `systemd` Service
-```ini
-[Unit]
-Description=Quant Rotation Desk (Rust)
-After=network-online.target
+All per-tab simulation parameters persist automatically in cookie **`quant_sim_v1`** on change, preset click, basket reorder, or calculation:
 
-[Service]
-Type=simple
-WorkingDirectory=/opt/quant_app
-ExecStart=/opt/quant_app/quant_app --host 0.0.0.0 --port 8787 --no-browser --data-dir /opt/quant_app/data
-Restart=always
-RestartSec=5
+### Section 1: Strategy Presets
+One-click preset cards per market (e.g., Spot/Margin/BTC+PAXG for Crypto; Top-1/Top-2 USGov/MMF for WealthX; Dual Top-2/Top-1 for ETF). Highlight stays synced with matching `top_k`, basket set, and strategy parameters.
 
-[Install]
-WantedBy=multi-user.target
-```
+### Section 2: Top-K Basket & Order Mode
+- **Select All / Unselect all:** Select every asset in the universe or clear down to `0` assets (`renderEmptyBasketState()` clears stale charts/tables until at least 1 asset is picked).
+- **Reorderable Active Pills (`#1`, `#2`, ...):** Drag and drop pills or click `◀` / `▶` to change priority. Reordering recalculates the simulation immediately and updates the `#1` Lead Asset trendline on the Equity Curve.
+- **Order Mode (`[data-order-mode]`):**
+  - **`Start #1` (`start_first`, default):** Uses basket order (`#1..#k`) for the initial entry, then hands control to Momentum rotation on subsequent rebalances.
+  - **`Cycle #1→#2` (`sequence`):** Rotates sequentially through your chosen basket order (`#1 → #2 → ...`) on each scheduled rebalance.
+  - **`Momentum` (`momentum`):** Uses pure Momentum scoring from the very first rebalance.
 
-### Command-Line Arguments (CLI Flags)
-| Flag | Default | Description |
+### Section 3: Core Settings & Period / DCA Drawer
+- **Core Settings:** `Initial Capital`, `Holdings (Top-K)` (shows `Top-1`, `Top-2`, ... cleanly without forced recommendations), `Leverage` (Crypto) / `Cash Park Fund` (`TLUSGOV` or `TLMMF-A` on WealthX), and `Daily Target`.
+- **Period / DCA & Advanced Drawer:** Optional `Start (YYYY-MM)`, `End (YYYY-MM)`, `Monthly DCA`, custom per-month rounds (`Auto`, `Buy Asset`, `Switch Target`), `Rebalance Days` (Crypto), `Buy Fee` / `Sell Fee` & `RMF Mode` (WealthX), plus **Reset Sim**.
+
+---
+
+## 4. Charts, Momentum Scores & Monthly Rotation Timeline
+
+1. **Equity Curve Chart (`#chart-area`):**
+   - Plots **Strategy**, **Buy & Hold Benchmark**, optional **Invested Capital** (when DCA/deposits exist), and **`#1 <Lead Asset>`** normalized from the current `#1` basket pick.
+2. **Momentum Scores (`#scores-area`):**
+   - Shows **only the assets you selected** in Top-K Basket (unselected assets are hidden).
+   - Switchable between **By Score** and **By Basket** (`#1`, `#2`, ... rank badges).
+3. **Year-by-Year Returns & Benchmark Comparison (`#panel-details`):**
+   - Annual return/drawdown breakdown, full benchmark comparison table, and Capital Sizing estimates (`Backtest`, `30% Haircut 250d / 365d`).
+4. **Monthly Rotation Timeline (`#monthly-area`):**
+   - Filter between **Switches Only** (default) and **All Months** (reverse chronological order).
+   - Columns: **Month (`YYYY-MM`)**, **Transfer (`From → To`)** (`Start → Asset`, red `Out →` green `In`, `+`/`-`, or `HOLD`), **Month-End Holdings**, and **MoM Return %** (first month calculated against starting NAV `1.0`).
+
+---
+
+## 5. Cloudflare `workers-rs`, Auth & R2 Operations
+
+### Routes Handled by `cloudflare/src/lib.rs`
+| Route | Method | Behavior |
 |---|---|---|
-| `--host` | `127.0.0.1` | IP address to bind the HTTP server (`0.0.0.0` for VPS/LAN) |
-| `--port` | `8787` | HTTP web server port |
-| `--no-browser` | `false` | Disable automatic browser launch on startup |
-| `--data-dir` | `data` | Directory storing Monthly Hive CSV price partitions |
+| `/_auth/login` | `POST` | Validates `QUANT_PASSWORD` (JSON or form), sets 30-day HMAC-SHA256 `quant_auth` (`HttpOnly; SameSite=Lax`, `; Secure` on HTTPS), redirects to `/` |
+| `/_auth/logout` | `POST` | Clears `quant_auth` cookie and redirects to `/` |
+| `/api/db` | `GET` / `HEAD` | Streams `quant.sqlite` from R2 binding `QUANT_R2`; strips quotes on `If-None-Match` (`W/` / `"..."`) before passing `etag_does_not_match` to R2 and returns `304` when unchanged |
+| `/*` | Any | Proxies authenticated requests to Workers Static Assets (`env.assets("ASSETS").fetch_request(req)`) |
 
----
-
-## 4. API Endpoints & Monthly Hive CSV Cache Layout
-
-### `quant_app` HTTP API
-- `GET /` — Serves the Material Design 3 HTML page (embedded inside the binary via `include_str!`)
-- `GET /api/health` — Returns JSON with `os`, `arch`, Hive partition counts per market, and latest `usd_thb` / `usd_thb_date`
-- `GET /api/fx?fresh=false` — Returns `{ "usd_thb": ..., "date": "..." }` from `THB=X` (pass `fresh=true` to fetch live from Yahoo Finance)
-- `GET /api/crypto?capital=1000&top_k=2&rebal_days=7&leverage=1.0&fresh=false` — Runs the Crypto 4H strategy
-- `GET /api/wealthx?capital=35000&top_k=1&cash_fund=TLUSGOV&rmf=false&fresh=false` — Runs the WealthX Thai mutual fund strategy
-- `GET /api/etf?capital=1000&top_k=2&fresh=false` — Runs the US ETF strategy
-
-### `quant_app/data/` Cache Directory Structure
-- `quant_app/data/crypto/interval=4h/year=YYYY/month=MM/klines_YYYY-MM.csv`
-- `quant_app/data/wealthx/interval=1d/year=YYYY/month=MM/prices_YYYY-MM.csv`
-- `quant_app/data/etf/interval=1d/year=YYYY/month=MM/prices_YYYY-MM.csv`
-
----
-
-## 5. WebAssembly + Cloudflare R2 Mode (`quant.sqlite` Read-Only + SQLite Search)
-
-This architecture **decouples the application code (`cloudflare/public/`) from the price database (`quant.sqlite`)** following a Single Writer / Many Readers design:
-- **Cloudflare Pages Client:** Combines `quant_wasm.wasm` (`~526 KB`) + `sql.js` (SQLite WASM) to fetch `quant.sqlite` (`7.79 MB` raw / `~2.12 MB` gzipped) read-only via `GET /api/db` (supporting `ETag` / `304 Not Modified` and local IndexedDB caching).
-- **4th Tab — `SQLite Search`:** Filter by market, symbol, and date range, sort by largest price swings, or run custom queries in the Advanced Read-Only `SELECT` Console (with 3 built-in query presets).
-- **Privacy:** The R2 bucket exposes no public URL, and both static pages and `/api/db` can be protected with **Cloudflare Access** or a `QUANT_PASSWORD` secret ([_middleware.js](cloudflare/functions/_middleware.js)).
-
-### Building `quant.sqlite`, Syncing, and Deploying to Cloudflare
-1. Build the WASM bundle:
+### Local Dev & Production Checklist
+1. **Rebuild WASM after changing Rust engines:**
    ```powershell
-   .\build_wasm.ps1
+   .\engine-wasm\build_wasm.ps1
+   python .\prep-data\scripts\verify_sqlite_to_wasm.py
    ```
-2. Convert Hive CSV into `quant.sqlite`, pull new bars, and upload to Cloudflare R2:
+2. **Seed / Update R2 Database:**
    ```powershell
-   .\sync_r2.ps1 -Seed -Upload -Bucket quant-rotation-data
+   # Remote R2 upload after refreshing data:
+   .\prep-data\sync_r2.ps1 -Seed -Upload -Bucket quant-rotation-data
+
+   # Local wrangler dev R2 emulator (must be seeded once so /api/db doesn't return 404):
+   cd cloudflare
+   npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
    ```
-3. Deploy the web app (`cloudflare/public/` + `cloudflare/functions/`) to Cloudflare Pages:
+3. **Optional Auth Secret:**
    ```powershell
    cd cloudflare
-   npx wrangler pages deploy public
+   npx wrangler secret put QUANT_PASSWORD
+   npx wrangler deploy
    ```
-
----
-
-## 6. Troubleshooting
-
-1. **Windows `cargo build --release` fails with a file lock on `quant_app.exe`:**
-   - Terminate any running `quant_app.exe` process first (`Stop-Process -Name quant_app -Force`), then re-run `cargo build --release`.
-2. **`USD/THB` rate or price charts appear out of date:**
-   - **Native Mode:** Click **`Sync Latest Prices`** in the top-right corner to pull both market bars and `THB=X` together.
-   - **Cloudflare R2 Mode:** Run `.\sync_r2.ps1 -Upload` (or wait for your scheduled sync job) and click **`Sync Database (R2)`** in the web UI.
-3. **Resetting currency back to the default (`USD`):**
-   - Click **`USD ($)`** in the top app bar (updates `quant_currency` to `USD` and resets its 30-day expiry), or delete the `quant_currency` cookie in your browser and reload.
+4. **Database Troubleshooting:**
+   - **`GET /api/db 404` in `wrangler dev`:** Local R2 emulator is empty — run `npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local`.
+   - **Outdated FX / Prices:** Run `.\prep-data\sync_r2.ps1 -Upload` (or `--local` put for dev) and click **Sync Database (R2)** in the UI to bypass the browser ETag cache.

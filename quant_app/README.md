@@ -1,93 +1,81 @@
-# Quant Rotation Desk (`quant_app` — Rust Windows & Linux)
+# Quant Rotation Desk (`quant_app` — Cloudflare `workers-rs` + Rust WASM)
 
-A **Material Design 3** web/desktop application compiled into a **single Rust binary** (`rustls`, with zero OpenSSL or Python runtime dependencies). It unifies all three rotation strategies with a **`USD ($)` / `THB (฿)`** currency switcher (default `USD`, persisted via the 30-day `quant_currency` cookie) and automatic **Monthly Hive CSV** price caching.
+A full-stack **Cloudflare Workers (`workers-rs`) + WebAssembly** Dual Momentum dashboard built with **Tailwind CSS v4 + DaisyUI v5** (`35` official themes, default `light`) and full **EN/TH i18n** (default `en`, persisted via cookies). All backtests, signals, and SQLite queries execute client-side in the browser via Rust WASM (`quant_wasm.wasm`) and `sql.js`, while Cloudflare Worker (`workers-rs`) handles auth, R2 `quant.sqlite` streaming, and Workers Static Assets (`public/`).
 
-- **Crypto 6-Coin (4H):** `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT`
-- **WealthX Thai Mutual Funds:** `TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE` (`SHLD`), `SCBSEMI(A)` (`SMH`), with cash park options `TLUSGOV` / `TLMMF-A`
-- **US ETF:** `VTI`, `QQQ`, `GLD`, `TLT`, `SHLD`, `XLE`, `SGOV` (default `Top-2`)
+---
 
-> Full User Manual: [MANUAL.md](MANUAL.md)
+## Project Structure
+
+```text
+quant_app/
+├── engine-wasm/   # Rust WebAssembly backtest engine (Cargo.toml, src/, build_wasm.ps1, build_wasm.sh)
+├── prep-data/     # Market data syncer, SQLite builder & parity tests (data/, scripts/, sync_r2.ps1, sync_r2.sh)
+├── cloudflare/    # Cloudflare workers-rs edge router (src/lib.rs, wrangler.toml) + static assets (public/)
+├── README.md
+└── MANUAL.md
+```
+
+---
+
+## Supported Markets & Verified Parity
+
+| Tab | Assets | Default Settings | Verified Parity (`quant.sqlite`) |
+|---|---|---|---|
+| **Crypto 6-Coin (4H)** | `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (`PAXG / XAUT`) | `$1,000`, `Top-2`, `7`-day rebalance, `Spot 1.0x` | `$8,484.34` (`330` switches) |
+| **WealthX Thai Funds** | `TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE` (`SHLD`), `SCBSEMI(A)` (`SMH`), cash park `TLUSGOV` / `TLMMF-A` | `35,000 THB`, `Top-1`, `TLUSGOV` | `88,003.74 THB` (`ROI +151.4%`, `CAGR +20.6%/yr`) |
+| **US ETF** | `VTI`, `QQQ`, `GLD`, `TLT`, `SHLD`, `XLE`, `SGOV` | `$1,000`, `Top-2` | `$2,736.31` (`ROI +173.6%`, `CAGR +22.7%/yr`, `149` switches) |
 
 ---
 
 ## Key Features
-- **Material Design 3 Dashboard (`http://127.0.0.1:8787`):** Single-command launch that opens your browser automatically, featuring a live `1 USD = XX.XX THB` FX chip powered by Yahoo Finance (`THB=X`).
-- **`USD` / `THB` Currency Switcher + 30-Day Cookie:** Defaults to `USD` and instantly converts display values, capital inputs, and daily profit targets across the entire UI while preserving native base-currency parameters with zero rounding drift.
-- **One-Click Price Sync:** Click **"Sync Latest Prices"** (or the sync control) to fetch fresh Binance 4H candles and Yahoo Finance daily bars + `THB=X` FX rates into `data/` partitioned by month (`klines_YYYY-MM.csv` / `prices_YYYY-MM.csv`).
-- **Instant Backtest & Live Signals:** Computes 4–5 year performance metrics, Equity Curves, yearly return breakdowns, Buy & Hold benchmarks, target capital sizing, and current buy/sell/switch signals in milliseconds.
+
+- **Tailwind CSS v4 + DaisyUI v5 (`35` Themes):** Clean responsive workspace with light/dark theme selector (`quant_theme` 30-day cookie, default `light`).
+- **Bilingual EN / TH (`207` 1:1 I18N Keys):** Defaults to English (`en`) and translates both static UI labels and dynamic engine text, persisted in the `quant_lang` cookie (`30` days).
+- **Zero-Drift `USD` / `THB` Currency Switcher:** Defaults to `USD` (`quant_currency` cookie) with live/custom `USD/THB` rate (`quant_fx` cookie); converts display values without mutating native engine inputs.
+- **Full Cookie Persistence (`quant_sim_v1`):** Automatically saves Strategy Presets, Top-K Basket selection & order (including empty `[]`), `order_mode`, Core Settings (`capital`, `top_k`, `target_daily`, `leverage`, `cash_fund`), Advanced Drawer settings (`rebal_days`, `buy_fee`, `sell_fee`, `rmf`), and simulation Period / Monthly DCA / Scheduled Deposit rounds.
+- **Reorderable Top-K Basket & Execution Order Modes:**
+  - Drag-and-drop pills or click `◀` / `▶` to set `#1`, `#2`, ... priority; includes **Select All** / **Unselect all**.
+  - Choose how basket order drives backtesting:
+    - **`Start #1`** (default): enters `#1` first on initial rebalance, then rotates via Momentum.
+    - **`Cycle #1→#2`**: rotates sequentially through the basket (`#1 → #2 → ...`) every rebalance cycle.
+    - **`Momentum`**: pure Momentum ranking from day 1.
+  - **Lead Asset (`#1`) Chart Overlay:** Plots normalized `#1` asset performance directly on the Equity Curve chart.
+  - **Momentum Scores:** Displays only user-selected basket assets with **By Score / By Basket** sorting and removes fixed `(Rec)` labels on Top-K.
+- **Monthly Rotation Timeline:** Tracks month-end holdings, **`Transfer (From → To)`** fund/asset diffs, and **MoM Return %** (including initial month return relative to starting NAV `1.0`), filterable by **Switches Only** or **All Months**.
+- **SQLite Search Tab:** Interactive read-only market bar explorer & custom `SELECT` SQL console running in `sql.js`.
 
 ---
 
-## Build and Run on Windows
-1. Install Rust (`rustup`) and open PowerShell inside `quant_app`:
+## Quick Start (Build, Sync & Cloudflare `workers-rs`)
+
+### 1. Build Rust WASM Engine
 ```powershell
-cargo build --release
-.\target\release\quant_app.exe
+.\engine-wasm\build_wasm.ps1
 ```
-Or run the helper script (automatically verifies Cargo and builds the release binary if missing):
+Compiles `engine-wasm/` (`--target wasm32-unknown-unknown --release`) and copies the bundle to `cloudflare/public/quant_wasm.wasm`.
+
+### 2. Prepare / Sync `quant.sqlite` & Verify Parity
 ```powershell
-.\run_windows.ps1
+# Update prices from Binance/Yahoo Finance & compact SQLite (and optionally upload to remote R2 with -Upload)
+.\prep-data\sync_r2.ps1 -Seed
+
+# Verify cent-for-cent WASM parity against quant.sqlite
+python .\prep-data\scripts\verify_sqlite_to_wasm.py
 ```
 
----
-
-## Build and Run on Linux (Desktop or VPS)
-Uses Pure Rust (`rustls-tls`) — no `openssl-dev` or `pkg-config` system packages required:
-```bash
-# 1. Build (install rustup from https://rustup.rs if not installed)
-cargo build --release
-
-# 2. Run on Desktop (opens default browser automatically)
-./target/release/quant_app
-
-# 3. Run on a Linux VPS / headless server (no browser, accessible via LAN/Reverse Proxy)
-./target/release/quant_app --host 0.0.0.0 --port 8787 --no-browser --data-dir /opt/quant_app/data
-```
-Or launch via `./run_linux.sh`.
-
-### Example `systemd` Service (24/7 Linux Server Deployment)
-```ini
-[Unit]
-Description=Quant Rotation Desk (Rust)
-After=network-online.target
-
-[Service]
-Type=simple
-WorkingDirectory=/opt/quant_app
-ExecStart=/opt/quant_app/quant_app --host 0.0.0.0 --port 8787 --no-browser --data-dir /opt/quant_app/data
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
----
-
-## API Endpoints
-- `GET /` — Serves the Material Design 3 HTML Dashboard (embedded in the binary)
-- `GET /api/health` — Returns OS/Arch metadata, Hive CSV partition counts, and the latest `usd_thb` / `usd_thb_date`
-- `GET /api/fx?fresh=false` — Returns the latest `USD/THB` rate (`THB=X`) from Yahoo Finance or Hive CSV
-- `GET /api/crypto?capital=1000&top_k=2&rebal_days=7&leverage=1.0&fresh=false` — Runs Crypto 6-Coin (4H) backtest & signal
-- `GET /api/wealthx?capital=35000&top_k=1&cash_fund=TLUSGOV&rmf=false&fresh=false` — Runs WealthX Thai mutual fund backtest & signal
-- `GET /api/etf?capital=1000&top_k=2&fresh=false` — Runs US ETF backtest & signal
-
----
-
-## WebAssembly + Cloudflare Pages + Read-Only `quant.sqlite` on R2 (Code/Data Separation)
-For free, private cloud hosting (reads `quant.sqlite` from Cloudflare R2 with `ETag`/`304`, supports SQLite WASM search, and runs backtests client-side via Rust WASM `quant_wasm.wasm`):
-
+### 3. Run Locally or Deploy on Cloudflare Workers (`workers-rs`)
 ```powershell
-# 1. Build Rust WASM (~526 KB) into cloudflare/public/quant_wasm.wasm
-.\build_wasm.ps1
-
-# 2. Seed/update quant.sqlite (~2.12 MB gzipped) and upload to Cloudflare R2
-npx wrangler r2 bucket create quant-rotation-data
-.\sync_r2.ps1 -Seed -Upload -Bucket quant-rotation-data
-
-# 3. Deploy static assets + Functions to Cloudflare Pages
 cd cloudflare
-npx wrangler pages deploy public
+
+# Seed local R2 emulator from prep-data/data/quant.sqlite (first-time local dev)
+npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
+
+# Install worker-build once if needed, then run local dev server
+cargo install -q worker-build
+npx wrangler dev
+
+# Deploy worker + static assets to Cloudflare
+npx wrangler deploy
 ```
 
-- Restrict to single-user private access via **Cloudflare Zero Trust Access (Email OTP)** or by setting the `QUANT_PASSWORD` secret (`cloudflare/functions/_middleware.js`).
+> Full User & Operations Manual: [MANUAL.md](MANUAL.md)

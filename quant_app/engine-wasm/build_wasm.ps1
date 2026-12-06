@@ -11,7 +11,7 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     $wasmSrc = Join-Path $PSScriptRoot "target\wasm32-unknown-unknown\release\quant_wasm.wasm"
-    $wasmDst = Join-Path $PSScriptRoot "cloudflare\public\quant_wasm.wasm"
+    $wasmDst = Join-Path $PSScriptRoot "..\cloudflare\public\quant_wasm.wasm"
     New-Item -ItemType Directory -Force -Path (Split-Path $wasmDst) | Out-Null
     Copy-Item -Force $wasmSrc $wasmDst
 

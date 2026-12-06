@@ -14,10 +14,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = ROOT / "data" / "quant.sqlite"
-WASM_PATH = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "quant_wasm.wasm"
-BRIDGE_PATH = ROOT / "cloudflare" / "public" / "wasm_bridge.js"
+PREP_ROOT = Path(__file__).resolve().parents[1]
+APP_ROOT = PREP_ROOT.parent
+DB_PATH = PREP_ROOT / "data" / "quant.sqlite"
+WASM_PATH = APP_ROOT / "engine-wasm" / "target" / "wasm32-unknown-unknown" / "release" / "quant_wasm.wasm"
+BRIDGE_PATH = APP_ROOT / "cloudflare" / "public" / "wasm_bridge.js"
 
 
 def export_csvs(conn: sqlite3.Connection) -> tuple[str, str, str]:

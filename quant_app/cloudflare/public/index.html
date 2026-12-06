@@ -1,631 +1,919 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quant Rotation Desk — SQLite WASM + Rust WASM (Material 3)</title>
+  <title>Quant Rotation Desk — Tailwind + DaisyUI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js" integrity="sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu" crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      var VALID = ['light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate', 'synthwave', 'retro', 'cyberpunk', 'valentine', 'halloween', 'garden', 'forest', 'aqua', 'lofi', 'pastel', 'fantasy', 'wireframe', 'black', 'luxury', 'dracula', 'cmyk', 'autumn', 'business', 'acid', 'lemonade', 'night', 'coffee', 'winter', 'dim', 'nord', 'sunset', 'caramellatte', 'abyss', 'silk'];
+      var m = document.cookie.match(/(?:^|; )quant_theme=([^;]+)/);
+      var raw = m ? decodeURIComponent(m[1]).toLowerCase() : 'light';
+      var t = VALID.indexOf(raw) !== -1 ? raw : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      var lm = document.cookie.match(/(?:^|; )quant_lang=([^;]+)/);
+      var lraw = lm ? decodeURIComponent(lm[1]).toLowerCase() : 'en';
+      document.documentElement.lang = (lraw === 'en' || lraw === 'th') ? lraw : 'en';
+    })();
+  </script>
   <style>
-    :root {
-      --md-bg: #F3F6FC;
-      --md-surface: #FFFFFF;
-      --md-surface-container: #EEF3FA;
-      --md-surface-variant: #E1E7F0;
-      --md-outline: #C4C7C5;
-      --md-outline-variant: #DDE3EA;
-      --md-primary: #0B57D0;
-      --md-primary-hover: #0842A0;
-      --md-primary-container: #D3E3FD;
-      --md-on-primary-container: #041E49;
-      --md-text: #1F1F1F;
-      --md-text-muted: #5F6368;
-      --md-green: #137333;
-      --md-green-container: #E6F4EA;
-      --md-red: #C5221F;
-      --md-red-container: #FCE8E6;
-      --md-amber: #B06000;
-      --md-amber-container: #FEF7E0;
-      --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.05);
-      --md-elev-2: 0 2px 6px 2px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.10);
-      --md-radius-card: 16px;
-      --md-radius-pill: 20px;
-      --md-radius-field: 8px;
-    }
-
-    * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      font-family: "Roboto", "Noto Sans Thai", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--md-bg);
-      color: var(--md-text);
-      line-height: 1.5;
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-
-    .app-bar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--md-outline-variant);
-      box-shadow: var(--md-elev-1);
+    .mono-num {
+      font-family: "JetBrains Mono", "Plus Jakarta Sans", monospace;
+      font-variant-numeric: tabular-nums;
     }
-
-    .app-bar-inner {
-      max-width: 1260px;
-      margin: 0 auto;
-      padding: 12px 20px 0;
+    .kpi-val, table td:not(:first-child), .calc-val {
+      font-variant-numeric: tabular-nums;
     }
-
-    .app-bar-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding-bottom: 10px;
+    #controls-bar {
+      scrollbar-width: thin;
     }
-
-    .brand { display: flex; align-items: center; gap: 12px; }
-
-    .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: var(--md-primary-container);
-      color: var(--md-on-primary-container);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+    #backtest-view.sidebar-collapsed {
+      grid-template-columns: minmax(0, 1fr);
     }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      color: var(--md-text);
+    #backtest-view.sidebar-collapsed #controls-bar {
+      display: none;
     }
-
-    .brand p { margin: 1px 0 0; font-size: 0.78rem; color: var(--md-text-muted); }
-
-    .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-
-    .fx-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid var(--md-outline);
-      background: var(--md-surface);
-      color: var(--md-text-muted);
-      font-size: 0.8rem;
-      font-weight: 500;
-    }
-
-    .fx-chip strong { color: var(--md-text); font-weight: 600; }
-
-    .segmented {
-      display: inline-flex;
-      border: 1px solid var(--md-outline);
-      border-radius: var(--md-radius-pill);
-      overflow: hidden;
-      background: var(--md-surface);
-      height: 38px;
-    }
-
-    .seg-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      border: none;
-      background: transparent;
-      color: var(--md-text);
-      padding: 0 14px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .seg-btn + .seg-btn { border-left: 1px solid var(--md-outline); }
-    .seg-btn:hover { background: var(--md-surface-container); }
-    .seg-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
-    .seg-btn .check-ic { display: none; }
-    .seg-btn.active .check-ic { display: inline-flex; }
-
-    .btn-tonal {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 38px;
-      padding: 0 16px;
-      border-radius: var(--md-radius-pill);
-      border: none;
-      background: var(--md-surface-container);
-      color: var(--md-on-primary-container);
-      font-size: 0.86rem;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      transition: background 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .btn-tonal:hover:not(:disabled) {
-      background: var(--md-primary-container);
-      box-shadow: var(--md-elev-1);
-    }
-
-    .btn-tonal:disabled { opacity: 0.6; cursor: wait; }
-
-    .btn-filled {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 40px;
-      padding: 0 20px;
-      border-radius: var(--md-radius-pill);
-      border: none;
-      background: var(--md-primary);
-      color: #FFFFFF;
-      font-size: 0.88rem;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      box-shadow: var(--md-elev-1);
-      transition: background 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .btn-filled:hover { background: var(--md-primary-hover); box-shadow: var(--md-elev-2); }
-
-    .chip-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid var(--md-outline);
-      background: var(--md-surface);
-      color: var(--md-text);
-      font-size: 0.8rem;
-      font-weight: 500;
-      font-family: inherit;
-      cursor: pointer;
-    }
-
-    .chip-btn:hover { background: var(--md-primary-container); border-color: var(--md-primary); color: var(--md-on-primary-container); }
-
-    .m3-tabs { display: flex; gap: 4px; overflow-x: auto; }
-
-    .m3-tab {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: transparent;
-      border: none;
-      color: var(--md-text-muted);
-      padding: 10px 18px 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-      border-radius: 10px 10px 0 0;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .m3-tab:hover { background: var(--md-surface-container); color: var(--md-text); }
-    .m3-tab.active { color: var(--md-primary); }
-
-    .m3-tab.active::after {
-      content: "";
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: 0;
-      height: 3px;
-      border-radius: 3px 3px 0 0;
-      background: var(--md-primary);
-    }
-
-    .wrap { max-width: 1260px; margin: 0 auto; padding: 20px 20px 56px; }
-
-    .controls-card {
-      background: var(--md-surface);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: var(--md-radius-card);
-      box-shadow: var(--md-elev-1);
-      padding: 16px 18px;
-      margin-bottom: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: flex-end;
-    }
-
-    .field { display: flex; flex-direction: column; gap: 5px; min-width: 128px; }
-    .field label { font-size: 0.76rem; color: var(--md-text-muted); font-weight: 600; letter-spacing: 0.01em; }
-
-    .field input,
-    .field select,
-    textarea.sql-box {
-      height: 40px;
-      background: var(--md-surface);
-      color: var(--md-text);
-      border: 1px solid var(--md-outline);
-      border-radius: var(--md-radius-field);
-      padding: 0 11px;
-      font-size: 0.92rem;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    textarea.sql-box {
+    svg.eq-svg {
       width: 100%;
-      height: 94px;
-      padding: 10px 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.85rem;
-      resize: vertical;
-    }
-
-    .field input:focus,
-    .field select:focus,
-    textarea.sql-box:focus {
-      border-color: var(--md-primary);
-      box-shadow: 0 0 0 1px var(--md-primary);
-    }
-
-    .check-field {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: var(--md-radius-field);
-      border: 1px solid var(--md-outline-variant);
-      background: var(--md-surface-container);
-      font-size: 0.88rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .check-field input { accent-color: var(--md-primary); width: 17px; height: 17px; margin: 0; cursor: pointer; }
-
-    .status-line { font-size: 0.8rem; color: var(--md-text-muted); margin-left: auto; align-self: center; }
-
-    .warn-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--md-red-container);
-      border: 1px solid rgba(197, 34, 31, 0.35);
-      color: var(--md-red);
-      padding: 12px 16px;
-      border-radius: 12px;
-      margin-bottom: 16px;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
-    .banner {
-      border-radius: var(--md-radius-card);
-      padding: 18px 20px;
-      margin-bottom: 18px;
-      background: var(--md-surface);
-      border: 1px solid var(--md-outline-variant);
-      box-shadow: var(--md-elev-1);
-    }
-
-    .banner.bull {
-      background: linear-gradient(135deg, var(--md-green-container) 0%, var(--md-surface) 58%);
-      border-color: rgba(19, 115, 51, 0.28);
-    }
-
-    .banner.bear {
-      background: linear-gradient(135deg, var(--md-amber-container) 0%, var(--md-surface) 58%);
-      border-color: rgba(176, 96, 0, 0.28);
-    }
-
-    .banner-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-
-    .m3-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .m3-badge.bull { background: var(--md-green); color: #FFFFFF; }
-    .m3-badge.bear { background: var(--md-amber); color: #FFFFFF; }
-
-    .action-title { font-size: 1.24rem; font-weight: 700; margin: 4px 0 10px; color: var(--md-text); }
-    .alloc-list { display: flex; flex-wrap: wrap; gap: 10px; }
-
-    .alloc-pill {
-      background: var(--md-surface);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 0.88rem;
-      box-shadow: var(--md-elev-1);
-    }
-
-    .alloc-pill strong { color: var(--md-primary); }
-
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .kpi {
-      background: var(--md-surface);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: var(--md-radius-card);
-      padding: 15px 17px;
-      box-shadow: var(--md-elev-1);
-    }
-
-    .kpi .lbl { font-size: 0.77rem; color: var(--md-text-muted); font-weight: 500; }
-    .kpi .val { font-size: 1.38rem; font-weight: 700; margin-top: 4px; letter-spacing: -0.015em; }
-    .kpi .sub { font-size: 0.79rem; color: var(--md-text-muted); margin-top: 3px; }
-
-    .pos { color: var(--md-green); }
-    .neg { color: var(--md-red); }
-
-    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 18px; }
-    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .card {
-      background: var(--md-surface);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: var(--md-radius-card);
-      padding: 18px;
-      box-shadow: var(--md-elev-1);
-      overflow-x: auto;
-    }
-
-    .card h2 { margin: 0 0 12px; font-size: 1.02rem; font-weight: 700; color: var(--md-text); }
-
-    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
-
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--md-outline-variant);
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    th:first-child, td:first-child { text-align: left; }
-
-    th {
-      color: var(--md-text-muted);
-      font-weight: 600;
-      font-size: 0.77rem;
-      background: var(--md-surface-container);
-    }
-
-    tbody tr:hover { background: #F7FAFF; }
-    tr.selected-row { background: var(--md-green-container); }
-    tr.selected-row:hover { background: #D9EFE0; }
-
-    .chart-box { position: relative; width: 100%; }
-    svg.eq-svg { width: 100%; height: 265px; display: block; }
-
-    .legend { display: flex; gap: 18px; font-size: 0.8rem; color: var(--md-text-muted); margin-bottom: 8px; }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-
-    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
-
-    .calc-item {
-      background: var(--md-surface-container);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-
-    details.sql-panel {
-      background: var(--md-surface);
-      border: 1px solid var(--md-outline-variant);
-      border-radius: var(--md-radius-card);
-      padding: 14px 18px;
-      margin-bottom: 18px;
-      box-shadow: var(--md-elev-1);
-    }
-
-    details.sql-panel summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 0.94rem;
-      color: var(--md-primary);
-    }
-
-    .preset-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0 10px;
+      height: 245px;
+      display: block;
     }
   </style>
 </head>
-<body>
-  <header class="app-bar">
-    <div class="app-bar-inner">
-      <div class="app-bar-top">
-        <div class="brand">
-          <div class="brand-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/>
+<body class="min-h-screen bg-base-200 text-base-content antialiased">
+  <!-- Compact Single-Row Sticky Navbar -->
+  <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100/90 backdrop-blur-md">
+    <div class="max-w-[1620px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-primary/15 text-primary border border-primary/30 flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 17l6-6 4 4 8-8v5h2V3h-9v2h5.59L13 11.59l-4-4L1.59 15 3 17z"/>
             </svg>
           </div>
-          <div>
-            <h1>Quant Rotation Desk <span style="color:var(--md-primary);font-weight:500;">(SQLite + Rust WASM)</span></h1>
-            <p id="sys-info">กำลังโหลด SQLite WASM &amp; Rust WASM Engine...</p>
-          </div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight flex items-center gap-1.5">
+            Quant Desk <span class="badge badge-primary badge-soft badge-xs font-bold">WASM</span>
+          </h1>
         </div>
 
-        <div class="toolbar-actions">
-          <div class="fx-chip" id="fx-chip" title="อัตราแลกเปลี่ยน USD/THB ล่าสุด">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12.89 11.1c-1.78-.59-2.64-.96-2.64-1.9 0-1.02 1.11-1.39 1.81-1.39 1.31 0 1.79.99 1.9 1.34l1.58-.67c-.15-.44-.82-1.91-2.66-2.23V5h-1.75v1.26c-2.6.56-2.62 2.85-2.62 2.96 0 2.27 2.25 2.91 3.35 3.31 1.58.56 2.28 1.07 2.28 2.03 0 1.13-1.05 1.61-1.98 1.61-1.82 0-2.34-1.87-2.4-2.09l-1.66.67c.63 2.19 2.28 2.78 3.16 2.96V19h1.75v-1.24c.52-.09 3.02-.59 3.02-3.22 0-1.97-.99-2.85-3.14-3.44z"/>
-            </svg>
-            <span>1 USD = <strong id="fx-val">34.50</strong> THB</span>
-          </div>
-
-          <div class="segmented" role="group" aria-label="เลือกสกุลเงินแสดงผล">
-            <button class="seg-btn active" id="cur-usd" type="button">
-              <span class="check-ic">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-                </svg>
-              </span>
-              USD ($)
-            </button>
-            <button class="seg-btn" id="cur-thb" type="button">
-              <span class="check-ic">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-                </svg>
-              </span>
-              THB (฿)
-            </button>
-          </div>
-
-          <button class="btn-tonal" id="sync-btn" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
-            </svg>
-            ซิงก์ฐานข้อมูล (R2)
-          </button>
+        <div role="tablist" class="tabs tabs-box tabs-sm bg-base-200 border border-base-300 p-0.5 overflow-x-auto" data-i18n-aria="aria.tabs" aria-label="กลยุทธ์และเครื่องมือ">
+          <button role="tab" type="button" class="tab m3-tab font-bold text-xs whitespace-nowrap tab-active" data-tab="crypto">Crypto 4H</button>
+          <button role="tab" type="button" class="tab m3-tab font-bold text-xs whitespace-nowrap" data-tab="wealthx" data-i18n="tab.wealthx">WealthX ไทย</button>
+          <button role="tab" type="button" class="tab m3-tab font-bold text-xs whitespace-nowrap" data-tab="etf">US ETF</button>
+          <button role="tab" type="button" class="tab m3-tab font-bold text-xs whitespace-nowrap" data-tab="search">SQLite Search</button>
         </div>
       </div>
 
-      <nav class="m3-tabs" aria-label="กลยุทธ์และเครื่องมือ">
-        <button class="m3-tab active" data-tab="crypto" type="button">Crypto 6 เหรียญ (4H)</button>
-        <button class="m3-tab" data-tab="wealthx" type="button">WealthX กองทุนไทย</button>
-        <button class="m3-tab" data-tab="etf" type="button">US ETF</button>
-        <button class="m3-tab" data-tab="search" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button class="btn btn-ghost btn-square btn-xs border border-base-300" id="toggle-sidebar-btn" type="button" data-i18n-title="btn.toggleSidebarTitle" title="ซ่อน/แสดงแถบตั้งค่าซ้าย">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <line x1="9" y1="4" x2="9" y2="20"/>
           </svg>
-          ค้นหาข้อมูล (SQLite Search)
         </button>
-      </nav>
+
+        <div class="join border border-base-300 rounded-lg overflow-hidden" role="group" data-i18n-aria="aria.lang" aria-label="Language">
+          <button class="btn btn-xs join-item btn-ghost bg-base-200" id="lang-th" type="button" data-lang-opt="th">TH</button>
+          <button class="btn btn-xs join-item btn-primary" id="lang-en" type="button" data-lang-opt="en">EN</button>
+        </div>
+
+        <select id="theme-select" class="select select-xs select-bordered bg-base-200 font-semibold w-32" aria-label="Theme">
+          <option value="light" selected>light</option>
+          <option value="dark">dark</option>
+          <option value="cupcake">cupcake</option>
+          <option value="bumblebee">bumblebee</option>
+          <option value="emerald">emerald</option>
+          <option value="corporate">corporate</option>
+          <option value="synthwave">synthwave</option>
+          <option value="retro">retro</option>
+          <option value="cyberpunk">cyberpunk</option>
+          <option value="valentine">valentine</option>
+          <option value="halloween">halloween</option>
+          <option value="garden">garden</option>
+          <option value="forest">forest</option>
+          <option value="aqua">aqua</option>
+          <option value="lofi">lofi</option>
+          <option value="pastel">pastel</option>
+          <option value="fantasy">fantasy</option>
+          <option value="wireframe">wireframe</option>
+          <option value="black">black</option>
+          <option value="luxury">luxury</option>
+          <option value="dracula">dracula</option>
+          <option value="cmyk">cmyk</option>
+          <option value="autumn">autumn</option>
+          <option value="business">business</option>
+          <option value="acid">acid</option>
+          <option value="lemonade">lemonade</option>
+          <option value="night">night</option>
+          <option value="coffee">coffee</option>
+          <option value="winter">winter</option>
+          <option value="dim">dim</option>
+          <option value="nord">nord</option>
+          <option value="sunset">sunset</option>
+          <option value="caramellatte">caramellatte</option>
+          <option value="abyss">abyss</option>
+          <option value="silk">silk</option>
+        </select>
+
+        <div class="flex items-center gap-1 h-7 px-2 rounded-lg border border-base-300 bg-base-200 text-xs font-semibold text-base-content/70" id="fx-chip" title="อัตราแลกเปลี่ยน USD/THB (แก้ไขได้และบันทึกใน Cookie)">
+          <span>1$=</span>
+          <input id="fx-input" class="mono-num w-14 h-5 px-1 rounded border border-base-300 bg-base-100 text-right text-xs font-bold text-base-content focus:outline-none focus:border-primary" type="number" step="0.01" min="1" max="500" value="33.50" data-i18n-aria="aria.fxInput" aria-label="อัตราแลกเปลี่ยน USD ต่อ THB" />
+          <span>฿</span>
+          <button id="fx-reset-btn" class="hidden items-center justify-center px-1 rounded text-primary hover:bg-base-300 text-xs font-bold" type="button" data-i18n-title="fx.resetTitle" title="รีเซ็ตกลับเป็นเรตตลาด (THB=X)">↺</button>
+        </div>
+
+        <div class="join border border-base-300 rounded-lg overflow-hidden" role="group" data-i18n-aria="aria.currency" aria-label="เลือกสกุลเงินแสดงผล">
+          <button class="btn btn-xs join-item btn-primary" id="cur-usd" type="button">USD</button>
+          <button class="btn btn-xs join-item btn-ghost bg-base-200" id="cur-thb" type="button">THB</button>
+        </div>
+
+        <button class="btn btn-xs btn-soft btn-primary font-bold" id="sync-btn" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+          </svg>
+          <span data-i18n="btn.syncDb">ซิงก์ DB</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <div id="warning-area"></div>
+  <div id="global-warning" class="max-w-[1620px] mx-auto px-4 mt-2 empty:hidden"></div>
 
-    <!-- Backtest & Signals View -->
-    <section id="backtest-view">
-      <div class="controls-card" id="controls-bar"></div>
+  <!-- Split-Screen Backtest & Signals Workspace -->
+  <div class="max-w-[1620px] mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-[356px_minmax(0,1fr)] gap-4 items-start" id="backtest-view">
+    <aside class="lg:sticky lg:top-[60px] lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto card bg-base-100 border border-base-300 shadow-sm p-3.5 flex flex-col gap-3" id="controls-bar"></aside>
+
+    <section class="flex flex-col gap-3 min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="join border border-base-300 rounded-lg overflow-hidden" role="group" data-i18n-aria="aria.view" aria-label="เลือกมุมมอง">
+          <button class="btn btn-xs join-item btn-primary" type="button" data-view-mode="all" data-i18n="view.all">ทั้งหมด</button>
+          <button class="btn btn-xs join-item btn-ghost bg-base-100" type="button" data-view-mode="overview" data-i18n="view.overview">กราฟ &amp; คะแนน</button>
+          <button class="btn btn-xs join-item btn-ghost bg-base-100" type="button" data-view-mode="details" data-i18n="view.details">รายปี &amp; Benchmark</button>
+        </div>
+        <span id="pane-period" class="mono-num text-xs text-base-content/60" data-i18n="status.ready">พร้อมทำงาน</span>
+      </div>
+
       <div id="banner-area"></div>
-      <div class="kpis" id="kpi-area"></div>
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5" id="kpi-area"></div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h2>เส้นกำไรทบต้น (Equity Curve)</h2>
-            <span id="hover-readout" style="font-size:0.8rem;color:var(--md-text-muted);">ชี้ที่กราฟเพื่อดูมูลค่า</span>
+      <div class="grid grid-cols-1 xl:grid-cols-[1.3fr_1fr] gap-3" id="panel-overview">
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 overflow-x-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h2 class="text-sm font-bold" data-i18n="card.equityCurve">เส้นกำไรทบต้น (Equity Curve)</h2>
+            <span id="hover-readout" class="mono-num text-xs text-base-content/60" data-i18n="chart.hoverHint">ชี้ที่กราฟเพื่อดูมูลค่า</span>
           </div>
-          <div class="legend">
-            <span><span class="dot" style="background:var(--md-green);"></span>กลยุทธ์ Rotation</span>
-            <span><span class="dot" style="background:var(--md-text-muted);"></span>Benchmark (ถือยาว)</span>
-          </div>
-          <div class="chart-box" id="chart-area"></div>
+          <div class="flex flex-wrap gap-3 text-xs text-base-content/70 mb-1.5" id="chart-legend"></div>
+          <div class="relative w-full" id="chart-area"></div>
         </div>
 
-        <div class="card">
-          <h2>คะแนนโมเมนตัมล่าสุด</h2>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 overflow-x-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="text-sm font-bold" data-i18n="card.scores">คะแนนโมเมนตัมล่าสุด &amp; ตะกร้า Top-K</h2>
+            <div class="join border border-base-300 rounded-lg overflow-hidden" role="group">
+              <button class="btn btn-xs join-item btn-primary" type="button" data-score-sort="score" data-i18n="scores.sortScore">By Score</button>
+              <button class="btn btn-xs join-item btn-ghost bg-base-200" type="button" data-score-sort="basket" data-i18n="scores.sortBasket">By Basket</button>
+            </div>
+          </div>
           <div id="scores-area"></div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h2>ผลตอบแทนรายปี (Year-by-Year)</h2>
+      <div class="grid grid-cols-1 xl:grid-cols-[1fr_1.25fr] gap-3" id="panel-details">
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 overflow-x-auto">
+          <h2 class="text-sm font-bold mb-2" data-i18n="card.yearly">ผลตอบแทนรายปี (Year-by-Year)</h2>
           <div id="yearly-area"></div>
         </div>
-        <div class="card">
-          <h2>เทียบ Benchmark &amp; คำนวณเงินต้นเป้าหมาย</h2>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 overflow-x-auto">
+          <h2 class="text-sm font-bold mb-2" data-i18n="card.benchCalc">เทียบ Benchmark &amp; คำนวณเงินต้นเป้าหมาย</h2>
           <div id="bench-area"></div>
-          <div id="calc-area" style="margin-top:16px;"></div>
+          <div id="calc-area" class="mt-3"></div>
+        </div>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 xl:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="text-sm font-bold" data-i18n="card.monthlySwitches">Monthly Rotation Timeline</h2>
+            <div class="join border border-base-300 rounded-lg overflow-hidden" role="group">
+              <button class="btn btn-xs join-item btn-primary" type="button" data-monthly-filter="changes" data-i18n="monthly.changesOnly">Switches Only</button>
+              <button class="btn btn-xs join-item btn-ghost bg-base-200" type="button" data-monthly-filter="all" data-i18n="monthly.allMonths">All Months</button>
+            </div>
+          </div>
+          <div id="monthly-area" class="max-h-72 overflow-y-auto overflow-x-auto"></div>
         </div>
       </div>
     </section>
+  </div>
 
-    <!-- SQLite Search View -->
-    <section id="search-view" style="display:none;">
-      <div class="controls-card" id="search-controls"></div>
-      <div class="kpis" id="search-kpis"></div>
+  <!-- Full-Width SQLite Search View -->
+  <section class="max-w-[1620px] mx-auto px-4 py-4 flex flex-col gap-3.5" id="search-view" style="display:none;">
+    <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 flex flex-row flex-wrap items-end gap-3" id="search-controls"></div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" id="search-kpis"></div>
 
-      <details class="sql-panel">
-        <summary>Advanced Read-Only SQL Query (รันตรงบน SQLite WASM ในเบราว์เซอร์ &lt; 1 ms)</summary>
-        <div class="preset-row">
-          <button class="chip-btn" type="button" data-sql-preset="ytd2026">เทียบ 2026 YTD ทุกเหรียญ Crypto</button>
-          <button class="chip-btn" type="button" data-sql-preset="btcSwing">10 แท่งที่ BTC แกว่งแรงสุด</button>
-          <button class="chip-btn" type="button" data-sql-preset="fx30">ค่าเงิน USD/THB ย้อนหลัง 30 วัน</button>
-        </div>
-        <textarea class="sql-box" id="raw-sql-input">SELECT symbol, MIN(dt_utc) AS first_dt, MAX(dt_utc) AS last_dt, COUNT(*) AS bars FROM crypto_bars WHERE dt_utc >= '2026-01-01' GROUP BY symbol ORDER BY symbol;</textarea>
-        <div style="display:flex;align-items:center;gap:12px;margin-top:10px;">
-          <button class="btn-filled" id="run-raw-sql-btn" type="button">รันคำสั่ง SQL</button>
-          <span class="status-line" id="raw-sql-status">พร้อมค้นหา (Read-only SELECT)</span>
-        </div>
-      </details>
-
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <h2 style="margin:0;" id="search-table-title">ผลลัพธ์การค้นหา</h2>
-          <span style="font-size:0.8rem;color:var(--md-text-muted);" id="search-status"></span>
-        </div>
-        <div id="search-table-area"></div>
+    <details class="card bg-base-100 border border-base-300 shadow-sm p-3.5">
+      <summary class="cursor-pointer font-bold text-sm text-primary" data-i18n="sql.summary">Advanced Read-Only SQL Query (รันตรงบน SQLite WASM ในเบราว์เซอร์ &lt; 1 ms)</summary>
+      <div class="flex flex-wrap gap-1.5 my-2.5">
+        <button class="btn btn-xs btn-outline" type="button" data-sql-preset="ytd2026" data-i18n="sql.preset.ytd2026">เทียบ 2026 YTD ทุกเหรียญ Crypto</button>
+        <button class="btn btn-xs btn-outline" type="button" data-sql-preset="btcSwing" data-i18n="sql.preset.btcSwing">10 แท่งที่ BTC แกว่งแรงสุด</button>
+        <button class="btn btn-xs btn-outline" type="button" data-sql-preset="fx30" data-i18n="sql.preset.fx30">ค่าเงิน USD/THB ย้อนหลัง 30 วัน</button>
       </div>
-    </section>
-  </main>
+      <textarea class="textarea textarea-bordered w-full h-24 mono-num text-xs bg-base-200" id="raw-sql-input">SELECT symbol, MIN(dt_utc) AS first_dt, MAX(dt_utc) AS last_dt, COUNT(*) AS bars FROM crypto_bars WHERE dt_utc >= '2026-01-01' GROUP BY symbol ORDER BY symbol;</textarea>
+      <div class="flex flex-wrap items-center gap-3 mt-2.5">
+        <button class="btn btn-primary btn-sm font-bold" id="run-raw-sql-btn" type="button" data-i18n="sql.runBtn">รันคำสั่ง SQL</button>
+        <span class="mono-num text-xs text-base-content/60" id="raw-sql-status" data-i18n="sql.statusReady">พร้อมค้นหา (Read-only SELECT)</span>
+      </div>
+    </details>
+
+    <div class="card bg-base-100 border border-base-300 shadow-sm p-3.5 overflow-x-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <h2 class="text-sm font-bold" id="search-table-title" data-i18n="sql.resultsTitle">ผลลัพธ์การค้นหา</h2>
+        <span class="text-xs text-base-content/60" id="search-status"></span>
+      </div>
+      <div id="search-table-area"></div>
+    </div>
+  </section>
+
+  <!-- Hidden color probe elements for syncing SVG chart palette with active DaisyUI theme -->
+  <div id="theme-probe" class="hidden" aria-hidden="true">
+    <span id="probe-primary" class="text-primary"></span>
+    <span id="probe-success" class="text-success"></span>
+    <span id="probe-content" class="text-base-content"></span>
+    <span id="probe-border" class="text-base-300"></span>
+  </div>
 
   <script type="module">
     import { loadQuantWasm } from './wasm_bridge.js';
 
     const COOKIE_NAME = 'quant_currency';
-    const COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
+    const COOKIE_FX = 'quant_fx_rate';
+    const COOKIE_SIM = 'quant_sim_v1';
+    const COOKIE_THEME = 'quant_theme';
+    const COOKIE_LANG = 'quant_lang';
+    const COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
+    const DEFAULT_FX = 33.5;
     const SQL_JS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/';
     const IDB_NAME = 'quant_sqlite_cache_v1';
     const IDB_STORE = 'sqlite_blobs';
 
-    function getCurrencyCookie() {
+    const I18N = {
+      th: {
+        'aria.tabs': 'กลยุทธ์และเครื่องมือ',
+        'aria.lang': 'ภาษา',
+        'aria.fxInput': 'อัตราแลกเปลี่ยน USD ต่อ THB',
+        'aria.currency': 'เลือกสกุลเงินแสดงผล',
+        'aria.view': 'เลือกมุมมอง',
+        'tab.wealthx': 'WealthX ไทย',
+        'btn.toggleSidebarTitle': 'ซ่อน/แสดงแถบตั้งค่าซ้าย',
+        'btn.syncDb': 'ซิงก์ DB',
+        'view.all': 'ทั้งหมด',
+        'view.overview': 'กราฟ & คะแนน',
+        'view.details': 'รายปี & Benchmark',
+        'status.ready': 'พร้อมทำงาน',
+        'status.loadingSqlite': 'กำลังโหลด SQLite WASM & Rust WASM...',
+        'status.loadingWasm': 'กำลังโหลด Rust WASM...',
+        'status.calculating': 'กำลังคำนวณบน SQLite + Rust WASM...',
+        'status.latest': 'ล่าสุด: {dt} ({ms} ms)',
+        'status.period': '{start} → {end} | อัปเดต {dt} ({ms} ms)',
+        'status.errPrefix': 'เกิดข้อผิดพลาด: {msg}',
+        'card.equityCurve': 'เส้นกำไรทบต้น (Equity Curve)',
+        'card.scores': 'คะแนนโมเมนตัมล่าสุด & ตะกร้า Top-K',
+        'card.yearly': 'ผลตอบแทนรายปี (Year-by-Year)',
+        'card.benchCalc': 'เทียบ Benchmark & คำนวณเงินต้นเป้าหมาย',
+        'chart.hoverHint': 'ชี้ที่กราฟเพื่อดูมูลค่า',
+        'chart.hoverReadout': '{label} | Rot: {strat} ({cur}){inv} | B&H: {bench}',
+        'chart.hoverInv': ' | ทุน: {val}',
+        'chart.noData': 'ไม่มีข้อมูลกราฟ',
+        'chart.legendStrat': 'กลยุทธ์ Rotation',
+        'chart.legendBench': 'Benchmark (ถือยาว)',
+        'chart.legendInv': 'เงินลงทุนสะสม',
+        'fx.customLabel': 'กำหนดเอง (Cookie)',
+        'fx.resetTitle': 'รีเซ็ตกลับเป็นเรตตลาด (THB=X)',
+        'fx.titleCustom': 'ใช้เรต USD/THB ที่กำหนดเอง (บันทึกใน Cookie 30 วัน — กด ↺ เพื่อกลับเป็นเรตตลาด)',
+        'fx.titleLive': 'อัตราแลกเปลี่ยน USD/THB ({date}) — พิมพ์แก้ได้',
+        'fx.titleDefault': 'ค่าเริ่มต้น 33.50 THB — พิมพ์แก้ได้',
+        'asset.usdt': 'USDT (เงินสด)',
+        'asset.tlusgov': 'TLUSGOV (USD T-Bill)',
+        'asset.tlmmfa': 'TLMMF-A (ตลาดเงินบาท)',
+        'asset.sgov': 'SGOV (T-Bill เงินสด)',
+        'preset.spot_rec.title': 'Spot 1x (Top-2)',
+        'preset.spot_rec.sub': '6 เหรียญ • ทุก 7 วัน',
+        'preset.spot_div.title': 'ลดเหวี่ยง (Top-3)',
+        'preset.spot_div.sub': '6 เหรียญ • ลด DD',
+        'preset.bigcap4.title': 'BigCap + ทอง',
+        'preset.bigcap4.sub': 'BTC/ETH/SOL/PAXG·XAUT',
+        'preset.margin15.title': 'Margin 1.5x',
+        'preset.margin15.sub': 'เพดานปลอดภัย',
+        'preset.wx_full.title': 'เต็มระบบ Top-1',
+        'preset.wx_full.sub': '6 กอง • พัก TLUSGOV',
+        'preset.wx_top2.title': 'สมดุล Top-2',
+        'preset.wx_top2.sub': 'คู่ 50/50 • ลดเหวี่ยง',
+        'preset.wx_core4.title': 'Core 4 กอง',
+        'preset.wx_core4.sub': 'ไม่รวมกองธีม',
+        'preset.wx_rmf.title': 'โหมด RMF',
+        'preset.wx_rmf.sub': 'รหัส RMF • TLMMRMF',
+        'preset.etf_war.title': 'Wartime Top-2',
+        'preset.etf_war.sub': '6 ETF + SHLD/XLE',
+        'preset.etf_top1.title': 'เน้นตัวนำ Top-1',
+        'preset.etf_top1.sub': 'อัดอันดับ 1 เต็ม 100%',
+        'preset.etf_cls4.title': 'Classic 4 ETF',
+        'preset.etf_cls4.sub': 'VTI/QQQ/GLD/TLT',
+        'ctrl.secPresets': '1. แผนสำเร็จรูป',
+        'ctrl.secUniverse': '2. ตะกร้า Top-K ({sel}/{all})',
+        'ctrl.selectAll': 'เลือกทั้งหมด',
+        'ctrl.secCore': '3. ตั้งค่าหลัก',
+        'ctrl.recTag': ' (แนะนำ)',
+        'ctrl.capital': 'ทุนตั้งต้น ({unit})',
+        'ctrl.topK': 'จำนวนถือ (Top-K)',
+        'ctrl.leverage': 'Leverage (Margin)',
+        'ctrl.lev1': '1.0x (Spot)',
+        'ctrl.lev15': '1.5x (เพดาน)',
+        'ctrl.lev3': '3.0x (ทดสอบเสี่ยง)',
+        'ctrl.rebal': 'รอบปรับพอร์ต',
+        'ctrl.rebalDays': 'ทุก {d} วัน',
+        'ctrl.cashFund': 'กองพักเงิน',
+        'ctrl.cashMmf': 'TLMMF-A (บาทนิ่ง)',
+        'ctrl.cashUsgov': 'TLUSGOV (USD T-Bill)',
+        'ctrl.buyFee': 'ค่าธรรมเนียมซื้อ',
+        'ctrl.sellFee': 'ค่าธรรมเนียมขาย',
+        'ctrl.rmfMode': 'โหมด RMF',
+        'ctrl.targetDaily': 'เป้ากำไร/วัน ({sym})',
+        'ctrl.calcBtn': 'คำนวณ Backtest & สัญญาณ',
+        'ctrl.drawerBtn': 'จำลองปี-เดือน / DCA & ขั้นสูง{cnt}',
+        'ctrl.startYm': 'เริ่ม (YYYY-MM)',
+        'ctrl.startTitle': 'ว่าง = ใช้ค่าเริ่มต้น',
+        'ctrl.endYm': 'ถึง ({hint})',
+        'ctrl.endTitle': 'ว่าง = ใช้ข้อมูลล่าสุด',
+        'ctrl.endBlank': 'ว่าง={ym}',
+        'ctrl.endBlankLatest': 'ว่าง=ล่าสุด',
+        'ctrl.monthlyDca': 'เติมเพิ่ม/เดือน DCA ({unit})',
+        'ctrl.roundMonth': 'รอบเดือน',
+        'ctrl.roundMode': 'รูปแบบรอบ',
+        'ctrl.modeAuto': 'เติมเข้า AUTO',
+        'ctrl.modeBuy': 'ซื้อเพิ่มเฉพาะตัว',
+        'ctrl.modeSwitch': 'สลับพอร์ต (Switch)',
+        'ctrl.roundAsset': 'เลือกตัว (Asset)',
+        'ctrl.roundAmt': 'ยอดเงิน ({unit})',
+        'ctrl.addRound': '+ เพิ่มรอบ',
+        'ctrl.resetSim': 'ล้างค่าจำลอง',
+        'ctrl.autoTopK': 'AUTO (Top-K)',
+        'ctrl.autoResume': 'AUTO (กลับระบบหมุน)',
+        'ctrl.phPositive': 'จำนวนเงิน (> 0)',
+        'ctrl.phZeroOk': '0 (สลับอย่างเดียวได้)',
+        'chip.removeTitle': 'ลบรอบนี้',
+        'chip.buy': '{ym} • ซื้อเพิ่ม {asset} {amt}',
+        'chip.switch': '{ym} • สลับ→{asset}{extra}',
+        'chip.auto': '{ym} • AUTO {amt}',
+        'data.qtyUnit': ' (≈ {qty} หน่วย)',
+        'data.actionTitle': 'คำแนะนำรอบนี้:',
+        'data.fxStat': ' | USD/THB = {rate} บ.',
+        'data.endCapInv': 'เงินจบ (ลงทุนรวม {inv})',
+        'data.endCapStart': 'เงินจบ (จาก {start})',
+        'data.netProfit': 'กำไรสุทธิ {profit} ({n} รอบ)',
+        'data.days': '{n} วัน',
+        'data.kpiSwitchMargin': 'สลับพอร์ต / Margin',
+        'data.kpiSwitchFee': 'สลับพอร์ต / ค่าธรรมเนียม',
+        'data.kpiAdjust': 'จำนวนปรับพอร์ต',
+        'data.times': '{n} ครั้ง',
+        'data.liqSub': 'Liq {liq} • ดอก {interest}',
+        'data.feeSub': 'ค่าธรรมเนียมรวม {fee}',
+        'data.roiLbl': 'กำไรรวม (ROI)',
+        'data.cagrLbl': 'เฉลี่ย/ปี (CAGR)',
+        'data.cagrCons': 'เผื่อ 30%: {pct}',
+        'data.mddLbl': 'ย่อลึกสุด (Max DD)',
+        'data.mddSub': 'ความเสี่ยงขาลง',
+        'tbl.coin': 'เหรียญ',
+        'tbl.price': 'ราคา ({cur})',
+        'tbl.avg': 'เฉลี่ย',
+        'tbl.fund': 'กองทุน',
+        'tbl.master': 'Master',
+        'tbl.etf': 'ETF',
+        'tbl.goldHint': ' (ทองคำ)',
+        'tbl.off': 'ปิด',
+        'tbl.year': 'ปี',
+        'tbl.startEq': 'ทุนต้นปี',
+        'tbl.endEq': 'เงินปลายปี',
+        'tbl.ret': 'ผลตอบแทน',
+        'tbl.strategy': 'กลยุทธ์',
+        'tbl.finalEq': 'เงินจบ',
+        'calc.perDay': '/วัน',
+        'calc.title': 'ทุนพอร์ตที่ต้องใช้เพื่อเป้าหมายเฉลี่ย {td}',
+        'calc.backtest': 'Backtest ({pct}/ปี)',
+        'calc.cons250': 'เผื่อ 30% ({pct} | 250 วัน)',
+        'calc.cons365': 'เผื่อ 30% ({pct} | 365 วัน)',
+        'sql.summary': 'Advanced Read-Only SQL Query (รันตรงบน SQLite WASM ในเบราว์เซอร์ < 1 ms)',
+        'sql.preset.ytd2026': 'เทียบ 2026 YTD ทุกเหรียญ Crypto',
+        'sql.preset.btcSwing': '10 แท่งที่ BTC แกว่งแรงสุด',
+        'sql.preset.fx30': 'ค่าเงิน USD/THB ย้อนหลัง 30 วัน',
+        'sql.runBtn': 'รันคำสั่ง SQL',
+        'sql.statusReady': 'พร้อมค้นหา (Read-only SELECT)',
+        'sql.resultsTitle': 'ผลลัพธ์การค้นหา',
+        'sql.market': 'ตลาด (Table)',
+        'sql.mktCrypto': 'Crypto (4H Bars)',
+        'sql.mktWealthx': 'WealthX Masters + THB=X',
+        'sql.mktEtf': 'US ETFs (Daily)',
+        'sql.asset': 'เหรียญ / สินทรัพย์',
+        'sql.allSyms': 'ทั้งหมด ({n})',
+        'sql.fromDate': 'จากวันที่',
+        'sql.toDate': 'ถึงวันที่',
+        'sql.sort': 'เรียงตาม',
+        'sql.sortDtDesc': 'วันที่ล่าสุด',
+        'sql.sortDtAsc': 'วันที่เก่าสุด',
+        'sql.sortCloseDesc': 'ราคาปิดสูงสุด',
+        'sql.sortCloseAsc': 'ราคาปิดต่ำสุด',
+        'sql.sortSwingDesc': 'แกว่งแรงสุด (High-Low %)',
+        'sql.limit': 'สูงสุด (แถว)',
+        'sql.searchBtn': 'ค้นหาใน SQLite',
+        'sql.pickOne': 'เลือก 1 สัญลักษณ์เพื่อดู % ROI',
+        'sql.kpiRows': 'จำนวนข้อมูลที่ตรงเงื่อนไข',
+        'sql.rowsVal': '{n} แถว',
+        'sql.kpiRange': 'ช่วงวันที่ที่พบ',
+        'sql.showFirst': 'แสดง {n} แถวแรก',
+        'sql.kpiChange': 'เปลี่ยนแปลงช่วงที่กรอง',
+        'sql.kpiHighLow': 'กรอบ High / Low ({cur})',
+        'sql.tableTitle': 'ผลลัพธ์จาก {tbl} ({shown} จาก {total} แถว)',
+        'sql.statusShown': 'แสดงราคาสกุล {cur} | {ms} ms',
+        'sql.noRows': 'ไม่พบข้อมูลที่ตรงเงื่อนไข',
+        'sql.thSym': 'สัญลักษณ์',
+        'sql.thDt': 'วัน/เวลา (UTC)',
+        'sql.thSwing': 'แกว่ง H-L %',
+        'sql.onlySelect': 'อนุญาตเฉพาะคำสั่ง SELECT / WITH / PRAGMA (ทีละ 1 คำสั่ง Read-only) เท่านั้น',
+        'sql.emptyRes': 'Query สำเร็จ (0 rows)',
+        'sql.okRows': 'สำเร็จ ({n} แถว, {ms} ms)',
+        'sql.rawTitle': 'ผลลัพธ์ SQL ({n} แถว)',
+        'err.sqljs': 'ไม่สามารถโหลด sql-wasm.js จาก CDN ได้',
+        'err.dbLoad': 'ไม่สามารถโหลดฐานข้อมูล /api/db (HTTP {status})',
+        'err.dbNotReady': 'SQLite database ยังไม่พร้อม',
+        'scores.sortScore': 'ตามคะแนน',
+        'scores.sortBasket': 'ตามลำดับตะกร้า',
+        'ctrl.moveLeftTitle': 'เลื่อนขึ้น/ซ้ายในตะกร้า',
+        'ctrl.moveRightTitle': 'เลื่อนลง/ขวาในตะกร้า',
+        'ctrl.dragHint': 'ลากหรือกด ◀ ▶ เพื่อจัดลำดับในตะกร้า',
+        'ctrl.unselectAll': 'ล้างทั้งหมด',
+        'ctrl.emptyBasket': 'กรุณาเลือกอย่างน้อย 1 สินทรัพย์ในตะกร้า Top-K',
+        'card.monthlySwitches': 'ลำดับการเปลี่ยนสินทรัพย์รายเดือน',
+        'monthly.changesOnly': 'เฉพาะเดือนที่เปลี่ยน',
+        'monthly.allMonths': 'ทุกเดือน',
+        'monthly.month': 'เดือน',
+        'monthly.holdings': 'สินทรัพย์ที่ถือสิ้นเดือน',
+        'monthly.ret': 'ผลตอบแทนเดือน',
+        'monthly.switched': 'เปลี่ยน',
+        'monthly.hold': 'คงเดิม',
+        'monthly.empty': 'ยังไม่มีข้อมูลรายเดือน',
+        'monthly.transfer': 'การโอนย้าย (จาก → ไป)',
+        'monthly.start': 'เริ่มถือ',
+        'ctrl.orderStartFirst': 'เริ่มจาก #1',
+        'ctrl.orderSequence': 'สลับตามลำดับ',
+        'ctrl.orderMomentum': 'Momentum ล้วน'
+      },
+      en: {
+        'aria.tabs': 'Strategies & Tools',
+        'aria.lang': 'Language',
+        'aria.fxInput': 'USD/THB exchange rate',
+        'aria.currency': 'Display currency',
+        'aria.view': 'View mode',
+        'tab.wealthx': 'WealthX Thai',
+        'btn.toggleSidebarTitle': 'Show/Hide left sidebar',
+        'btn.syncDb': 'Sync DB',
+        'view.all': 'All',
+        'view.overview': 'Chart & Scores',
+        'view.details': 'Yearly & Benchmark',
+        'status.ready': 'Ready',
+        'status.loadingSqlite': 'Loading SQLite WASM & Rust WASM...',
+        'status.loadingWasm': 'Loading Rust WASM...',
+        'status.calculating': 'Running SQLite + Rust WASM...',
+        'status.latest': 'Updated: {dt} ({ms} ms)',
+        'status.period': '{start} → {end} | Updated {dt} ({ms} ms)',
+        'status.errPrefix': 'Error: {msg}',
+        'card.equityCurve': 'Equity Curve (Compounded)',
+        'card.scores': 'Latest Momentum Scores & Top-K',
+        'card.yearly': 'Year-by-Year Returns',
+        'card.benchCalc': 'Benchmark Comparison & Target Capital',
+        'chart.hoverHint': 'Hover chart to inspect values',
+        'chart.hoverReadout': '{label} | Rot: {strat} ({cur}){inv} | B&H: {bench}',
+        'chart.hoverInv': ' | Invested: {val}',
+        'chart.noData': 'No chart data',
+        'chart.legendStrat': 'Rotation Strategy',
+        'chart.legendBench': 'Benchmark (Buy & Hold)',
+        'chart.legendInv': 'Cumulative Invested',
+        'fx.customLabel': 'Custom (Cookie)',
+        'fx.resetTitle': 'Reset to live market rate (THB=X)',
+        'fx.titleCustom': 'Using custom USD/THB rate (saved in Cookie 30d — click ↺ to reset)',
+        'fx.titleLive': 'USD/THB FX Rate ({date}) — editable',
+        'fx.titleDefault': 'Default 33.50 THB — editable',
+        'asset.usdt': 'USDT (Cash)',
+        'asset.tlusgov': 'TLUSGOV (USD T-Bill)',
+        'asset.tlmmfa': 'TLMMF-A (THB Money Market)',
+        'asset.sgov': 'SGOV (T-Bill Cash)',
+        'preset.spot_rec.title': 'Spot 1x (Top-2)',
+        'preset.spot_rec.sub': '6 coins • Every 7d',
+        'preset.spot_div.title': 'Low Vol (Top-3)',
+        'preset.spot_div.sub': '6 coins • Lower DD',
+        'preset.bigcap4.title': 'BigCap + Gold',
+        'preset.bigcap4.sub': 'BTC/ETH/SOL/PAXG·XAUT',
+        'preset.margin15.title': 'Margin 1.5x',
+        'preset.margin15.sub': 'Safe leverage cap',
+        'preset.wx_full.title': 'Full System Top-1',
+        'preset.wx_full.sub': '6 funds • Cash TLUSGOV',
+        'preset.wx_top2.title': 'Balanced Top-2',
+        'preset.wx_top2.sub': '50/50 split • Lower DD',
+        'preset.wx_core4.title': 'Core 4 Funds',
+        'preset.wx_core4.sub': 'Excludes thematic funds',
+        'preset.wx_rmf.title': 'RMF Mode',
+        'preset.wx_rmf.sub': 'RMF codes • TLMMRMF',
+        'preset.etf_war.title': 'Wartime Top-2',
+        'preset.etf_war.sub': '6 ETFs + SHLD/XLE',
+        'preset.etf_top1.title': 'Leader Top-1',
+        'preset.etf_top1.sub': '100% #1 momentum',
+        'preset.etf_cls4.title': 'Classic 4 ETFs',
+        'preset.etf_cls4.sub': 'VTI/QQQ/GLD/TLT',
+        'ctrl.secPresets': '1. Strategy Presets',
+        'ctrl.secUniverse': '2. Top-K Basket ({sel}/{all})',
+        'ctrl.selectAll': 'Select All',
+        'ctrl.secCore': '3. Core Settings',
+        'ctrl.recTag': ' (Rec)',
+        'ctrl.capital': 'Initial Capital ({unit})',
+        'ctrl.topK': 'Holdings (Top-K)',
+        'ctrl.leverage': 'Leverage (Margin)',
+        'ctrl.lev1': '1.0x (Spot)',
+        'ctrl.lev15': '1.5x (Safe Cap)',
+        'ctrl.lev3': '3.0x (High Risk)',
+        'ctrl.rebal': 'Rebalance Interval',
+        'ctrl.rebalDays': 'Every {d} days',
+        'ctrl.cashFund': 'Cash Park Fund',
+        'ctrl.cashMmf': 'TLMMF-A (Stable THB)',
+        'ctrl.cashUsgov': 'TLUSGOV (USD T-Bill)',
+        'ctrl.buyFee': 'Buy Fee',
+        'ctrl.sellFee': 'Sell Fee',
+        'ctrl.rmfMode': 'RMF Mode',
+        'ctrl.targetDaily': 'Daily Target ({sym})',
+        'ctrl.calcBtn': 'Run Backtest & Signals',
+        'ctrl.drawerBtn': 'Period / DCA & Advanced{cnt}',
+        'ctrl.startYm': 'Start (YYYY-MM)',
+        'ctrl.startTitle': 'Blank = earliest available',
+        'ctrl.endYm': 'End ({hint})',
+        'ctrl.endTitle': 'Blank = latest available',
+        'ctrl.endBlank': 'Blank={ym}',
+        'ctrl.endBlankLatest': 'Blank=Latest',
+        'ctrl.monthlyDca': 'Monthly DCA ({unit})',
+        'ctrl.roundMonth': 'Month',
+        'ctrl.roundMode': 'Action',
+        'ctrl.modeAuto': 'Add to AUTO',
+        'ctrl.modeBuy': 'Buy Specific Asset',
+        'ctrl.modeSwitch': 'Switch Portfolio',
+        'ctrl.roundAsset': 'Asset',
+        'ctrl.roundAmt': 'Amount ({unit})',
+        'ctrl.addRound': '+ Add Round',
+        'ctrl.resetSim': 'Reset Sim',
+        'ctrl.autoTopK': 'AUTO (Top-K)',
+        'ctrl.autoResume': 'AUTO (Resume Rotation)',
+        'ctrl.phPositive': 'Amount (> 0)',
+        'ctrl.phZeroOk': '0 (switch only allowed)',
+        'chip.removeTitle': 'Remove this round',
+        'chip.buy': '{ym} • Buy {asset} {amt}',
+        'chip.switch': '{ym} • Switch→{asset}{extra}',
+        'chip.auto': '{ym} • AUTO {amt}',
+        'data.qtyUnit': ' (≈ {qty} units)',
+        'data.actionTitle': 'Current Allocation:',
+        'data.fxStat': ' | USD/THB = {rate} THB',
+        'data.endCapInv': 'Final Equity (Invested {inv})',
+        'data.endCapStart': 'Final Equity (from {start})',
+        'data.netProfit': 'Net Profit {profit} ({n} deposits)',
+        'data.days': '{n} days',
+        'data.kpiSwitchMargin': 'Switches / Margin',
+        'data.kpiSwitchFee': 'Switches / Fees',
+        'data.kpiAdjust': 'Rebalances',
+        'data.times': '{n}x',
+        'data.liqSub': 'Liq {liq} • Interest {interest}',
+        'data.feeSub': 'Total Fees {fee}',
+        'data.roiLbl': 'Total Return (ROI)',
+        'data.cagrLbl': 'Annualized (CAGR)',
+        'data.cagrCons': '30% Haircut: {pct}',
+        'data.mddLbl': 'Max Drawdown',
+        'data.mddSub': 'Peak-to-trough risk',
+        'tbl.coin': 'Coin',
+        'tbl.price': 'Price ({cur})',
+        'tbl.avg': 'Avg',
+        'tbl.fund': 'Fund',
+        'tbl.master': 'Master',
+        'tbl.etf': 'ETF',
+        'tbl.goldHint': ' (Gold)',
+        'tbl.off': 'OFF',
+        'tbl.year': 'Year',
+        'tbl.startEq': 'Start Eq',
+        'tbl.endEq': 'End Eq',
+        'tbl.ret': 'Return',
+        'tbl.strategy': 'Strategy',
+        'tbl.finalEq': 'Final Eq',
+        'calc.perDay': '/day',
+        'calc.title': 'Required Capital for {td} Average Target',
+        'calc.backtest': 'Backtest ({pct}/yr)',
+        'calc.cons250': '30% Haircut ({pct} | 250d)',
+        'calc.cons365': '30% Haircut ({pct} | 365d)',
+        'sql.summary': 'Advanced Read-Only SQL Query (runs directly on SQLite WASM in browser < 1 ms)',
+        'sql.preset.ytd2026': '2026 YTD Crypto Comparison',
+        'sql.preset.btcSwing': 'Top 10 BTC Volatility Bars',
+        'sql.preset.fx30': 'USD/THB Last 30 Days',
+        'sql.runBtn': 'Run SQL Query',
+        'sql.statusReady': 'Ready (Read-only SELECT)',
+        'sql.resultsTitle': 'Search Results',
+        'sql.market': 'Market (Table)',
+        'sql.mktCrypto': 'Crypto (4H Bars)',
+        'sql.mktWealthx': 'WealthX Masters + THB=X',
+        'sql.mktEtf': 'US ETFs (Daily)',
+        'sql.asset': 'Symbol / Asset',
+        'sql.allSyms': 'All ({n})',
+        'sql.fromDate': 'From Date',
+        'sql.toDate': 'To Date',
+        'sql.sort': 'Sort By',
+        'sql.sortDtDesc': 'Newest First',
+        'sql.sortDtAsc': 'Oldest First',
+        'sql.sortCloseDesc': 'Highest Close',
+        'sql.sortCloseAsc': 'Lowest Close',
+        'sql.sortSwingDesc': 'Largest Swing (High-Low %)',
+        'sql.limit': 'Limit (Rows)',
+        'sql.searchBtn': 'Search SQLite',
+        'sql.pickOne': 'Select 1 symbol to see % ROI',
+        'sql.kpiRows': 'Matching Rows',
+        'sql.rowsVal': '{n} rows',
+        'sql.kpiRange': 'Date Range Found',
+        'sql.showFirst': 'Showing first {n} rows',
+        'sql.kpiChange': 'Filtered Period Return',
+        'sql.kpiHighLow': 'High / Low Range ({cur})',
+        'sql.tableTitle': 'Results from {tbl} ({shown} of {total} rows)',
+        'sql.statusShown': 'Currency: {cur} | {ms} ms',
+        'sql.noRows': 'No matching data found',
+        'sql.thSym': 'Symbol',
+        'sql.thDt': 'Date/Time (UTC)',
+        'sql.thSwing': 'Swing H-L %',
+        'sql.onlySelect': 'Only single read-only SELECT / WITH / PRAGMA statements are allowed',
+        'sql.emptyRes': 'Query succeeded (0 rows)',
+        'sql.okRows': 'OK ({n} rows, {ms} ms)',
+        'sql.rawTitle': 'SQL Results ({n} rows)',
+        'err.sqljs': 'Failed to load sql-wasm.js from CDN',
+        'err.dbLoad': 'Failed to load /api/db (HTTP {status})',
+        'err.dbNotReady': 'SQLite database is not ready',
+        'scores.sortScore': 'By Score',
+        'scores.sortBasket': 'By Basket',
+        'ctrl.moveLeftTitle': 'Move earlier in basket',
+        'ctrl.moveRightTitle': 'Move later in basket',
+        'ctrl.dragHint': 'Drag or click ◀ ▶ to reorder basket',
+        'ctrl.unselectAll': 'Unselect all',
+        'ctrl.emptyBasket': 'Select at least 1 asset in Top-K Basket',
+        'card.monthlySwitches': 'Monthly Rotation Timeline',
+        'monthly.changesOnly': 'Switches Only',
+        'monthly.allMonths': 'All Months',
+        'monthly.month': 'Month',
+        'monthly.holdings': 'Month-End Holdings',
+        'monthly.ret': 'MoM Return',
+        'monthly.switched': 'SWITCH',
+        'monthly.hold': 'HOLD',
+        'monthly.empty': 'No monthly rotation data',
+        'monthly.transfer': 'Transfer (From → To)',
+        'monthly.start': 'Start',
+        'ctrl.orderStartFirst': 'Start #1',
+        'ctrl.orderSequence': 'Cycle #1→#2',
+        'ctrl.orderMomentum': 'Momentum'
+      }
+    };
+
+    const ENGINE_TH_EN = [
+      [/ไม่พบข้อมูล Crypto ในช่วงปี-เดือนที่เลือก \(กรุณาตรวจสอบช่วงเริ่ม–จบ\)/g, 'No Crypto data in the selected year-month range (check start/end dates)'],
+      [/ไม่พบข้อมูล WealthX ในช่วงเดือนที่เลือก \(([^)]+)\)/g, 'No WealthX data in the selected month range ($1)'],
+      [/ไม่พบข้อมูล US ETF ในช่วงเดือนที่เลือก \(([^)]+)\)/g, 'No US ETF data in the selected month range ($1)'],
+      [/ขาขึ้น \(BTC > EMA200 -> ถือ Top-(\d+) เหรียญบวก\)/g, 'Bull (BTC > EMA200 -> Hold Top-$1 Positive)'],
+      [/ขาลง\/ป้องกันตัว \(BTC <= EMA200 -> หนีเข้า PAXG \/ XAUT หรือ USDT\)/g, 'Bear / Defensive (BTC <= EMA200 -> PAXG / XAUT or USDT)'],
+      [/ขาขึ้น \(VTI > SMA200 -> ถือ Top-(\d+) ที่ชนะ SGOV\)/g, 'Bull (VTI > SMA200 -> Hold Top-$1 Beating SGOV)'],
+      [/ขาลง\/ป้องกันตัว \(VTI <= SMA200 -> ถือได้เฉพาะ GLD\/SHLD\/TLT\/XLE ที่ชนะ SGOV หรือพักใน SGOV\)/g, 'Bear / Defensive (VTI <= SMA200 -> GLD/SHLD/TLT/XLE Beating SGOV or Park SGOV)'],
+      [/ขาขึ้น \(S&P500 > SMA200 -> ถือ Top-(\d+) กองที่ชนะ SGOV\)/g, 'Bull (S&P500 > SMA200 -> Hold Top-$1 Beating SGOV)'],
+      [/ขาลง\/ป้องกันตัว \(S&P500 <= SMA200 -> ถือได้เฉพาะ ONE-GOLD-X-UH \/ TLDEFENSE หรือพักใน ([^)]+)\)/g, 'Bear / Defensive (S&P500 <= SMA200 -> ONE-GOLD-X-UH / TLDEFENSE or Park $1)'],
+      [/ถือเงินสด USDT 100% — รอจังหวะตลาดพลิกกลับ/g, 'Hold 100% USDT Cash — Wait for trend reversal'],
+      [/ขายเหรียญทั้งหมด \+ กด Repay คืนหนี้ USDT เป็น 0 แล้วถือ USDT 100%/g, 'Sell all coins + Repay USDT debt to 0, then hold 100% USDT'],
+      [/ขายเหรียญทั้งหมด \+ กด Repay คืนหนี้ให้เป็น 0 เพื่อหยุดดอกเบี้ย/g, 'Sell all coins + Repay debt to 0 to stop interest'],
+      [/ยังไม่มีเหรียญใดโมเมนตัมเป็นบวก — พักเงินสด 100%/g, 'No positive momentum coins — park 100% in cash'],
+      [/ถือ ([^\n(]+) \((\d+)% ต่อตัว\)/g, 'Hold $1 ($2% each)'],
+      [/USDT \(เงินสด\)/g, 'USDT (Cash)'],
+      [/Spot 1x • ทองคำ \(ซื้อ PAXG หรือ XAUT แทนกันได้\)/g, 'Spot 1x • Gold (PAXG or XAUT interchangeable)'],
+      [/Borrow เพิ่ม ([^ ]+) \(ซื้อรวม ([^)]+)\) • ทองคำ \(PAXG\/XAUT\)/g, 'Borrow extra $1 (total buy $2) • Gold (PAXG/XAUT)'],
+      [/Borrow เพิ่ม ([^ ]+) \(ซื้อรวม ([^)]+)\)/g, 'Borrow extra $1 (total buy $2)'],
+      [/Leverage ([^ ]+) เสี่ยงสูงเกินไป \(เพดานแนะนำสำหรับ Cross Margin Rotation คือไม่เกิน 1\.5x\)/g, 'Leverage $1 is too risky (recommended Cross Margin cap is 1.5x)'],
+      [/Crypto Momentum Rotation Top-(\d+) \(([^|]+)\| ทุก (\d+) วัน\)/g, 'Crypto Momentum Rotation Top-$1 ($2| every $3d)'],
+      [/Buy & Hold \((\d+) เหรียญเท่ากัน\)/g, 'Buy & Hold ($1 coins equal-weight)'],
+      [/ถือ Spot กระจาย (\d+) ตัว/g, 'Spot equal-weight ($1 coins)'],
+      [/สลับ (\d+) ครั้ง \(ค่าธรรมเนียม ([^ )]+) บ\.\)/g, '$1 switches (fees $2 THB)'],
+      [/สลับ (\d+) ครั้ง/g, '$1 switches'],
+      [/ปรับ (\d+) ครั้ง/g, '$1 rebalances'],
+      [/\(เริ่ม ([^)]+)\)/g, '(since $1)'],
+      [/พักเงินบาทนิ่ง ปลอดภัย ค่าสับ 0%/g, 'Stable THB Money Market, safe, 0% switch fee'],
+      [/พักเป็น USD T-Bill หนีบาทอ่อน ค่าสับ 0%/g, 'USD T-Bill hedge against weak THB, 0% switch fee'],
+      [/บลจ\.วรรณ \(ข้ามค่ายจาก TL\* ให้กดขายคืน -> ซื้อใหม่\)/g, 'ONEAM (cross-AMC from TL*: redeem -> buy)'],
+      [/บลจ\.ไทยพาณิชย์ \(ข้ามค่ายให้กดขายคืน -> ซื้อใหม่\)/g, 'SCBAM (cross-AMC: redeem -> buy)'],
+      [/สับเปลี่ยนในแอป WealthX ก่อน 15:30 น\./g, 'Switch in WealthX app before 15:30'],
+      [/หุ้นชิป\/เซมิคอนดักเตอร์/g, 'Semiconductor Equities'],
+      [/ทองคำแท่ง 100%/g, '100% Physical Gold'],
+      [/หุ้นโลก Unhedged/g, 'Global Equities (Unhedged)'],
+      [/อาวุธ\/กลาโหมโลก UH/g, 'Global Defense Tech (Unhedged)'],
+      [/US T-Bill ดอลลาร์ UH/g, 'US T-Bill USD (Unhedged)'],
+      [/Hold TLMMF-A \(ตลาดเงิน\)/g, 'Hold TLMMF-A (Money Market)'],
+      [/1\.8%\/ปี นิ่งปลอดภัย/g, '1.8%/yr stable & safe'],
+      [/\(เกณฑ์วัด SGOV\)/g, '(SGOV Hurdle)'],
+      [/เกณฑ์ขั้นต่ำที่ต้องเอาชนะ/g, 'Minimum hurdle to beat'],
+      [/ถือ ETF เป้าหมายรายเดือน/g, 'Hold monthly target ETF'],
+      [/พักเงินกินดอก T-Bill/g, 'Park in T-Bill yield'],
+      [/พันธบัตรสหรัฐฯ ระยะสั้น/g, 'Short-term US Treasuries'],
+      [/(\d+(?:\.\d+)?) บ\./g, '$1 THB']
+    ];
+
+    function getLangCookie() {
+      const raw = (getCookie(COOKIE_LANG) || '').toLowerCase();
+      return (raw === 'en' || raw === 'th') ? raw : 'en';
+    }
+
+    let currentLang = getLangCookie();
+
+    function t(key, vars = {}) {
+      const dict = I18N[currentLang] || I18N.th;
+      const str = dict[key] ?? I18N.th[key] ?? key;
+      return String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+    }
+
+    function trEngine(s) {
+      if (s == null) return '';
+      let out = String(s);
+      if (currentLang !== 'en') return out;
+      for (const [re, rep] of ENGINE_TH_EN) {
+        out = out.replace(re, rep);
+      }
+      return out;
+    }
+
+    function applyStaticI18n() {
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    }
+
+    function updateLangToggleUI() {
+      const thBtn = document.getElementById('lang-th');
+      const enBtn = document.getElementById('lang-en');
+      const isTh = currentLang === 'th';
+      if (thBtn) {
+        thBtn.classList.toggle('btn-primary', isTh);
+        thBtn.classList.toggle('btn-ghost', !isTh);
+        thBtn.classList.toggle('bg-base-200', !isTh);
+      }
+      if (enBtn) {
+        enBtn.classList.toggle('btn-primary', !isTh);
+        enBtn.classList.toggle('btn-ghost', isTh);
+        enBtn.classList.toggle('bg-base-200', isTh);
+      }
+    }
+
+    function applyLang(lang) {
+      const l = (lang || '').toLowerCase();
+      if (l !== 'th' && l !== 'en') return;
+      currentLang = l;
+      document.documentElement.lang = l;
+      setCookie(COOKIE_LANG, l);
+      updateLangToggleUI();
+      applyStaticI18n();
+      updateFxChip();
+      updateSysInfo();
+      if (currentTab === 'search') {
+        renderSearchControls();
+        if (lastSearchRender) lastSearchRender();
+      } else {
+        renderControls();
+        if (lastData) renderData(lastData);
+      }
+    }
+
+    const VALID_THEMES = [
+      'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate',
+      'synthwave', 'retro', 'cyberpunk', 'valentine', 'halloween', 'garden',
+      'forest', 'aqua', 'lofi', 'pastel', 'fantasy', 'wireframe',
+      'black', 'luxury', 'dracula', 'cmyk', 'autumn', 'business',
+      'acid', 'lemonade', 'night', 'coffee', 'winter', 'dim',
+      'nord', 'sunset', 'caramellatte', 'abyss', 'silk'
+    ];
+
+    const UNIVERSE = {
+      crypto: [
+        { id: 'BTCUSDT', label: 'BTC' },
+        { id: 'ETHUSDT', label: 'ETH' },
+        { id: 'SOLUSDT', label: 'SOL' },
+        { id: 'BNBUSDT', label: 'BNB' },
+        { id: 'XRPUSDT', label: 'XRP' },
+        { id: 'PAXGUSDT', label: 'PAXG / XAUT' }
+      ],
+      wealthx: [
+        { id: 'TLUS500-UH-X', label: 'TLUS500' },
+        { id: 'TLUSNDQ-UH-X', label: 'TLUSNDQ' },
+        { id: 'TLWORLD-X', label: 'TLWORLD' },
+        { id: 'ONE-GOLD-X-UH', label: 'ONE-GOLD' },
+        { id: 'TLDEFENSE', label: 'TLDEFENSE' },
+        { id: 'SCBSEMI(A)', label: 'SCBSEMI(A)' }
+      ],
+      etf: [
+        { id: 'VTI', label: 'VTI' },
+        { id: 'QQQ', label: 'QQQ' },
+        { id: 'GLD', label: 'GLD' },
+        { id: 'TLT', label: 'TLT' },
+        { id: 'SHLD', label: 'SHLD' },
+        { id: 'XLE', label: 'XLE' }
+      ]
+    };
+
+    const ROUND_ASSETS = {
+      crypto: [{ id: 'USDT', labelKey: 'asset.usdt' }, ...UNIVERSE.crypto],
+      wealthx: [...UNIVERSE.wealthx, { id: 'TLUSGOV', labelKey: 'asset.tlusgov' }, { id: 'TLMMF-A', labelKey: 'asset.tlmmfa' }],
+      etf: [...UNIVERSE.etf, { id: 'SGOV', labelKey: 'asset.sgov' }]
+    };
+
+    const PRESETS = {
+      crypto: [
+        { id: 'spot_rec', titleKey: 'preset.spot_rec.title', subKey: 'preset.spot_rec.sub', cfg: { top_k: 2, rebal_days: 7, leverage: 1.0, assets: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','PAXGUSDT'] } },
+        { id: 'spot_div', titleKey: 'preset.spot_div.title', subKey: 'preset.spot_div.sub', cfg: { top_k: 3, rebal_days: 7, leverage: 1.0, assets: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','PAXGUSDT'] } },
+        { id: 'bigcap4', titleKey: 'preset.bigcap4.title', subKey: 'preset.bigcap4.sub', cfg: { top_k: 2, rebal_days: 7, leverage: 1.0, assets: ['BTCUSDT','ETHUSDT','SOLUSDT','PAXGUSDT'] } },
+        { id: 'margin15', titleKey: 'preset.margin15.title', subKey: 'preset.margin15.sub', cfg: { top_k: 2, rebal_days: 7, leverage: 1.5, assets: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','PAXGUSDT'] } }
+      ],
+      wealthx: [
+        { id: 'wx_full', titleKey: 'preset.wx_full.title', subKey: 'preset.wx_full.sub', cfg: { top_k: 1, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)'] } },
+        { id: 'wx_top2', titleKey: 'preset.wx_top2.title', subKey: 'preset.wx_top2.sub', cfg: { top_k: 2, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)'] } },
+        { id: 'wx_core4', titleKey: 'preset.wx_core4.title', subKey: 'preset.wx_core4.sub', cfg: { top_k: 1, cash_fund: 'TLMMF-A', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH'] } },
+        { id: 'wx_rmf', titleKey: 'preset.wx_rmf.title', subKey: 'preset.wx_rmf.sub', cfg: { top_k: 1, cash_fund: 'TLMMF-A', rmf: true, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','TLDEFENSE','SCBSEMI(A)'] } }
+      ],
+      etf: [
+        { id: 'etf_war', titleKey: 'preset.etf_war.title', subKey: 'preset.etf_war.sub', cfg: { top_k: 2, assets: ['VTI','QQQ','GLD','TLT','SHLD','XLE'] } },
+        { id: 'etf_top1', titleKey: 'preset.etf_top1.title', subKey: 'preset.etf_top1.sub', cfg: { top_k: 1, assets: ['VTI','QQQ','GLD','TLT','SHLD','XLE'] } },
+        { id: 'etf_cls4', titleKey: 'preset.etf_cls4.title', subKey: 'preset.etf_cls4.sub', cfg: { top_k: 2, assets: ['VTI','QQQ','GLD','TLT'] } }
+      ]
+    };
+
+    function displaySymbol(sym) {
+      return sym === 'PAXGUSDT' ? 'PAXG / XAUT' : sym;
+    }
+
+    function getCookie(name) {
       const cookies = document.cookie ? document.cookie.split('; ') : [];
       for (const item of cookies) {
         const eqIdx = item.indexOf('=');
         if (eqIdx === -1) continue;
-        if (decodeURIComponent(item.slice(0, eqIdx)) === COOKIE_NAME) {
-          const v = decodeURIComponent(item.slice(eqIdx + 1)).toUpperCase();
-          if (v === 'THB' || v === 'USD') return v;
+        if (decodeURIComponent(item.slice(0, eqIdx)) === name) {
+          return decodeURIComponent(item.slice(eqIdx + 1));
         }
+      }
+      return null;
+    }
+
+    function setCookie(name, val) {
+      const expires = new Date(Date.now() + COOKIE_MAX_AGE * 1000).toUTCString();
+      document.cookie = `${name}=${encodeURIComponent(val)}; expires=${expires}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+    }
+
+    function deleteCookie(name) {
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/; SameSite=Lax`;
+    }
+
+    function getThemeCookie() {
+      const raw = (getCookie(COOKIE_THEME) || '').toLowerCase();
+      return VALID_THEMES.includes(raw) ? raw : 'light';
+    }
+
+    function getCurrencyCookie() {
+      const raw = getCookie(COOKIE_NAME);
+      if (raw) {
+        const v = raw.toUpperCase();
+        if (v === 'THB' || v === 'USD') return v;
       }
       return 'USD';
     }
 
-    function setCurrencyCookie(cur) {
-      const expires = new Date(Date.now() + COOKIE_MAX_AGE * 1000).toUTCString();
-      document.cookie = `${COOKIE_NAME}=${encodeURIComponent(cur)}; expires=${expires}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+    function getFxCookie() {
+      const raw = getCookie(COOKIE_FX);
+      if (!raw) return null;
+      const v = parseFloat(raw);
+      return Number.isFinite(v) && v > 0 && v < 1000 ? v : null;
+    }
+
+    const isYmStr = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+
+    function loadSimCookie() {
+      const raw = getCookie(COOKIE_SIM);
+      if (!raw) return {};
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
     }
 
     function openBlobDb() {
@@ -667,6 +955,7 @@
       } catch (_) {}
     }
 
+    const savedFx = getFxCookie();
     let wasmEngine = null;
     let SQLRuntime = null;
     let sqlDb = null;
@@ -674,18 +963,34 @@
     let dbLoadedFromCache = false;
     let dbMeta = {};
     let currentTab = 'crypto';
+    let currentTheme = getThemeCookie();
     let displayCurrency = getCurrencyCookie();
-    let fxRate = 34.5;
-    let fxDate = '';
+    let viewMode = 'all';
+    let scoreSort = 'score';
+    let monthlyFilter = 'changes';
+    let fxRate = savedFx || DEFAULT_FX;
+    let fxCustom = savedFx !== null;
+    let fxDate = savedFx !== null ? t('fx.customLabel') : '';
+    let liveFxRate = 0;
+    let liveFxDate = '';
     let lastData = null;
     let lastSearchRender = null;
+    let drawerOpen = false;
+    let sysInfoText = t('status.loadingSqlite');
+    const availRange = {
+      crypto: { min: '', max: '' },
+      wealthx: { min: '', max: '' },
+      etf: { min: '', max: '' }
+    };
 
     const csvExportCache = { crypto: null, wealthx: null, etf: null };
+    let priceSeriesCache = {};
+    const defaultAssetsOf = (tab) => (UNIVERSE[tab] ? UNIVERSE[tab].map(a => a.id) : []);
 
     const state = {
-      crypto: { capital: 1000, top_k: 2, rebal_days: 7, leverage: 1.0, borrow_apr: 12, target_daily: 30 },
-      wealthx: { capital: 35000, top_k: 1, cash_fund: 'TLUSGOV', buy_fee: 0.001, sell_fee: 0.003, target_daily: 1000, rmf: false },
-      etf: { capital: 1000, top_k: 2, target_daily: 30 }
+      crypto: { capital: 1000, top_k: 2, rebal_days: 7, leverage: 1.0, borrow_apr: 12, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('crypto'), order_mode: 'start_first' },
+      wealthx: { capital: 35000, top_k: 1, cash_fund: 'TLUSGOV', buy_fee: 0.001, sell_fee: 0.003, target_daily: 1000, rmf: false, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('wealthx'), order_mode: 'start_first' },
+      etf: { capital: 1000, top_k: 2, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('etf'), order_mode: 'start_first' }
     };
 
     const searchState = {
@@ -697,12 +1002,109 @@
       limit: 100
     };
 
+    function sanitizeAssets(tab, arr, allowEmpty = false) {
+      const validIds = defaultAssetsOf(tab);
+      if (!Array.isArray(arr)) return [...validIds];
+      const out = [...new Set(arr.filter(id => validIds.includes(id)))];
+      return (out.length > 0 || allowEmpty) ? out : [...validIds];
+    }
+
+    function saveSimCookie() {
+      const payload = {};
+      for (const tab of ['crypto', 'wealthx', 'etf']) {
+        const s = state[tab];
+        const deps = Array.isArray(s.deposits)
+          ? s.deposits.filter(d => isYmStr(d.ym) && (d.mode === 'switch' ? Number(d.amount) >= 0 : Number(d.amount) > 0)).slice(0, 24)
+              .map(d => ({
+                ym: d.ym,
+                amount: Number(Number(d.amount || 0).toFixed(2)),
+                mode: (d.mode === 'buy' || d.mode === 'switch') ? d.mode : 'auto',
+                asset: typeof d.asset === 'string' ? d.asset : ''
+              }))
+          : [];
+        const entry = {
+          capital: Number(s.capital) > 0 ? Number(Number(s.capital).toFixed(2)) : 0,
+          top_k: Number(s.top_k) >= 1 ? parseInt(s.top_k, 10) : 1,
+          target_daily: Number(s.target_daily) > 0 ? Number(Number(s.target_daily).toFixed(2)) : 0,
+          start_ym: isYmStr(s.start_ym) ? s.start_ym : '',
+          end_ym: isYmStr(s.end_ym) ? s.end_ym : '',
+          monthly_dca: Number(s.monthly_dca) > 0 ? Number(Number(s.monthly_dca).toFixed(2)) : 0,
+          deposits: deps,
+          assets: sanitizeAssets(tab, s.assets, true),
+          order_mode: (s.order_mode === 'sequence' || s.order_mode === 'momentum' || s.order_mode === 'start_first') ? s.order_mode : 'start_first'
+        };
+        if (tab === 'crypto') {
+          entry.rebal_days = Number(s.rebal_days) > 0 ? parseInt(s.rebal_days, 10) : 7;
+          entry.leverage = Number(s.leverage) >= 1 ? Number(s.leverage) : 1.0;
+          entry.borrow_apr = Number.isFinite(Number(s.borrow_apr)) && Number(s.borrow_apr) >= 0 ? Number(s.borrow_apr) : 12;
+        } else if (tab === 'wealthx') {
+          entry.cash_fund = (s.cash_fund === 'TLMMF-A' || s.cash_fund === 'TLUSGOV') ? s.cash_fund : 'TLUSGOV';
+          entry.buy_fee = Number.isFinite(Number(s.buy_fee)) && Number(s.buy_fee) >= 0 ? Number(s.buy_fee) : 0.001;
+          entry.sell_fee = Number.isFinite(Number(s.sell_fee)) && Number(s.sell_fee) >= 0 ? Number(s.sell_fee) : 0.003;
+          entry.rmf = Boolean(s.rmf);
+        }
+        payload[tab] = entry;
+      }
+      setCookie(COOKIE_SIM, JSON.stringify(payload));
+    }
+
+    (function hydrateSimFromCookie() {
+      const saved = loadSimCookie();
+      for (const tab of ['crypto', 'wealthx', 'etf']) {
+        const entry = saved[tab];
+        if (!entry || typeof entry !== 'object') continue;
+        if (Number(entry.capital) > 0) state[tab].capital = Number(entry.capital);
+        if (Number(entry.top_k) >= 1) state[tab].top_k = parseInt(entry.top_k, 10);
+        if (Number(entry.target_daily) > 0) state[tab].target_daily = Number(entry.target_daily);
+        if (isYmStr(entry.start_ym)) state[tab].start_ym = entry.start_ym;
+        if (isYmStr(entry.end_ym)) state[tab].end_ym = entry.end_ym;
+        if (Number(entry.monthly_dca) > 0) state[tab].monthly_dca = Number(entry.monthly_dca);
+        if (tab === 'crypto') {
+          if (Number(entry.rebal_days) > 0) state[tab].rebal_days = parseInt(entry.rebal_days, 10);
+          if (Number(entry.leverage) >= 1) state[tab].leverage = Number(entry.leverage);
+          if (entry.borrow_apr != null && Number.isFinite(Number(entry.borrow_apr)) && Number(entry.borrow_apr) >= 0) {
+            state[tab].borrow_apr = Number(entry.borrow_apr);
+          }
+        } else if (tab === 'wealthx') {
+          if (entry.cash_fund === 'TLMMF-A' || entry.cash_fund === 'TLUSGOV') state[tab].cash_fund = entry.cash_fund;
+          if (entry.buy_fee != null && Number.isFinite(Number(entry.buy_fee)) && Number(entry.buy_fee) >= 0) {
+            state[tab].buy_fee = Number(entry.buy_fee);
+          }
+          if (entry.sell_fee != null && Number.isFinite(Number(entry.sell_fee)) && Number(entry.sell_fee) >= 0) {
+            state[tab].sell_fee = Number(entry.sell_fee);
+          }
+          if (typeof entry.rmf === 'boolean') state[tab].rmf = entry.rmf;
+        }
+        if (Array.isArray(entry.deposits)) {
+          state[tab].deposits = entry.deposits
+            .filter(d => d && isYmStr(d.ym) && (d.mode === 'switch' ? Number(d.amount) >= 0 : Number(d.amount) > 0))
+            .map(d => ({
+              ym: d.ym,
+              amount: Number(d.amount || 0),
+              mode: (d.mode === 'buy' || d.mode === 'switch') ? d.mode : 'auto',
+              asset: typeof d.asset === 'string' ? d.asset : ''
+            }));
+        }
+        if (Array.isArray(entry.assets)) {
+          state[tab].assets = sanitizeAssets(tab, entry.assets, true);
+          if (state[tab].assets.length > 0 && state[tab].top_k > state[tab].assets.length) {
+            state[tab].top_k = state[tab].assets.length;
+          }
+        }
+        if (entry.order_mode === 'sequence' || entry.order_mode === 'momentum' || entry.order_mode === 'start_first') {
+          state[tab].order_mode = entry.order_mode;
+        }
+      }
+      const s = state[currentTab];
+      if (s && (s.start_ym || s.end_ym || s.monthly_dca > 0 || s.deposits.length > 0)) drawerOpen = true;
+    })();
+
     const nativeCurrencyOf = (tab) => (tab === 'wealthx' ? 'THB' : 'USD');
 
     function convFactor(tab) {
       const nat = nativeCurrencyOf(tab);
       if (nat === displayCurrency) return 1;
-      const rate = fxRate > 0 ? fxRate : 34.5;
+      const rate = fxRate > 0 ? fxRate : DEFAULT_FX;
       return nat === 'USD' && displayCurrency === 'THB' ? rate : 1 / rate;
     }
 
@@ -712,29 +1114,138 @@
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmtDisplayMoney = (val, dec = 2) => (displayCurrency === 'THB' ? `฿${fmtNum(val, dec)}` : `$${fmtNum(val, dec)}`);
 
+    function applyTheme(theme) {
+      const t = (theme || '').toLowerCase();
+      if (!VALID_THEMES.includes(t)) return;
+      currentTheme = t;
+      document.documentElement.setAttribute('data-theme', t);
+      const sel = document.getElementById('theme-select');
+      if (sel && sel.value !== t) sel.value = t;
+      setCookie(COOKIE_THEME, t);
+      if (lastData && currentTab !== 'search') renderData(lastData);
+    }
+
+    function applyViewMode(mode) {
+      viewMode = mode;
+      document.querySelectorAll('[data-view-mode]').forEach(b => {
+        const active = b.dataset.viewMode === mode;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-ghost', !active);
+        b.classList.toggle('bg-base-100', !active);
+      });
+      document.getElementById('panel-overview').style.display = (mode === 'details') ? 'none' : '';
+      document.getElementById('panel-details').style.display = (mode === 'overview') ? 'none' : '';
+    }
+
+    function applyScoreSort(mode) {
+      scoreSort = mode === 'basket' ? 'basket' : 'score';
+      document.querySelectorAll('[data-score-sort]').forEach(b => {
+        const active = b.dataset.scoreSort === scoreSort;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-ghost', !active);
+        b.classList.toggle('bg-base-200', !active);
+      });
+      if (lastData && currentTab !== 'search') renderData(lastData);
+    }
+
+    function applyMonthlyFilter(mode) {
+      monthlyFilter = mode === 'all' ? 'all' : 'changes';
+      document.querySelectorAll('[data-monthly-filter]').forEach(b => {
+        const active = b.dataset.monthlyFilter === monthlyFilter;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-ghost', !active);
+        b.classList.toggle('bg-base-200', !active);
+      });
+      if (lastData && currentTab !== 'search') renderData(lastData);
+    }
+
     function updateCurrencyToggleUI() {
-      document.getElementById('cur-usd').classList.toggle('active', displayCurrency === 'USD');
-      document.getElementById('cur-thb').classList.toggle('active', displayCurrency === 'THB');
+      const u = document.getElementById('cur-usd');
+      const t = document.getElementById('cur-thb');
+      const isUsd = displayCurrency === 'USD';
+      u.classList.toggle('btn-primary', isUsd);
+      u.classList.toggle('btn-ghost', !isUsd);
+      u.classList.toggle('bg-base-200', !isUsd);
+      t.classList.toggle('btn-primary', !isUsd);
+      t.classList.toggle('btn-ghost', isUsd);
+      t.classList.toggle('bg-base-200', isUsd);
     }
 
     function updateFxChip() {
-      document.getElementById('fx-val').textContent = fmtNum(fxRate, 2);
-      document.getElementById('fx-chip').title = fxDate ? `อัตราแลกเปลี่ยน USD/THB ล่าสุด (${fxDate})` : 'อัตราแลกเปลี่ยน USD/THB ล่าสุด';
+      const input = document.getElementById('fx-input');
+      const resetBtn = document.getElementById('fx-reset-btn');
+      const chip = document.getElementById('fx-chip');
+      if (input && document.activeElement !== input) input.value = fxRate.toFixed(2);
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', !fxCustom);
+        resetBtn.classList.toggle('inline-flex', fxCustom);
+      }
+      if (chip) {
+        chip.classList.toggle('border-primary', fxCustom);
+        chip.classList.toggle('bg-primary/10', fxCustom);
+        chip.classList.toggle('text-primary', fxCustom);
+        chip.title = fxCustom
+          ? t('fx.titleCustom')
+          : (fxDate ? t('fx.titleLive', { date: fxDate }) : t('fx.titleDefault'));
+      }
+    }
+
+    function bindFxHandlers() {
+      const fxIn = document.getElementById('fx-input');
+      const resetBtn = document.getElementById('fx-reset-btn');
+      if (fxIn) {
+        const commitFx = () => {
+          const val = parseFloat(fxIn.value);
+          if (Number.isFinite(val) && val > 0 && val < 1000) {
+            fxRate = val;
+            fxCustom = true;
+            fxDate = t('fx.customLabel');
+            setCookie(COOKIE_FX, val.toFixed(4));
+            updateFxChip();
+            if (currentTab === 'search') {
+              if (lastSearchRender) lastSearchRender();
+            } else {
+              renderControls();
+              if (lastData) renderData(lastData);
+            }
+          } else {
+            fxIn.value = fxRate.toFixed(2);
+          }
+        };
+        fxIn.addEventListener('change', commitFx);
+        fxIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitFx(); fxIn.blur(); } });
+      }
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          deleteCookie(COOKIE_FX);
+          fxCustom = false;
+          fxRate = liveFxRate > 0 ? liveFxRate : DEFAULT_FX;
+          fxDate = liveFxDate;
+          updateFxChip();
+          if (currentTab === 'search') {
+            if (lastSearchRender) lastSearchRender();
+          } else {
+            renderControls();
+            if (lastData) renderData(lastData);
+          }
+        });
+      }
     }
 
     function updateSysInfo() {
       const rowsTxt = dbMeta.crypto_rows
-        ? `Crypto ${Number(dbMeta.crypto_rows).toLocaleString()} | WealthX ${Number(dbMeta.wealthx_rows).toLocaleString()} | ETF ${Number(dbMeta.etf_rows).toLocaleString()} แถว`
+        ? `SQLite: C:${Number(dbMeta.crypto_rows).toLocaleString()} W:${Number(dbMeta.wealthx_rows).toLocaleString()} E:${Number(dbMeta.etf_rows).toLocaleString()}`
         : 'Read-Only SQLite';
-      const builtTxt = dbMeta.built_at_utc ? ` | Sync: ${dbMeta.built_at_utc}` : '';
-      const etagTxt = dbEtag ? ` | ETag: ${dbEtag.replace(/"/g, '').slice(0, 10)}` : '';
-      document.getElementById('sys-info').textContent = `R2 quant.sqlite → SQLite WASM + Rust WASM (${rowsTxt}${builtTxt}${etagTxt})`;
+      const etagTxt = dbEtag ? ` • ETag:${dbEtag.replace(/"/g, '').slice(0, 8)}` : '';
+      sysInfoText = `${rowsTxt}${etagTxt}`;
+      const el = document.getElementById('sys-info');
+      if (el) el.textContent = sysInfoText;
     }
 
     function setCurrency(cur) {
       if (cur !== 'USD' && cur !== 'THB') return;
       displayCurrency = cur;
-      setCurrencyCookie(cur);
+      setCookie(COOKIE_NAME, cur);
       updateCurrencyToggleUI();
       if (currentTab === 'search') {
         if (lastSearchRender) lastSearchRender();
@@ -749,9 +1260,7 @@
       try {
         const res = db.exec('SELECT key, value FROM sync_meta');
         if (res.length > 0) {
-          for (const [k, v] of res[0].values) {
-            meta[String(k)] = String(v);
-          }
+          for (const [k, v] of res[0].values) meta[String(k)] = String(v);
         }
       } catch (_) {}
       if (!meta.usd_thb) {
@@ -769,11 +1278,9 @@
     async function loadSqlJsRuntime() {
       if (SQLRuntime) return SQLRuntime;
       if (typeof window.initSqlJs !== 'function') {
-        throw new Error('ไม่สามารถโหลด sql-wasm.js จาก CDN ได้');
+        throw new Error(t('err.sqljs'));
       }
-      SQLRuntime = await window.initSqlJs({
-        locateFile: (file) => `${SQL_JS_CDN}${file}`,
-      });
+      SQLRuntime = await window.initSqlJs({ locateFile: (file) => `${SQL_JS_CDN}${file}` });
       return SQLRuntime;
     }
 
@@ -788,18 +1295,20 @@
         dbLoadedFromCache = true;
         dbMeta = readSyncMeta(sqlDb);
         if (Number(dbMeta.usd_thb) > 0) {
-          fxRate = Number(dbMeta.usd_thb);
-          fxDate = dbMeta.usd_thb_date || '';
-          updateFxChip();
+          liveFxRate = Number(dbMeta.usd_thb);
+          liveFxDate = dbMeta.usd_thb_date || '';
+          if (!fxCustom) {
+            fxRate = liveFxRate;
+            fxDate = liveFxDate;
+            updateFxChip();
+          }
         }
         updateSysInfo();
         return sqlDb;
       }
 
       const headers = {};
-      if (cached && cached.etag) {
-        headers['If-None-Match'] = cached.etag;
-      }
+      if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
 
       let bytes = null;
       let newEtag = cached?.etag || '';
@@ -812,10 +1321,9 @@
         newEtag = resp.headers.get('ETag') || newEtag;
         await idbSet('quant.sqlite', { bytes, etag: newEtag, savedAt: Date.now() });
       } else {
-        // Fallback for local static preview serving ./quant.sqlite alongside index.html
         const localResp = await fetch('./quant.sqlite', { cache: 'no-store' });
         if (!localResp.ok) {
-          let errMsg = `ไม่สามารถโหลดฐานข้อมูล /api/db (HTTP ${resp.status})`;
+          let errMsg = t('err.dbLoad', { status: resp.status });
           try {
             const j = await resp.json();
             if (j && j.error) errMsg = j.error;
@@ -836,11 +1344,16 @@
       csvExportCache.crypto = null;
       csvExportCache.wealthx = null;
       csvExportCache.etf = null;
+      priceSeriesCache = {};
       dbMeta = readSyncMeta(sqlDb);
       if (Number(dbMeta.usd_thb) > 0) {
-        fxRate = Number(dbMeta.usd_thb);
-        fxDate = dbMeta.usd_thb_date || '';
-        updateFxChip();
+        liveFxRate = Number(dbMeta.usd_thb);
+        liveFxDate = dbMeta.usd_thb_date || '';
+        if (!fxCustom) {
+          fxRate = liveFxRate;
+          fxDate = liveFxDate;
+          updateFxChip();
+        }
       }
       updateSysInfo();
       return sqlDb;
@@ -848,7 +1361,7 @@
 
     function exportCsvFromSqlite(tab) {
       if (csvExportCache[tab]) return csvExportCache[tab];
-      if (!sqlDb) throw new Error('SQLite database ยังไม่พร้อม');
+      if (!sqlDb) throw new Error(t('err.dbNotReady'));
 
       if (tab === 'crypto') {
         const res = sqlDb.exec(
@@ -856,9 +1369,7 @@
         );
         const lines = ['symbol,timestamp_ms,datetime_utc,open,high,low,close,volume'];
         if (res.length > 0) {
-          for (const r of res[0].values) {
-            lines.push(`${r[0]},${r[1]},${r[2]},${r[3]},${r[4]},${r[5]},${r[6]},${r[7]}`);
-          }
+          for (const r of res[0].values) lines.push(`${r[0]},${r[1]},${r[2]},${r[3]},${r[4]},${r[5]},${r[6]},${r[7]}`);
         }
         csvExportCache[tab] = lines.join('\n');
       } else {
@@ -869,74 +1380,456 @@
         );
         const lines = ['symbol,date_utc,open,high,low,close,adj_close,volume'];
         if (res.length > 0) {
-          for (const r of res[0].values) {
-            lines.push(`${r[0]},${r[1]},${r[2]},${r[3]},${r[4]},${r[5]},${r[6]},${r[7]}`);
-          }
+          for (const r of res[0].values) lines.push(`${r[0]},${r[1]},${r[2]},${r[3]},${r[4]},${r[5]},${r[6]},${r[7]}`);
         }
         csvExportCache[tab] = lines.join('\n');
       }
       return csvExportCache[tab];
     }
 
+    function sameAssetSet(a, b) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      const s = new Set(a);
+      return b.every(x => s.has(x));
+    }
+
+    function isPresetActive(preset) {
+      const s = state[currentTab];
+      const c = preset.cfg;
+      if (Number(s.top_k) !== Number(c.top_k)) return false;
+      if (!sameAssetSet(s.assets, c.assets)) return false;
+      if (currentTab === 'crypto') return Number(s.rebal_days) === Number(c.rebal_days) && Math.abs(s.leverage - c.leverage) < 1e-6;
+      if (currentTab === 'wealthx') return s.cash_fund === c.cash_fund && Boolean(s.rmf) === Boolean(c.rmf);
+      return true;
+    }
+
+    function applyPreset(presetId) {
+      readControls();
+      const preset = PRESETS[currentTab].find(p => p.id === presetId);
+      if (!preset) return;
+      const s = state[currentTab];
+      const c = preset.cfg;
+      s.top_k = c.top_k;
+      s.assets = sanitizeAssets(currentTab, c.assets);
+      if (currentTab === 'crypto') {
+        s.rebal_days = c.rebal_days;
+        s.leverage = c.leverage;
+      } else if (currentTab === 'wealthx') {
+        s.cash_fund = c.cash_fund;
+        s.rmf = c.rmf;
+      }
+      saveSimCookie();
+      renderControls();
+      runActive(false);
+    }
+
+    function toggleAsset(assetId) {
+      readControls();
+      const s = state[currentTab];
+      const has = s.assets.includes(assetId);
+      s.assets = has
+        ? s.assets.filter(id => id !== assetId)
+        : sanitizeAssets(currentTab, [...s.assets, assetId], true);
+      if (s.assets.length > 0 && s.top_k > s.assets.length) s.top_k = s.assets.length;
+      saveSimCookie();
+      renderControls();
+      if (s.assets.length > 0) runActive(false);
+      else renderEmptyBasketState();
+    }
+
+    function unselectAllAssets() {
+      readControls();
+      state[currentTab].assets = [];
+      saveSimCookie();
+      renderControls();
+      renderEmptyBasketState();
+    }
+
+    function moveAsset(assetId, delta) {
+      readControls();
+      const s = state[currentTab];
+      const idx = s.assets.indexOf(assetId);
+      const next = idx + delta;
+      if (idx === -1 || next < 0 || next >= s.assets.length) return;
+      const arr = [...s.assets];
+      const [item] = arr.splice(idx, 1);
+      arr.splice(next, 0, item);
+      s.assets = arr;
+      saveSimCookie();
+      renderControls();
+      if (currentTab !== 'search') runActive(false);
+    }
+
+    function reorderAsset(fromId, toId) {
+      if (!fromId || !toId || fromId === toId) return;
+      readControls();
+      const s = state[currentTab];
+      const fromIdx = s.assets.indexOf(fromId);
+      const toIdx = s.assets.indexOf(toId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const arr = [...s.assets];
+      const [item] = arr.splice(fromIdx, 1);
+      arr.splice(toIdx, 0, item);
+      s.assets = arr;
+      saveSimCookie();
+      renderControls();
+      if (currentTab !== 'search') runActive(false);
+    }
+
+    function setOrderMode(mode) {
+      readControls();
+      const s = state[currentTab];
+      s.order_mode = (mode === 'sequence' || mode === 'momentum' || mode === 'start_first') ? mode : 'start_first';
+      saveSimCookie();
+      renderControls();
+      if (s.assets.length > 0 && currentTab !== 'search') runActive(false);
+    }
+
+    function selectAllAssets() {
+      readControls();
+      state[currentTab].assets = defaultAssetsOf(currentTab);
+      saveSimCookie();
+      renderControls();
+      runActive(false);
+    }
+
+    function addExtraDeposit() {
+      readControls();
+      const ymEl = document.getElementById('in-dep-ym');
+      const modeEl = document.getElementById('in-dep-mode');
+      const assetEl = document.getElementById('in-dep-asset');
+      const amtEl = document.getElementById('in-dep-amt');
+      const ym = ymEl ? ymEl.value : '';
+      const mode = modeEl ? modeEl.value : 'auto';
+      const asset = assetEl ? assetEl.value : '';
+      const parsedAmt = amtEl ? parseFloat(amtEl.value) : NaN;
+      const rawAmt = Number.isFinite(parsedAmt) ? parsedAmt : 0;
+      if (!isYmStr(ym)) return;
+      if (mode === 'switch') {
+        if (!asset || rawAmt < 0) return;
+      } else {
+        if (rawAmt <= 0) return;
+        if (mode === 'buy' && !asset) return;
+      }
+
+      const s = state[currentTab];
+      const f = convFactor(currentTab);
+      const natAmt = Number((rawAmt / f).toFixed(2));
+      s.deposits.push({ ym, amount: natAmt, mode, asset: mode === 'auto' ? '' : asset });
+      s.deposits.sort((a, b) => a.ym.localeCompare(b.ym));
+      if (s.deposits.length > 24) s.deposits = s.deposits.slice(0, 24);
+      drawerOpen = true;
+      saveSimCookie();
+      renderControls();
+      runActive(false);
+    }
+
+    function removeExtraDeposit(idx) {
+      readControls();
+      const i = parseInt(idx, 10);
+      if (Number.isFinite(i) && i >= 0) {
+        state[currentTab].deposits.splice(i, 1);
+      }
+      saveSimCookie();
+      renderControls();
+      runActive(false);
+    }
+
+    function formatRoundChip(d, idx, f, dec) {
+      const amtTxt = d.amount > 0 ? `+${fmtDisplayMoney(d.amount * f, dec)}` : '';
+      const rmTitle = escapeHtml(t('chip.removeTitle'));
+      if (d.mode === 'buy') {
+        const txt = t('chip.buy', { ym: escapeHtml(d.ym), asset: escapeHtml(displaySymbol(d.asset)), amt: amtTxt });
+        return `<span class="badge badge-sm badge-soft badge-success gap-1 font-bold">${txt}<button type="button" class="cursor-pointer font-extrabold hover:opacity-70" data-rm-idx="${idx}" title="${rmTitle}">×</button></span>`;
+      }
+      if (d.mode === 'switch') {
+        const extraTxt = amtTxt ? ` (${amtTxt})` : '';
+        const txt = t('chip.switch', { ym: escapeHtml(d.ym), asset: escapeHtml(displaySymbol(d.asset)), extra: extraTxt });
+        return `<span class="badge badge-sm badge-soft badge-warning gap-1 font-bold">${txt}<button type="button" class="cursor-pointer font-extrabold hover:opacity-70" data-rm-idx="${idx}" title="${rmTitle}">×</button></span>`;
+      }
+      const txt = t('chip.auto', { ym: escapeHtml(d.ym), amt: amtTxt });
+      return `<span class="badge badge-sm badge-soft badge-primary gap-1 font-bold">${txt}<button type="button" class="cursor-pointer font-extrabold hover:opacity-70" data-rm-idx="${idx}" title="${rmTitle}">×</button></span>`;
+    }
+
+    function syncDepositModeUI() {
+      const modeEl = document.getElementById('in-dep-mode');
+      const assetEl = document.getElementById('in-dep-asset');
+      const amtEl = document.getElementById('in-dep-amt');
+      if (!modeEl || !assetEl) return;
+      const mode = modeEl.value;
+      const list = ROUND_ASSETS[currentTab] || [];
+      const optLabel = (a) => a.labelKey ? t(a.labelKey) : a.label;
+      if (mode === 'auto') {
+        assetEl.innerHTML = `<option value="">${escapeHtml(t('ctrl.autoTopK'))}</option>`;
+        assetEl.disabled = true;
+        if (amtEl) amtEl.placeholder = t('ctrl.phPositive');
+      } else if (mode === 'buy') {
+        assetEl.disabled = false;
+        assetEl.innerHTML = list.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(optLabel(a))}</option>`).join('');
+        if (amtEl) amtEl.placeholder = t('ctrl.phPositive');
+      } else {
+        assetEl.disabled = false;
+        assetEl.innerHTML = `<option value="AUTO">${escapeHtml(t('ctrl.autoResume'))}</option>` +
+          list.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(optLabel(a))}</option>`).join('');
+        if (amtEl) amtEl.placeholder = t('ctrl.phZeroOk');
+      }
+    }
+
+    function resetSimulation() {
+      readControls();
+      const s = state[currentTab];
+      s.start_ym = '';
+      s.end_ym = '';
+      s.monthly_dca = 0;
+      s.deposits = [];
+      saveSimCookie();
+      renderControls();
+      runActive(false);
+    }
+
     function renderControls() {
+      if (currentTab === 'search') return;
       const bar = document.getElementById('controls-bar');
       const s = state[currentTab];
       const f = convFactor(currentTab);
       const isThb = displayCurrency === 'THB';
       const capDec = isThb ? 0 : (currentTab === 'wealthx' ? 2 : 0);
       const dispCap = Number((s.capital * f).toFixed(capDec));
+      const dispDca = Number(((s.monthly_dca || 0) * f).toFixed(capDec));
       const dispTd = Number((s.target_daily * f).toFixed(isThb ? 0 : 1));
       const capStep = isThb ? 5000 : 100;
+      const dcaStep = isThb ? 1000 : 50;
       const tdStep = isThb ? 100 : 5;
       const unitTxt = curUnitLabel();
       const symTxt = isThb ? '฿' : '$';
+      const rng = availRange[currentTab];
+      const minAttr = rng.min ? `min="${rng.min}"` : '';
+      const maxAttr = rng.max ? `max="${rng.max}"` : '';
+      const endHint = rng.max ? t('ctrl.endBlank', { ym: rng.max }) : t('ctrl.endBlankLatest');
 
-      let html = '';
+      const presetsHtml = PRESETS[currentTab].map(p => {
+        const active = isPresetActive(p);
+        return `
+        <button class="flex flex-col items-start text-left rounded-xl border p-2 transition cursor-pointer ${active ? 'border-primary bg-primary/15 text-primary ring-1 ring-primary/40' : 'border-base-300 bg-base-200/70 hover:bg-base-200 text-base-content'}" type="button" data-preset-id="${escapeHtml(p.id)}">
+          <span class="text-xs font-bold leading-tight">${escapeHtml(t(p.titleKey))}</span>
+          <span class="text-[11px] opacity-75 leading-tight mt-0.5">${escapeHtml(t(p.subKey))}</span>
+        </button>`;
+      }).join('');
+
+      const allUni = UNIVERSE[currentTab];
+      const uniMap = new Map(allUni.map(a => [a.id, a]));
+      const activeAssets = s.assets.map(id => uniMap.get(id)).filter(Boolean);
+      const inactiveAssets = allUni.filter(a => !s.assets.includes(a.id));
+
+      const activeHtml = activeAssets.map((a, idx) => {
+        const firstDisabled = idx === 0 ? 'disabled' : '';
+        const lastDisabled = idx === activeAssets.length - 1 ? 'disabled' : '';
+        return `<div class="join items-center rounded-full border border-primary/40 bg-primary text-primary-content cursor-grab active:cursor-grabbing select-none" draggable="true" data-drag-asset="${escapeHtml(a.id)}">
+          <button class="btn btn-xs join-item bg-transparent border-0 text-primary-content hover:bg-black/15 px-2 h-6 min-h-6 font-semibold" type="button" data-asset-id="${escapeHtml(a.id)}"><span class="opacity-75 mono-num text-[10px]">#${idx + 1}</span> ${escapeHtml(a.label)}</button>
+          <button class="btn btn-xs join-item bg-transparent border-0 text-primary-content/85 hover:bg-black/15 px-1 h-6 min-h-6 text-[10px] disabled:opacity-30" type="button" data-move-asset="${escapeHtml(a.id)}" data-move-dir="-1" title="${escapeHtml(t('ctrl.moveLeftTitle'))}" ${firstDisabled}>◀</button>
+          <button class="btn btn-xs join-item bg-transparent border-0 text-primary-content/85 hover:bg-black/15 px-1 h-6 min-h-6 text-[10px] disabled:opacity-30" type="button" data-move-asset="${escapeHtml(a.id)}" data-move-dir="1" title="${escapeHtml(t('ctrl.moveRightTitle'))}" ${lastDisabled}>▶</button>
+        </div>`;
+      }).join('');
+
+      const inactiveHtml = inactiveAssets.map(a =>
+        `<button class="btn btn-xs rounded-full btn-ghost border border-base-300 text-base-content/70 h-6 min-h-6" type="button" data-asset-id="${escapeHtml(a.id)}">+ ${escapeHtml(a.label)}</button>`
+      ).join('');
+
+      const assetsHtml = activeHtml + inactiveHtml;
+      const selectAllBtn = s.assets.length < allUni.length
+        ? `<button class="btn btn-link btn-xs p-0 h-auto min-h-0 no-underline font-bold" id="select-all-assets" type="button">${escapeHtml(t('ctrl.selectAll'))}</button>`
+        : '';
+      const unselectAllBtn = s.assets.length > 0
+        ? `<button class="btn btn-link btn-xs p-0 h-auto min-h-0 no-underline font-semibold text-base-content/60 hover:text-error" id="unselect-all-assets" type="button">${escapeHtml(t('ctrl.unselectAll'))}</button>`
+        : '';
+      const resetAllAssetsBtn = (selectAllBtn || unselectAllBtn)
+        ? `<div class="flex items-center gap-2 shrink-0">${selectAllBtn}${unselectAllBtn}</div>`
+        : '';
+
+      const maxK = Math.max(1, s.assets.length);
+      const topKOpts = [1, 2, 3, 4].filter(k => k <= maxK).map(k =>
+        `<option value="${k}" ${s.top_k == k ? 'selected' : ''}>Top-${k}</option>`
+      ).join('');
+
+      let coreFields = `<div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital', { unit: unitTxt }))}</label><input id="in-cap" class="input input-sm input-bordered w-full bg-base-200/70 font-semibold" type="number" step="${capStep}" value="${dispCap}"></div>`;
+      coreFields += `<div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</label><select id="in-topk" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${topKOpts}</select></div>`;
+
+      let advStrategyFields = '';
       if (currentTab === 'crypto') {
-        html = `
-          <div class="field"><label>ทุนพอร์ต (${unitTxt})</label><input id="in-cap" type="number" step="${capStep}" value="${dispCap}"></div>
-          <div class="field"><label>Top-K</label>
-            <select id="in-topk"><option value="1" ${s.top_k==1?'selected':''}>Top-1</option><option value="2" ${s.top_k==2?'selected':''}>Top-2 (แนะนำ)</option><option value="3" ${s.top_k==3?'selected':''}>Top-3</option></select>
-          </div>
-          <div class="field"><label>รอบปรับพอร์ต</label>
-            <select id="in-rebal"><option value="7" ${s.rebal_days==7?'selected':''}>ทุก 7 วัน</option><option value="14" ${s.rebal_days==14?'selected':''}>ทุก 14 วัน</option><option value="30" ${s.rebal_days==30?'selected':''}>ทุก 30 วัน</option></select>
-          </div>
-          <div class="field"><label>Leverage (Margin)</label>
-            <select id="in-lev"><option value="1" ${s.leverage==1?'selected':''}>1.0x (Spot)</option><option value="1.5" ${s.leverage==1.5?'selected':''}>1.5x (เพดาน)</option><option value="2" ${s.leverage==2?'selected':''}>2.0x</option><option value="3" ${s.leverage==3?'selected':''}>3.0x (ทดสอบเสี่ยง)</option></select>
-          </div>
-          <div class="field"><label>เป้ากำไร/วัน (${symTxt})</label><input id="in-td" type="number" step="${tdStep}" value="${dispTd}"></div>
-        `;
+        coreFields += `
+          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.leverage'))}</label>
+            <select id="in-lev" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold"><option value="1" ${s.leverage==1?'selected':''}>${escapeHtml(t('ctrl.lev1'))}</option><option value="1.5" ${s.leverage==1.5?'selected':''}>${escapeHtml(t('ctrl.lev15'))}</option><option value="2" ${s.leverage==2?'selected':''}>2.0x</option><option value="3" ${s.leverage==3?'selected':''}>${escapeHtml(t('ctrl.lev3'))}</option></select>
+          </div>`;
+        advStrategyFields = `
+          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.rebal'))}</label>
+            <select id="in-rebal" class="select select-sm select-bordered w-full bg-base-100 font-semibold"><option value="7" ${s.rebal_days==7?'selected':''}>${escapeHtml(t('ctrl.rebalDays', { d: 7 }))}</option><option value="14" ${s.rebal_days==14?'selected':''}>${escapeHtml(t('ctrl.rebalDays', { d: 14 }))}</option><option value="30" ${s.rebal_days==30?'selected':''}>${escapeHtml(t('ctrl.rebalDays', { d: 30 }))}</option></select>
+          </div>`;
       } else if (currentTab === 'wealthx') {
-        html = `
-          <div class="field"><label>ทุนพอร์ต (${unitTxt})</label><input id="in-cap" type="number" step="${capStep}" value="${dispCap}"></div>
-          <div class="field"><label>Top-K</label>
-            <select id="in-topk"><option value="1" ${s.top_k==1?'selected':''}>Top-1 (แนะนำ)</option><option value="2" ${s.top_k==2?'selected':''}>Top-2</option></select>
+        coreFields += `
+          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</label>
+            <select id="in-cash" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold"><option value="TLMMF-A" ${s.cash_fund=='TLMMF-A'?'selected':''}>${escapeHtml(t('ctrl.cashMmf'))}</option><option value="TLUSGOV" ${s.cash_fund=='TLUSGOV'?'selected':''}>${escapeHtml(t('ctrl.cashUsgov'))}</option></select>
+          </div>`;
+        advStrategyFields = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.buyFee'))}</label><input id="in-bf" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="number" step="0.0005" value="${s.buy_fee}"></div>
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.sellFee'))}</label><input id="in-sf" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="number" step="0.0005" value="${s.sell_fee}"></div>
           </div>
-          <div class="field"><label>กองพักเงิน (Cash Park)</label>
-            <select id="in-cash"><option value="TLMMF-A" ${s.cash_fund=='TLMMF-A'?'selected':''}>TLMMF-A (บาทนิ่ง 1.8%)</option><option value="TLUSGOV" ${s.cash_fund=='TLUSGOV'?'selected':''}>TLUSGOV (USD T-Bill UH)</option></select>
-          </div>
-          <div class="field"><label>ค่าธรรมเนียมซื้อ (Front-end)</label><input id="in-bf" type="number" step="0.0005" value="${s.buy_fee}"></div>
-          <div class="field"><label>ค่าธรรมเนียมขาย (Switch-out)</label><input id="in-sf" type="number" step="0.0005" value="${s.sell_fee}"></div>
-          <div class="field"><label>เป้ากำไร/วัน (${symTxt})</label><input id="in-td" type="number" step="${tdStep}" value="${dispTd}"></div>
-          <label class="check-field"><input id="in-rmf" type="checkbox" ${s.rmf?'checked':''}><span>โหมด RMF</span></label>
-        `;
-      } else {
-        html = `
-          <div class="field"><label>ทุนพอร์ต (${unitTxt})</label><input id="in-cap" type="number" step="${capStep}" value="${dispCap}"></div>
-          <div class="field"><label>Top-K</label>
-            <select id="in-topk"><option value="1" ${s.top_k==1?'selected':''}>Top-1</option><option value="2" ${s.top_k==2?'selected':''}>Top-2 (แนะนำ SHLD+XLE)</option></select>
-          </div>
-          <div class="field"><label>เป้ากำไร/วัน (${symTxt})</label><input id="in-td" type="number" step="${tdStep}" value="${dispTd}"></div>
-        `;
+          <label class="flex items-center justify-between gap-2 h-9 px-2.5 rounded-lg border border-base-300 bg-base-100 text-xs font-semibold cursor-pointer">
+            <span>${escapeHtml(t('ctrl.rmfMode'))}</span>
+            <input id="in-rmf" type="checkbox" class="toggle toggle-sm toggle-primary" ${s.rmf?'checked':''}>
+          </label>`;
       }
-      html += `<button class="btn-filled" id="calc-btn" type="button">คำนวณ Backtest &amp; สัญญาณ</button>`;
-      html += `<span class="status-line" id="run-status">พร้อมทำงาน</span>`;
-      bar.innerHTML = html;
+      coreFields += `<div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.targetDaily', { sym: symTxt }))}</label><input id="in-td" class="input input-sm input-bordered w-full bg-base-200/70 font-semibold" type="number" step="${tdStep}" value="${dispTd}"></div>`;
+
+      const simActiveCount = (s.start_ym ? 1 : 0) + (s.end_ym ? 1 : 0) + (s.monthly_dca > 0 ? 1 : 0) + (s.deposits ? s.deposits.length : 0);
+      const depChipsHtml = (s.deposits || []).map((d, idx) =>
+        formatRoundChip(d, idx, f, isThb ? 0 : 2)
+      ).join('');
+      const cntTxt = simActiveCount > 0 ? ` (${simActiveCount})` : '';
+
+      const om = s.order_mode || 'start_first';
+      const orderModeHtml = `
+        <div class="join border border-base-300 rounded-lg overflow-hidden w-full mt-2" role="group">
+          <button class="btn btn-xs join-item flex-1 ${om === 'start_first' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="start_first">${escapeHtml(t('ctrl.orderStartFirst'))}</button>
+          <button class="btn btn-xs join-item flex-1 ${om === 'sequence' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="sequence">${escapeHtml(t('ctrl.orderSequence'))}</button>
+          <button class="btn btn-xs join-item flex-1 ${om === 'momentum' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="momentum">${escapeHtml(t('ctrl.orderMomentum'))}</button>
+        </div>`;
+
+      bar.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-1.5 text-[11px] font-bold uppercase tracking-wider text-base-content/60"><span>${escapeHtml(t('ctrl.secPresets'))}</span></div>
+          <div class="grid grid-cols-2 gap-1.5">${presetsHtml}</div>
+        </div>
+
+        <div class="border-t border-base-300 pt-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-base-content/60">
+            <div class="flex flex-wrap items-center gap-2">
+              <span>${escapeHtml(t('ctrl.secUniverse', { sel: s.assets.length, all: allUni.length }))}</span>
+              <span class="text-[10px] font-normal normal-case tracking-normal text-base-content/50">${escapeHtml(t('ctrl.dragHint'))}</span>
+            </div>
+            ${resetAllAssetsBtn}
+          </div>
+          <div class="flex flex-wrap gap-1.5">${assetsHtml}</div>
+          ${orderModeHtml}
+        </div>
+
+        <div class="border-t border-base-300 pt-2.5">
+          <div class="flex items-center justify-between mb-1.5 text-[11px] font-bold uppercase tracking-wider text-base-content/60"><span>${escapeHtml(t('ctrl.secCore'))}</span></div>
+          <div class="grid grid-cols-2 gap-2">${coreFields}</div>
+        </div>
+
+        <button class="btn btn-primary btn-sm w-full font-extrabold" id="calc-btn" type="button">${escapeHtml(t('ctrl.calcBtn'))}</button>
+
+        <button class="btn btn-sm w-full justify-between font-semibold ${simActiveCount > 0 ? 'btn-soft btn-primary border border-primary/40' : 'btn-ghost bg-base-200 border border-base-300'}" id="toggle-drawer-btn" type="button">
+          <span>${escapeHtml(t('ctrl.drawerBtn', { cnt: cntTxt }))}</span>
+          <span>${drawerOpen ? '▴' : '▾'}</span>
+        </button>
+
+        <div class="${drawerOpen ? 'flex' : 'hidden'} flex-col gap-2.5 p-2.5 rounded-xl bg-base-200/70 border border-dashed border-base-300" id="sim-drawer">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.startYm'))}</label><input id="in-start-ym" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="month" ${minAttr} ${maxAttr} value="${escapeHtml(s.start_ym)}" title="${escapeHtml(t('ctrl.startTitle'))}"></div>
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.endYm', { hint: endHint }))}</label><input id="in-end-ym" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="month" ${minAttr} ${maxAttr} value="${escapeHtml(s.end_ym)}" title="${escapeHtml(t('ctrl.endTitle'))}"></div>
+          </div>
+          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.monthlyDca', { unit: unitTxt }))}</label><input id="in-dca" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="number" min="0" step="${dcaStep}" value="${dispDca}"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.roundMonth'))}</label><input id="in-dep-ym" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="month" ${minAttr} ${maxAttr} value="${escapeHtml(rng.max || '')}"></div>
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.roundMode'))}</label>
+              <select id="in-dep-mode" class="select select-sm select-bordered w-full bg-base-100 font-semibold">
+                <option value="auto">${escapeHtml(t('ctrl.modeAuto'))}</option>
+                <option value="buy">${escapeHtml(t('ctrl.modeBuy'))}</option>
+                <option value="switch">${escapeHtml(t('ctrl.modeSwitch'))}</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.roundAsset'))}</label><select id="in-dep-asset" class="select select-sm select-bordered w-full bg-base-100 font-semibold"></select></div>
+            <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.roundAmt', { unit: unitTxt }))}</label><input id="in-dep-amt" class="input input-sm input-bordered w-full bg-base-100 font-semibold" type="number" min="0" step="${dcaStep}" placeholder="0"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="btn btn-xs btn-outline font-bold h-8" id="add-dep-btn" type="button">${escapeHtml(t('ctrl.addRound'))}</button>
+            <button class="btn btn-xs btn-ghost border border-base-300 font-semibold h-8" id="reset-sim-btn" type="button">${escapeHtml(t('ctrl.resetSim'))}</button>
+          </div>
+          ${depChipsHtml ? `<div class="flex flex-wrap gap-1.5">${depChipsHtml}</div>` : ''}
+          ${advStrategyFields}
+        </div>
+
+        <div class="text-[11px] text-base-content/60 border-t border-base-300 pt-2 flex flex-col gap-0.5">
+          <span id="run-status">${escapeHtml(s.assets.length === 0 ? t('ctrl.emptyBasket') : t('status.ready'))}</span>
+          <span id="sys-info">${escapeHtml(sysInfoText)}</span>
+        </div>
+      `;
 
       const markDirty = (el) => { if (el) el.addEventListener('input', () => { el.dataset.dirty = '1'; }); };
-      markDirty(document.getElementById('in-cap'));
-      markDirty(document.getElementById('in-td'));
+      for (const id of ['in-cap', 'in-dca', 'in-td']) markDirty(document.getElementById(id));
+      for (const id of ['in-cap', 'in-dca', 'in-td', 'in-topk', 'in-lev', 'in-cash', 'in-rebal', 'in-bf', 'in-sf', 'in-rmf', 'in-start-ym', 'in-end-ym']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        el.addEventListener('change', () => {
+          if (id === 'in-cap' || id === 'in-dca' || id === 'in-td') el.dataset.dirty = '1';
+          readControls();
+          saveSimCookie();
+        });
+      }
+
       document.getElementById('calc-btn').addEventListener('click', () => applyAndRun(false));
+      document.getElementById('toggle-drawer-btn').addEventListener('click', () => {
+        drawerOpen = !drawerOpen;
+        renderControls();
+      });
+      bar.querySelectorAll('[data-preset-id]').forEach(btn => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.presetId));
+      });
+      bar.querySelectorAll('[data-asset-id]').forEach(btn => {
+        btn.addEventListener('click', () => toggleAsset(btn.dataset.assetId));
+      });
+      bar.querySelectorAll('[data-order-mode]').forEach(btn => {
+        btn.addEventListener('click', () => setOrderMode(btn.dataset.orderMode));
+      });
+      bar.querySelectorAll('[data-move-asset]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          moveAsset(btn.dataset.moveAsset, Number(btn.dataset.moveDir));
+        });
+      });
+      let dragAssetId = null;
+      bar.querySelectorAll('[data-drag-asset]').forEach(el => {
+        el.addEventListener('dragstart', e => {
+          dragAssetId = el.dataset.dragAsset;
+          el.classList.add('opacity-50');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', dragAssetId);
+          }
+        });
+        el.addEventListener('dragend', () => {
+          el.classList.remove('opacity-50');
+          dragAssetId = null;
+        });
+        el.addEventListener('dragover', e => {
+          if (!dragAssetId || dragAssetId === el.dataset.dragAsset) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          el.classList.add('ring-2', 'ring-primary');
+        });
+        el.addEventListener('dragleave', () => {
+          el.classList.remove('ring-2', 'ring-primary');
+        });
+        el.addEventListener('drop', e => {
+          e.preventDefault();
+          el.classList.remove('ring-2', 'ring-primary');
+          const from = dragAssetId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          if (from && from !== el.dataset.dragAsset) reorderAsset(from, el.dataset.dragAsset);
+        });
+      });
+      syncDepositModeUI();
+      document.getElementById('in-dep-mode')?.addEventListener('change', syncDepositModeUI);
+      document.getElementById('select-all-assets')?.addEventListener('click', selectAllAssets);
+      document.getElementById('unselect-all-assets')?.addEventListener('click', unselectAllAssets);
+      document.getElementById('add-dep-btn')?.addEventListener('click', addExtraDeposit);
+      document.getElementById('reset-sim-btn')?.addEventListener('click', resetSimulation);
+      bar.querySelectorAll('[data-rm-idx]').forEach(btn => {
+        btn.addEventListener('click', () => removeExtraDeposit(btn.dataset.rmIdx));
+      });
     }
 
     function readControls() {
@@ -944,37 +1837,61 @@
       const s = state[currentTab];
       const f = convFactor(currentTab);
       const capEl = document.getElementById('in-cap');
+      const dcaEl = document.getElementById('in-dca');
       const tdEl = document.getElementById('in-td');
       if (capEl && capEl.dataset.dirty === '1') {
         const val = parseFloat(capEl.value);
         if (val > 0) s.capital = val / f;
       }
+      if (dcaEl && dcaEl.dataset.dirty === '1') {
+        const val = parseFloat(dcaEl.value);
+        s.monthly_dca = (Number.isFinite(val) && val > 0) ? (val / f) : 0;
+      }
       if (tdEl && tdEl.dataset.dirty === '1') {
         const val = parseFloat(tdEl.value);
         if (val > 0) s.target_daily = val / f;
       }
-      s.top_k = parseInt(document.getElementById('in-topk').value, 10) || s.top_k;
+      const stYmEl = document.getElementById('in-start-ym');
+      const enYmEl = document.getElementById('in-end-ym');
+      if (stYmEl) s.start_ym = isYmStr(stYmEl.value) ? stYmEl.value : '';
+      if (enYmEl) s.end_ym = isYmStr(enYmEl.value) ? enYmEl.value : '';
+
+      const topkEl = document.getElementById('in-topk');
+      if (topkEl) s.top_k = parseInt(topkEl.value, 10) || s.top_k;
       if (currentTab === 'crypto') {
-        s.rebal_days = parseInt(document.getElementById('in-rebal').value, 10) || 7;
-        s.leverage = parseFloat(document.getElementById('in-lev').value) || 1.0;
+        const rebEl = document.getElementById('in-rebal');
+        const levEl = document.getElementById('in-lev');
+        if (rebEl) s.rebal_days = parseInt(rebEl.value, 10) || 7;
+        if (levEl) s.leverage = parseFloat(levEl.value) || 1.0;
       } else if (currentTab === 'wealthx') {
-        s.cash_fund = document.getElementById('in-cash').value || 'TLUSGOV';
-        s.buy_fee = parseFloat(document.getElementById('in-bf').value) || 0;
-        s.sell_fee = parseFloat(document.getElementById('in-sf').value) || 0;
-        s.rmf = document.getElementById('in-rmf').checked;
+        const cashEl = document.getElementById('in-cash');
+        const bfEl = document.getElementById('in-bf');
+        const sfEl = document.getElementById('in-sf');
+        const rmfEl = document.getElementById('in-rmf');
+        if (cashEl) s.cash_fund = cashEl.value || 'TLUSGOV';
+        if (bfEl) s.buy_fee = parseFloat(bfEl.value) || 0;
+        if (sfEl) s.sell_fee = parseFloat(sfEl.value) || 0;
+        if (rmfEl) s.rmf = rmfEl.checked;
       }
     }
 
     function applyAndRun(freshDb) {
       readControls();
+      saveSimCookie();
+      renderControls();
       runActive(freshDb);
     }
 
     function switchTab(tab) {
       currentTab = tab;
-      document.querySelectorAll('.m3-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.m3-tab').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('tab-active', active);
+        b.classList.toggle('active', active);
+      });
       document.getElementById('backtest-view').style.display = tab === 'search' ? 'none' : '';
       document.getElementById('search-view').style.display = tab === 'search' ? '' : 'none';
+      document.getElementById('toggle-sidebar-btn').style.display = tab === 'search' ? 'none' : '';
 
       if (tab === 'search') {
         renderSearchControls();
@@ -988,6 +1905,7 @@
     async function runActive(freshDb) {
       const syncBtn = document.getElementById('sync-btn');
       syncBtn.disabled = true;
+      document.getElementById('global-warning').innerHTML = '';
 
       try {
         await ensureSqliteDb(freshDb);
@@ -998,15 +1916,34 @@
         }
 
         const stEl = document.getElementById('run-status');
+        if (state[currentTab].assets.length === 0) {
+          if (stEl) stEl.textContent = t('ctrl.emptyBasket');
+          renderEmptyBasketState();
+          return;
+        }
         if (!wasmEngine) {
-          if (stEl) stEl.textContent = 'กำลังโหลด Rust WASM...';
+          if (stEl) stEl.textContent = t('status.loadingWasm');
           wasmEngine = await loadQuantWasm('./quant_wasm.wasm');
         }
-        if (stEl) stEl.textContent = 'กำลังคำนวณบน SQLite + Rust WASM...';
+        if (stEl) stEl.textContent = t('status.calculating');
 
         const t0 = performance.now();
         const csv = exportCsvFromSqlite(currentTab);
-        const q = state[currentTab];
+        const s = state[currentTab];
+        const q = { ...s, assets: s.assets.join(',') };
+        if (!q.start_ym) delete q.start_ym;
+        if (!q.end_ym) delete q.end_ym;
+        if (q.monthly_dca > 0) q.monthly_dca = Number(q.monthly_dca.toFixed(2));
+        else delete q.monthly_dca;
+        if (s.deposits && s.deposits.length > 0) {
+          q.deposits = s.deposits.map(d => {
+            const amt = Number(d.amount || 0).toFixed(2);
+            if (d.mode === 'buy' || d.mode === 'switch') return `${d.ym}:${amt}:${d.mode}:${d.asset}`;
+            return `${d.ym}:${amt}:auto`;
+          }).join(',');
+        } else {
+          delete q.deposits;
+        }
         const data = currentTab === 'crypto'
           ? wasmEngine.runCrypto(csv, q)
           : currentTab === 'wealthx'
@@ -1014,32 +1951,131 @@
             : wasmEngine.runEtf(csv, q);
         const dtMs = (performance.now() - t0).toFixed(1);
 
+        if (data.available_start_ym && data.available_end_ym) {
+          availRange[currentTab] = { min: data.available_start_ym, max: data.available_end_ym };
+        }
         renderData(data);
-        if (stEl) stEl.textContent = `ล่าสุด: ${data.last_updated} (SQLite + Rust WASM ${dtMs} ms)`;
+        const rEl = document.getElementById('run-status');
+        const pEl = document.getElementById('pane-period');
+        if (rEl) rEl.textContent = t('status.latest', { dt: data.last_updated, ms: dtMs });
+        if (pEl) pEl.textContent = t('status.period', { start: data.start_date, end: data.end_date, dt: data.last_updated, ms: dtMs });
       } catch (err) {
-        showError(err.message);
+        showError(trEngine(err.message));
       } finally {
         syncBtn.disabled = false;
       }
     }
 
     function showError(msg) {
-      document.getElementById('warning-area').innerHTML = `
-        <div class="warn-box">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      document.getElementById('global-warning').innerHTML = `
+        <div role="alert" class="alert alert-error alert-soft text-xs font-semibold py-2.5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
           </svg>
-          <span>เกิดข้อผิดพลาด: ${escapeHtml(msg)}</span>
+          <span>${escapeHtml(t('status.errPrefix', { msg }))}</span>
         </div>`;
+    }
+
+    function probeColor(elId, fallback) {
+      const el = document.getElementById(elId);
+      if (!el) return fallback;
+      const c = getComputedStyle(el).color;
+      return c || fallback;
+    }
+
+    function getPriceSeries(tab, dbSymbol) {
+      if (!sqlDb || !dbSymbol) return null;
+      const cacheKey = `${tab}:${dbSymbol}`;
+      if (priceSeriesCache[cacheKey]) return priceSeriesCache[cacheKey];
+      let rows = [];
+      if (tab === 'crypto') {
+        const res = sqlDb.exec(
+          'SELECT substr(dt_utc, 1, 10) AS d, close FROM crypto_bars WHERE symbol = ? ORDER BY ts_ms',
+          [dbSymbol]
+        );
+        if (res.length > 0) {
+          const daily = new Map();
+          for (const r of res[0].values) {
+            const p = Number(r[1]);
+            if (r[0] && p > 0) daily.set(String(r[0]), p);
+          }
+          rows = [...daily.entries()];
+        }
+      } else {
+        const lake = tab === 'wealthx' ? 'wealthx' : 'etf';
+        const res = sqlDb.exec(
+          'SELECT date_utc, COALESCE(adj_close, close) FROM daily_bars WHERE lake = ? AND symbol = ? ORDER BY date_utc',
+          [lake, dbSymbol]
+        );
+        if (res.length > 0) {
+          for (const r of res[0].values) {
+            const p = Number(r[1]);
+            if (r[0] && p > 0) rows.push([String(r[0]), p]);
+          }
+        }
+      }
+      priceSeriesCache[cacheKey] = rows;
+      return rows;
+    }
+
+    function buildLeadAssetCurve(tab, assetId, curve, scores) {
+      if (!sqlDb || !assetId || !curve || curve.length < 2 || tab === 'search') return null;
+      const dbSymbol = tab === 'wealthx'
+        ? (scores?.find(r => r.code === assetId)?.master || '')
+        : assetId;
+      const series = getPriceSeries(tab, dbSymbol);
+      if (!series || series.length < 2) return null;
+      let j = 0;
+      const rawPrices = [];
+      for (const pt of curve) {
+        const lbl = pt.label || '';
+        while (j + 1 < series.length && series[j + 1][0] <= lbl) j++;
+        rawPrices.push(series[j][0] > lbl ? series[0][1] : series[j][1]);
+      }
+      const p0 = rawPrices[0];
+      if (!(p0 > 0)) return null;
+      const baseEq = curve[0].strategy > 0 ? curve[0].strategy : 1;
+      const values = rawPrices.map(p => baseEq * (p / p0));
+      const retPct = ((rawPrices[rawPrices.length - 1] / p0) - 1) * 100;
+      return { label: displaySymbol(assetId), values, retPct };
     }
 
     function renderChart(curve, factor, curLabel) {
       if (!curve || curve.length < 2) {
-        document.getElementById('chart-area').innerHTML = '<p style="color:var(--md-text-muted)">ไม่มีข้อมูลกราฟ</p>';
+        document.getElementById('chart-area').innerHTML = `<p class="text-xs text-base-content/60">${escapeHtml(t('chart.noData'))}</p>`;
         return;
       }
-      const W = 720, H = 260, PL = 58, PR = 20, PT = 20, PB = 26;
-      const allVals = curve.flatMap(p => [p.strategy * factor, p.benchmark * factor]);
+      const cStrat = probeColor('probe-success', '#10B981');
+      const cInv = probeColor('probe-primary', '#38BDF8');
+      const cText = probeColor('probe-content', '#94A3B8');
+      const cTop = `color-mix(in srgb, ${cStrat} 28%, transparent)`;
+      const cBot = `color-mix(in srgb, ${cStrat} 2%, transparent)`;
+      const cGrid = `color-mix(in srgb, ${cText} 14%, transparent)`;
+      const cAxis = `color-mix(in srgb, ${cText} 62%, transparent)`;
+      const cBench = `color-mix(in srgb, ${cText} 45%, transparent)`;
+      const cLead = '#F59E0B';
+      const cCur = cInv;
+
+      const showInvested = curve.some(p => p.invested && Math.abs(p.invested - curve[0].invested) > 0.01);
+      const leadId = state[currentTab]?.assets?.[0];
+      const lead = leadId ? buildLeadAssetCurve(currentTab, leadId, curve, lastData?.scores) : null;
+      const legendEl = document.getElementById('chart-legend');
+      if (legendEl) {
+        legendEl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>${escapeHtml(t('chart.legendStrat'))}</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-base-content/45 inline-block"></span>${escapeHtml(t('chart.legendBench'))}</span>
+          ${lead ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-warning inline-block"></span>#1 ${escapeHtml(lead.label)} (${fmtPct(lead.retPct)})</span>` : ''}
+          ${showInvested ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>${escapeHtml(t('chart.legendInv'))}</span>` : ''}
+        `;
+      }
+
+      const W = 720, H = 242, PL = 58, PR = 16, PT = 14, PB = 22;
+      const allVals = curve.flatMap((p, i) => {
+        const arr = [p.strategy * factor, p.benchmark * factor];
+        if (showInvested) arr.push(p.invested * factor);
+        if (lead) arr.push(lead.values[i] * factor);
+        return arr;
+      });
       const minV = Math.min(...allVals) * 0.96;
       const maxV = Math.max(...allVals) * 1.04;
       const span = Math.max(1e-6, maxV - minV);
@@ -1047,23 +2083,36 @@
       const sy = (v) => (H - PB) - ((v - minV) / span) * (H - PT - PB);
 
       const pathStrat = curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.strategy * factor).toFixed(1)}`).join(' ');
+      const areaStrat = `${pathStrat} L${sx(curve.length - 1).toFixed(1)},${H - PB} L${sx(0).toFixed(1)},${H - PB} Z`;
       const pathBench = curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.benchmark * factor).toFixed(1)}`).join(' ');
+      const pathLead = lead ? lead.values.map((v, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(v * factor).toFixed(1)}`).join(' ') : '';
+      const pathInv = showInvested ? curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.invested * factor).toFixed(1)}`).join(' ') : '';
 
       const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
         const y = PT + f * (H - PT - PB);
         const val = maxV - f * span;
-        return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="#E1E7F0" stroke-width="1"/>
-                <text x="${PL - 6}" y="${(y + 4).toFixed(1)}" fill="#5F6368" font-size="10.5" text-anchor="end">${fmtNum(val, 0)}</text>`;
+        return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="${cGrid}" stroke-width="1"/>
+                <text x="${PL - 7}" y="${(y + 4).toFixed(1)}" fill="${cAxis}" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="end">${fmtNum(val, 0)}</text>`;
       }).join('');
 
       document.getElementById('chart-area').innerHTML = `
         <svg class="eq-svg" viewBox="0 0 ${W} ${H}" id="eq-svg">
+          <defs>
+            <linearGradient id="eq-area-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${cTop}" />
+              <stop offset="100%" stop-color="${cBot}" />
+            </linearGradient>
+          </defs>
           ${gridLines}
-          <path d="${pathBench}" fill="none" stroke="#80868B" stroke-width="1.8" stroke-dasharray="5,4"/>
-          <path d="${pathStrat}" fill="none" stroke="#137333" stroke-width="2.6"/>
-          <line id="hover-line" x1="0" y1="${PT}" x2="0" y2="${H - PB}" stroke="#0B57D0" stroke-width="1.2" visibility="hidden"/>
+          <path d="${areaStrat}" fill="url(#eq-area-grad)"/>
+          ${showInvested ? `<path d="${pathInv}" fill="none" stroke="${cInv}" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.85"/>` : ''}
+          <path d="${pathBench}" fill="none" stroke="${cBench}" stroke-width="1.7" stroke-dasharray="5,4"/>
+          ${lead ? `<path d="${pathLead}" fill="none" stroke="${cLead}" stroke-width="2" stroke-dasharray="6,3" opacity="0.92"/>` : ''}
+          <path d="${pathStrat}" fill="none" stroke="${cStrat}" stroke-width="2.5" stroke-linecap="round"/>
+          <line id="hover-line" x1="0" y1="${PT}" x2="0" y2="${H - PB}" stroke="${cCur}" stroke-width="1.2" opacity="0.7" visibility="hidden"/>
+          <circle id="hover-dot" cx="0" cy="0" r="4.2" fill="${cStrat}" stroke="#FFFFFF" stroke-width="2" visibility="hidden"/>
         </svg>
-        <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--md-text-muted);padding-left:44px;">
+        <div class="mono-num flex justify-between text-[11px] text-base-content/60 pl-[50px]">
           <span>${curve[0].label}</span>
           <span>${curve[Math.floor(curve.length / 2)].label}</span>
           <span>${curve[curve.length - 1].label}</span>
@@ -1072,6 +2121,7 @@
 
       const svg = document.getElementById('eq-svg');
       const hLine = document.getElementById('hover-line');
+      const hDot = document.getElementById('hover-dot');
       const ro = document.getElementById('hover-readout');
       svg.addEventListener('mousemove', (e) => {
         const rect = svg.getBoundingClientRect();
@@ -1080,23 +2130,57 @@
         const idx = Math.round(frac * (curve.length - 1));
         const pt = curve[idx];
         const cx = sx(idx);
+        const cy = sy(pt.strategy * factor);
         hLine.setAttribute('x1', cx);
         hLine.setAttribute('x2', cx);
         hLine.setAttribute('visibility', 'visible');
-        ro.textContent = `${pt.label} | Rotation: ${fmtDisplayMoney(pt.strategy * factor, 2)} (${curLabel}) | Benchmark: ${fmtDisplayMoney(pt.benchmark * factor, 2)}`;
+        hDot.setAttribute('cx', cx);
+        hDot.setAttribute('cy', cy);
+        hDot.setAttribute('visibility', 'visible');
+        const invTxt = showInvested ? t('chart.hoverInv', { val: fmtDisplayMoney(pt.invested * factor, 2) }) : '';
+        const baseReadout = t('chart.hoverReadout', {
+          label: pt.label,
+          strat: fmtDisplayMoney(pt.strategy * factor, 2),
+          cur: curLabel,
+          inv: invTxt,
+          bench: fmtDisplayMoney(pt.benchmark * factor, 2)
+        });
+        ro.textContent = lead ? `${baseReadout} | #1 ${lead.label}: ${fmtDisplayMoney(lead.values[idx] * factor, 2)}` : baseReadout;
       });
       svg.addEventListener('mouseleave', () => {
         hLine.setAttribute('visibility', 'hidden');
-        ro.textContent = 'ชี้ที่กราฟเพื่อดูมูลค่า';
+        hDot.setAttribute('visibility', 'hidden');
+        ro.textContent = t('chart.hoverHint');
       });
+    }
+
+    function renderEmptyBasketState() {
+      lastData = null;
+      const emptyMsg = `<p class="text-xs text-base-content/60 py-6 text-center">${escapeHtml(t('ctrl.emptyBasket'))}</p>`;
+      for (const id of ['banner-area', 'kpi-area', 'yearly-area', 'bench-area', 'calc-area', 'monthly-area', 'chart-legend']) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+      }
+      const chartEl = document.getElementById('chart-area');
+      const scoresEl = document.getElementById('scores-area');
+      if (chartEl) chartEl.innerHTML = emptyMsg;
+      if (scoresEl) scoresEl.innerHTML = emptyMsg;
+      const ro = document.getElementById('hover-readout');
+      if (ro) ro.textContent = t('chart.hoverHint');
+      const pEl = document.getElementById('pane-period');
+      if (pEl) pEl.textContent = t('ctrl.emptyBasket');
     }
 
     function renderData(d) {
       lastData = d;
       if (currentTab === 'wealthx' && d.usd_thb > 0) {
-        fxRate = d.usd_thb;
-        fxDate = d.end_date || fxDate;
-        updateFxChip();
+        liveFxRate = d.usd_thb;
+        liveFxDate = d.end_date || liveFxDate;
+        if (!fxCustom) {
+          fxRate = liveFxRate;
+          fxDate = liveFxDate;
+          updateFxChip();
+        }
       }
 
       const f = convFactor(currentTab);
@@ -1105,117 +2189,141 @@
       const fmtMoney = (v) => fmtDisplayMoney(v * f, 2);
       const pillDec = isThbDisplay ? 0 : 2;
 
-      document.getElementById('warning-area').innerHTML = d.warning
-        ? `<div class="warn-box">
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-               <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
-             </svg>
-             <span>${escapeHtml(d.warning)}</span>
-           </div>` : '';
+      if (d.warning) {
+        document.getElementById('global-warning').innerHTML = `
+          <div role="alert" class="alert alert-warning alert-soft text-xs font-semibold py-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+            </svg>
+            <span>${escapeHtml(trEngine(d.warning))}</span>
+          </div>`;
+      }
 
       const bull = currentTab === 'crypto' ? d.btc_bull : (currentTab === 'wealthx' ? d.ivv_bull : d.vti_bull);
       const actionHeadline = (d.targets && d.targets.length > 0)
-        ? d.targets.map(t => `${escapeHtml(t.code)} ${fmtNum(t.pct, 0)}% (${fmtDisplayMoney(t.amount * f, pillDec)})`).join(' + ')
-        : escapeHtml(d.action_summary);
+        ? d.targets.map(tg => `${escapeHtml(trEngine(displaySymbol(tg.code)))} ${fmtNum(tg.pct, 0)}% (${fmtDisplayMoney(tg.amount * f, pillDec)})`).join(' + ')
+        : escapeHtml(trEngine(d.action_summary));
 
-      const allocHtml = d.targets.map(t => {
-        const amtStr = fmtDisplayMoney(t.amount * f, pillDec);
-        const qtyStr = t.qty != null ? ` (≈ ${fmtNum(t.qty, nativeCurrencyOf(currentTab) === 'THB' ? 2 : 4)} หน่วย)` : '';
-        return `<div class="alloc-pill"><strong>${escapeHtml(t.code)}</strong>: ${fmtNum(t.pct, 0)}% (${amtStr}${qtyStr})<br><span style="color:var(--md-text-muted);font-size:0.78rem;">${escapeHtml(t.note)}</span></div>`;
+      const allocHtml = d.targets.map(tg => {
+        const amtStr = fmtDisplayMoney(tg.amount * f, pillDec);
+        const qtyStr = tg.qty != null ? t('data.qtyUnit', { qty: fmtNum(tg.qty, nativeCurrencyOf(currentTab) === 'THB' ? 2 : 4) }) : '';
+        return `<div class="rounded-xl border border-base-300 bg-base-200/70 p-2.5 text-xs">
+          <div class="flex justify-between items-center"><strong class="text-primary text-sm">${escapeHtml(trEngine(displaySymbol(tg.code)))}</strong><span class="mono-num font-bold">${fmtNum(tg.pct, 0)}%</span></div>
+          <progress class="progress progress-primary h-1.5 w-full my-1.5" value="${Math.min(100, Math.max(0, tg.pct)).toFixed(0)}" max="100"></progress>
+          <div class="mono-num font-bold">${amtStr}${escapeHtml(qtyStr)}</div>
+          <div class="text-base-content/60 text-[11px] mt-0.5">${escapeHtml(trEngine(tg.note))}</div>
+        </div>`;
       }).join('');
 
       let regimeStats = '';
       if (currentTab === 'crypto') {
         regimeStats = `BTC $${fmtNum(d.btc_price, 2)} vs EMA200 $${fmtNum(d.btc_ema200, 2)}`;
       } else if (currentTab === 'wealthx') {
-        regimeStats = `IVV $${fmtNum(d.ivv_price, 2)} vs SMA200 $${fmtNum(d.ivv_sma200, 2)} | USD/THB = ${fmtNum(d.usd_thb, 2)} บ.`;
+        regimeStats = `IVV $${fmtNum(d.ivv_price, 2)} vs SMA200 $${fmtNum(d.ivv_sma200, 2)}${t('data.fxStat', { rate: fmtNum(d.usd_thb, 2) })}`;
       } else {
-        regimeStats = `VTI Close $${fmtNum(d.vti_close, 2)} (Adj $${fmtNum(d.vti_adj, 2)} vs SMA200 $${fmtNum(d.vti_sma200, 2)})`;
+        regimeStats = `VTI $${fmtNum(d.vti_close, 2)} (Adj $${fmtNum(d.vti_adj, 2)} vs SMA200 $${fmtNum(d.vti_sma200, 2)})`;
       }
 
       document.getElementById('banner-area').innerHTML = `
-        <div class="banner ${bull ? 'bull' : 'bear'}">
-          <div class="banner-top">
-            <span class="m3-badge ${bull ? 'bull' : 'bear'}">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                ${bull
-                  ? '<path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/>'
-                  : '<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>'}
-              </svg>
-              ${escapeHtml(d.regime_text)}
-            </span>
-            <span style="font-size:0.83rem;color:var(--md-text-muted);font-weight:500;">${regimeStats}</span>
+        <div class="card bg-base-100 border border-base-300 border-l-4 ${bull ? 'border-l-success' : 'border-l-warning'} shadow-sm p-3.5">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+            <span class="badge badge-sm font-bold ${bull ? 'badge-success' : 'badge-warning'}">${escapeHtml(trEngine(d.regime_text))}</span>
+            <span class="mono-num text-xs text-base-content/65 font-semibold">${escapeHtml(regimeStats)}</span>
           </div>
-          <div class="action-title">คำแนะนำรอบนี้: <span style="color:${bull ? 'var(--md-green)' : 'var(--md-amber)'};">${actionHeadline}</span></div>
-          <div class="alloc-list">${allocHtml}</div>
+          <div class="text-base sm:text-lg font-extrabold tracking-tight mb-2">${escapeHtml(t('data.actionTitle'))} <span class="${bull ? 'text-success' : 'text-warning'}">${actionHeadline}</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${allocHtml}</div>
         </div>
       `;
 
       const finalEq = nativeCurrencyOf(currentTab) === 'THB' ? d.final_equity_thb : d.final_equity;
       const startEq = nativeCurrencyOf(currentTab) === 'THB' ? d.capital_thb : d.capital;
+      const investedEq = d.total_invested > 0 ? d.total_invested : startEq;
+      const hasAddedCash = investedEq > startEq + 0.01;
+      const netProfit = d.net_profit != null ? d.net_profit : (finalEq - investedEq);
+      const kpiLbl = hasAddedCash ? t('data.endCapInv', { inv: fmtMoney(investedEq) }) : t('data.endCapStart', { start: fmtMoney(startEq) });
+      const kpiSub = hasAddedCash
+        ? t('data.netProfit', { profit: fmtMoney(netProfit), n: d.contrib_count || 0 })
+        : t('data.days', { n: Math.round(d.days) });
+      const liqHtml = `<span class="${d.liq_count>0?'text-error':'text-success'}">${d.liq_count}</span>`;
       const extraKpi = currentTab === 'crypto'
-        ? `<div class="kpi"><div class="lbl">สลับพอร์ต / Margin</div><div class="val">${d.switches} ครั้ง</div><div class="sub">Liq: <span class="${d.liq_count>0?'neg':'pos'}">${d.liq_count} ครั้ง</span> | ดอก ${fmtDisplayMoney(d.total_interest * f, 0)}</div></div>`
+        ? `<div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(t('data.kpiSwitchMargin'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5">${escapeHtml(t('data.times', { n: d.switches }))}</div><div class="text-[11px] text-base-content/60 truncate">${t('data.liqSub', { liq: liqHtml, interest: escapeHtml(fmtDisplayMoney(d.total_interest * f, 0)) })}</div></div>`
         : currentTab === 'wealthx'
-          ? `<div class="kpi"><div class="lbl">สลับพอร์ต / ค่าธรรมเนียมรวม</div><div class="val">${d.switches} ครั้ง</div><div class="sub">ค่าธรรมเนียมรวม ${fmtDisplayMoney(d.total_fees_thb * f, isThbDisplay ? 0 : 2)}</div></div>`
-          : `<div class="kpi"><div class="lbl">จำนวนปรับพอร์ต</div><div class="val">${d.switches} ครั้ง</div><div class="sub">ช่วง ${d.start_date} → ${d.end_date}</div></div>`;
+          ? `<div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(t('data.kpiSwitchFee'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5">${escapeHtml(t('data.times', { n: d.switches }))}</div><div class="text-[11px] text-base-content/60 truncate">${escapeHtml(t('data.feeSub', { fee: fmtDisplayMoney(d.total_fees_thb * f, isThbDisplay ? 0 : 2) }))}</div></div>`
+          : `<div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(t('data.kpiAdjust'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5">${escapeHtml(t('data.times', { n: d.switches }))}</div><div class="text-[11px] text-base-content/60 truncate">${d.start_date} → ${d.end_date}</div></div>`;
 
       document.getElementById('kpi-area').innerHTML = `
-        <div class="kpi"><div class="lbl">เงินจบพอร์ต (จาก ${fmtMoney(startEq)})</div><div class="val ${d.roi_pct>=0?'pos':'neg'}">${fmtMoney(finalEq)}</div><div class="sub">${Math.round(d.days)} วัน</div></div>
-        <div class="kpi"><div class="lbl">กำไรรวม (ROI)</div><div class="val ${d.roi_pct>=0?'pos':'neg'}">${fmtPct(d.roi_pct)}</div><div class="sub">${escapeHtml(d.strategy_name)}</div></div>
-        <div class="kpi"><div class="lbl">เฉลี่ยทบต้น/ปี (CAGR)</div><div class="val ${d.cagr_pct>=0?'pos':'neg'}">${fmtPct(d.cagr_pct)}</div><div class="sub">เผื่อปลอดภัย 30%: ${fmtPct(d.capital_calc.cagr_cons_pct)}</div></div>
-        <div class="kpi"><div class="lbl">ย่อลึกสุด (Max DD)</div><div class="val neg">${fmtNum(d.max_dd_pct, 1)}%</div><div class="sub">ความเสี่ยงขาลงสูงสุด</div></div>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(kpiLbl)}</div><div class="kpi-val text-xl font-extrabold mt-0.5 ${d.roi_pct>=0?'text-success':'text-error'}">${fmtMoney(finalEq)}</div><div class="text-[11px] text-base-content/60 truncate">${escapeHtml(kpiSub)}</div></div>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(t('data.roiLbl'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5 ${d.roi_pct>=0?'text-success':'text-error'}">${fmtPct(d.roi_pct)}</div><div class="text-[11px] text-base-content/60 truncate">${escapeHtml(trEngine(d.strategy_name))}</div></div>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(t('data.cagrLbl'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5 ${d.cagr_pct>=0?'text-success':'text-error'}">${fmtPct(d.cagr_pct)}</div><div class="text-[11px] text-base-content/60 truncate">${escapeHtml(t('data.cagrCons', { pct: fmtPct(d.capital_calc.cagr_cons_pct) }))}</div></div>
+        <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(t('data.mddLbl'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5 text-error">${fmtNum(d.max_dd_pct, 1)}%</div><div class="text-[11px] text-base-content/60 truncate">${escapeHtml(t('data.mddSub'))}</div></div>
         ${extraKpi}
       `;
 
       renderChart(d.curve, f, curLabel);
+      const offBadge = `<span class="badge badge-xs badge-ghost ml-1">${escapeHtml(t('tbl.off'))}</span>`;
+      const orderMap = new Map(state[currentTab].assets.map((id, idx) => [id, idx]));
+      const scoreKeyOf = r => (currentTab === 'wealthx' ? r.code : r.symbol);
+      const filteredScores = d.scores.filter(r => orderMap.has(scoreKeyOf(r)));
+      const sortedScores = scoreSort === 'basket'
+        ? [...filteredScores].sort((a, b) => (orderMap.get(scoreKeyOf(a)) - orderMap.get(scoreKeyOf(b))) || (b.avg_score - a.avg_score))
+        : filteredScores;
+      const rankTag = key => orderMap.has(key)
+        ? `<span class="badge badge-xs badge-ghost mono-num mr-1">#${orderMap.get(key) + 1}</span>`
+        : '';
 
       if (currentTab === 'crypto') {
         document.getElementById('scores-area').innerHTML = `
-          <table>
-            <thead><tr><th>เหรียญ</th><th>ราคา (${curLabel})</th><th>20d</th><th>30d</th><th>45d</th><th>เฉลี่ย</th></tr></thead>
-            <tbody>${d.scores.map(r => {
+          <table class="table table-xs w-full">
+            <thead><tr><th class="text-left">${escapeHtml(t('tbl.coin'))}</th><th class="text-right">${escapeHtml(t('tbl.price', { cur: curLabel }))}</th><th class="text-right">20d</th><th class="text-right">30d</th><th class="text-right">45d</th><th class="text-right">${escapeHtml(t('tbl.avg'))}</th></tr></thead>
+            <tbody>${sortedScores.map(r => {
               const pDisp = r.price * f;
+              const en = r.enabled !== false;
+              const goldHint = r.symbol === 'PAXGUSDT' ? `<span class="text-[11px] text-base-content/55 font-normal">${escapeHtml(t('tbl.goldHint'))}</span>` : '';
               return `
-              <tr class="${r.selected ? 'selected-row' : ''}">
-                <td><strong>${escapeHtml(r.symbol)}</strong> ${r.selected ? '✅' : ''}</td>
-                <td>${fmtDisplayMoney(pDisp, pDisp < 10 ? 3 : 2)}</td>
-                <td class="${r.ret_20d>=0?'pos':'neg'}">${fmtPct(r.ret_20d)}</td>
-                <td class="${r.ret_30d>=0?'pos':'neg'}">${fmtPct(r.ret_30d)}</td>
-                <td class="${r.ret_45d>=0?'pos':'neg'}">${fmtPct(r.ret_45d)}</td>
-                <td class="${r.avg_score>=0?'pos':'neg'}"><strong>${fmtPct(r.avg_score)}</strong></td>
+              <tr class="${r.selected ? 'bg-success/10' : ''} ${!en ? 'opacity-45' : ''} hover">
+                <td class="text-left">${rankTag(r.symbol)}<strong>${escapeHtml(displaySymbol(r.symbol))}</strong>${goldHint} ${r.selected ? '✅' : ''}${!en ? offBadge : ''}</td>
+                <td class="text-right">${fmtDisplayMoney(pDisp, pDisp < 10 ? 3 : 2)}</td>
+                <td class="text-right ${r.ret_20d>=0?'text-success':'text-error'}">${fmtPct(r.ret_20d)}</td>
+                <td class="text-right ${r.ret_30d>=0?'text-success':'text-error'}">${fmtPct(r.ret_30d)}</td>
+                <td class="text-right ${r.ret_45d>=0?'text-success':'text-error'}">${fmtPct(r.ret_45d)}</td>
+                <td class="text-right"><span class="badge badge-xs badge-soft font-bold ${r.avg_score>=0?'badge-success':'badge-error'}">${fmtPct(r.avg_score)}</span></td>
               </tr>`;
             }).join('')}
             </tbody>
           </table>`;
       } else if (currentTab === 'wealthx') {
         document.getElementById('scores-area').innerHTML = `
-          <table>
-            <thead><tr><th>กองทุน</th><th>Master</th><th>21d</th><th>63d</th><th>126d</th><th>เฉลี่ย</th></tr></thead>
-            <tbody>${d.scores.map(r => `
-              <tr class="${r.selected ? 'selected-row' : ''}">
-                <td><strong>${escapeHtml(r.code)}</strong> ${r.selected ? '✅' : ''}</td>
-                <td style="color:var(--md-text-muted)">${escapeHtml(r.master)}</td>
-                <td class="${r.ret_21d>=0?'pos':'neg'}">${fmtPct(r.ret_21d)}</td>
-                <td class="${r.ret_63d>=0?'pos':'neg'}">${fmtPct(r.ret_63d)}</td>
-                <td class="${r.ret_126d>=0?'pos':'neg'}">${fmtPct(r.ret_126d)}</td>
-                <td class="${r.avg_score>=0?'pos':'neg'}"><strong>${fmtPct(r.avg_score)}</strong></td>
-              </tr>`).join('')}
+          <table class="table table-xs w-full">
+            <thead><tr><th class="text-left">${escapeHtml(t('tbl.fund'))}</th><th class="text-right">${escapeHtml(t('tbl.master'))}</th><th class="text-right">21d</th><th class="text-right">63d</th><th class="text-right">126d</th><th class="text-right">${escapeHtml(t('tbl.avg'))}</th></tr></thead>
+            <tbody>${sortedScores.map(r => {
+              const en = r.enabled !== false;
+              return `
+              <tr class="${r.selected ? 'bg-success/10' : ''} ${!en ? 'opacity-45' : ''} hover">
+                <td class="text-left">${rankTag(r.code)}<strong>${escapeHtml(trEngine(r.code))}</strong> ${r.selected ? '✅' : ''}${!en ? offBadge : ''}</td>
+                <td class="text-right text-base-content/60">${escapeHtml(r.master)}</td>
+                <td class="text-right ${r.ret_21d>=0?'text-success':'text-error'}">${fmtPct(r.ret_21d)}</td>
+                <td class="text-right ${r.ret_63d>=0?'text-success':'text-error'}">${fmtPct(r.ret_63d)}</td>
+                <td class="text-right ${r.ret_126d>=0?'text-success':'text-error'}">${fmtPct(r.ret_126d)}</td>
+                <td class="text-right"><span class="badge badge-xs badge-soft font-bold ${r.avg_score>=0?'badge-success':'badge-error'}">${fmtPct(r.avg_score)}</span></td>
+              </tr>`;
+            }).join('')}
             </tbody>
           </table>`;
       } else {
         document.getElementById('scores-area').innerHTML = `
-          <table>
-            <thead><tr><th>ETF</th><th>ราคาตลาด (${curLabel})</th><th>21d</th><th>63d</th><th>126d</th><th>เฉลี่ย</th></tr></thead>
-            <tbody>${d.scores.map(r => {
+          <table class="table table-xs w-full">
+            <thead><tr><th class="text-left">${escapeHtml(t('tbl.etf'))}</th><th class="text-right">${escapeHtml(t('tbl.price', { cur: curLabel }))}</th><th class="text-right">21d</th><th class="text-right">63d</th><th class="text-right">126d</th><th class="text-right">${escapeHtml(t('tbl.avg'))}</th></tr></thead>
+            <tbody>${sortedScores.map(r => {
               const pDisp = r.price * f;
+              const en = r.enabled !== false;
               return `
-              <tr class="${r.selected ? 'selected-row' : ''}">
-                <td><strong>${escapeHtml(r.symbol)}</strong> ${r.selected ? '✅' : ''}</td>
-                <td>${fmtDisplayMoney(pDisp, pDisp < 10 ? 3 : 2)}</td>
-                <td class="${r.ret_21d>=0?'pos':'neg'}">${fmtPct(r.ret_21d)}</td>
-                <td class="${r.ret_63d>=0?'pos':'neg'}">${fmtPct(r.ret_63d)}</td>
-                <td class="${r.ret_126d>=0?'pos':'neg'}">${fmtPct(r.ret_126d)}</td>
-                <td class="${r.avg_score>=0?'pos':'neg'}"><strong>${fmtPct(r.avg_score)}</strong></td>
+              <tr class="${r.selected ? 'bg-success/10' : ''} ${!en ? 'opacity-45' : ''} hover">
+                <td class="text-left">${rankTag(r.symbol)}<strong>${escapeHtml(r.symbol)}</strong> ${r.selected ? '✅' : ''}${!en ? offBadge : ''}</td>
+                <td class="text-right">${fmtDisplayMoney(pDisp, pDisp < 10 ? 3 : 2)}</td>
+                <td class="text-right ${r.ret_21d>=0?'text-success':'text-error'}">${fmtPct(r.ret_21d)}</td>
+                <td class="text-right ${r.ret_63d>=0?'text-success':'text-error'}">${fmtPct(r.ret_63d)}</td>
+                <td class="text-right ${r.ret_126d>=0?'text-success':'text-error'}">${fmtPct(r.ret_126d)}</td>
+                <td class="text-right"><span class="badge badge-xs badge-soft font-bold ${r.avg_score>=0?'badge-success':'badge-error'}">${fmtPct(r.avg_score)}</span></td>
               </tr>`;
             }).join('')}
             </tbody>
@@ -1223,43 +2331,86 @@
       }
 
       document.getElementById('yearly-area').innerHTML = `
-        <table>
-          <thead><tr><th>ปี</th><th>ทุนต้นปี</th><th>เงินปลายปี</th><th>ผลตอบแทน</th><th>Max DD</th></tr></thead>
+        <table class="table table-xs w-full">
+          <thead><tr><th class="text-left">${escapeHtml(t('tbl.year'))}</th><th class="text-right">${escapeHtml(t('tbl.startEq'))}</th><th class="text-right">${escapeHtml(t('tbl.endEq'))}</th><th class="text-right">${escapeHtml(t('tbl.ret'))}</th><th class="text-right">Max DD</th></tr></thead>
           <tbody>${d.yearly.map(y => `
-            <tr>
-              <td><strong>${y.year}</strong></td>
-              <td>${fmtMoney(y.start_eq)}</td>
-              <td>${fmtMoney(y.end_eq)}</td>
-              <td class="${y.ret_pct>=0?'pos':'neg'}"><strong>${fmtPct(y.ret_pct)}</strong></td>
-              <td class="neg">${fmtNum(y.max_dd_pct, 1)}%</td>
+            <tr class="hover">
+              <td class="text-left"><strong>${y.year}</strong></td>
+              <td class="text-right">${fmtMoney(y.start_eq)}</td>
+              <td class="text-right">${fmtMoney(y.end_eq)}</td>
+              <td class="text-right font-bold ${y.ret_pct>=0?'text-success':'text-error'}">${fmtPct(y.ret_pct)}</td>
+              <td class="text-right text-error">${fmtNum(y.max_dd_pct, 1)}%</td>
             </tr>`).join('')}
           </tbody>
         </table>`;
 
       document.getElementById('bench-area').innerHTML = `
-        <table>
-          <thead><tr><th>กลยุทธ์</th><th>เงินจบ</th><th>ROI</th><th>CAGR</th><th>Max DD</th></tr></thead>
+        <table class="table table-xs w-full">
+          <thead><tr><th class="text-left">${escapeHtml(t('tbl.strategy'))}</th><th class="text-right">${escapeHtml(t('tbl.finalEq'))}</th><th class="text-right">ROI</th><th class="text-right">CAGR</th><th class="text-right">Max DD</th></tr></thead>
           <tbody>${d.benchmarks.map((b, idx) => `
-            <tr class="${idx === 0 ? 'selected-row' : ''}">
-              <td><strong>${escapeHtml(b.name)}</strong></td>
-              <td>${fmtMoney(b.final_eq)}</td>
-              <td class="${b.roi_pct>=0?'pos':'neg'}">${fmtPct(b.roi_pct)}</td>
-              <td class="${b.cagr_pct>=0?'pos':'neg'}">${fmtPct(b.cagr_pct)}</td>
-              <td class="neg">${fmtNum(b.max_dd_pct, 1)}%</td>
+            <tr class="${idx === 0 ? 'bg-success/10' : ''} hover">
+              <td class="text-left"><strong>${escapeHtml(trEngine(b.name))}</strong></td>
+              <td class="text-right">${fmtMoney(b.final_eq)}</td>
+              <td class="text-right ${b.roi_pct>=0?'text-success':'text-error'}">${fmtPct(b.roi_pct)}</td>
+              <td class="text-right ${b.cagr_pct>=0?'text-success':'text-error'}">${fmtPct(b.cagr_pct)}</td>
+              <td class="text-right text-error">${fmtNum(b.max_dd_pct, 1)}%</td>
             </tr>`).join('')}
           </tbody>
         </table>`;
 
       const cc = d.capital_calc;
       const fmtCap = (v) => fmtDisplayMoney(v * f, 0);
-      const tdStr = `${fmtDisplayMoney(cc.target_daily * f, isThbDisplay ? 0 : 1)}/วัน`;
+      const tdStr = `${fmtDisplayMoney(cc.target_daily * f, isThbDisplay ? 0 : 1)}${t('calc.perDay')}`;
       document.getElementById('calc-area').innerHTML = `
-        <div style="font-size:0.86rem;font-weight:700;color:var(--md-text);">ทุนพอร์ตที่ต้องใช้เพื่อเป้าหมายเฉลี่ย ${tdStr}</div>
-        <div class="calc-grid">
-          <div class="calc-item"><div style="font-size:0.76rem;color:var(--md-text-muted);">ตาม Backtest จริง (${fmtPct(cc.cagr_raw_pct)}/ปี)</div><div style="font-size:1.05rem;font-weight:700;margin-top:4px;">${cc.cap_raw_365 > 0 ? fmtCap(cc.cap_raw_365) : 'N/A'}</div></div>
-          <div class="calc-item"><div style="font-size:0.76rem;color:var(--md-text-muted);">เผื่อปลอดภัย 30% (${fmtPct(cc.cagr_cons_pct)}/ปี | 250 วัน)</div><div style="font-size:1.05rem;font-weight:700;color:var(--md-primary);margin-top:4px;">${cc.cap_cons_250 > 0 ? fmtCap(cc.cap_cons_250) : 'N/A'}</div></div>
-          <div class="calc-item"><div style="font-size:0.76rem;color:var(--md-text-muted);">เผื่อปลอดภัย 30% (${fmtPct(cc.cagr_cons_pct)}/ปี | 365 วัน)</div><div style="font-size:1.05rem;font-weight:700;color:var(--md-green);margin-top:4px;">${cc.cap_cons_365 > 0 ? fmtCap(cc.cap_cons_365) : 'N/A'}</div></div>
+        <div class="text-xs font-bold">${escapeHtml(t('calc.title', { td: tdStr }))}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+          <div class="rounded-xl border border-base-300 bg-base-200/70 p-2.5"><div class="text-[11px] text-base-content/60">${escapeHtml(t('calc.backtest', { pct: fmtPct(cc.cagr_raw_pct) }))}</div><div class="calc-val text-base font-extrabold mt-0.5">${cc.cap_raw_365 > 0 ? fmtCap(cc.cap_raw_365) : 'N/A'}</div></div>
+          <div class="rounded-xl border border-base-300 bg-base-200/70 p-2.5"><div class="text-[11px] text-base-content/60">${escapeHtml(t('calc.cons250', { pct: fmtPct(cc.cagr_cons_pct) }))}</div><div class="calc-val text-base font-extrabold text-primary mt-0.5">${cc.cap_cons_250 > 0 ? fmtCap(cc.cap_cons_250) : 'N/A'}</div></div>
+          <div class="rounded-xl border border-base-300 bg-base-200/70 p-2.5"><div class="text-[11px] text-base-content/60">${escapeHtml(t('calc.cons365', { pct: fmtPct(cc.cagr_cons_pct) }))}</div><div class="calc-val text-base font-extrabold text-success mt-0.5">${cc.cap_cons_365 > 0 ? fmtCap(cc.cap_cons_365) : 'N/A'}</div></div>
         </div>`;
+
+      const fmtAssetBadges = (list, cls) => (list || []).map(h =>
+        `<span class="badge badge-xs ${cls}">${escapeHtml(trEngine(displaySymbol(h)))}</span>`
+      ).join('');
+      const monthlyRaw = Array.isArray(d.monthly_switches) ? d.monthly_switches : [];
+      const monthlyEnriched = monthlyRaw.map((r, idx) => {
+        const isFirst = idx === 0;
+        const prev = idx > 0 ? (monthlyRaw[idx - 1].holdings || []) : [];
+        const curr = r.holdings || [];
+        return {
+          ...r,
+          isFirst,
+          outList: isFirst ? [] : prev.filter(h => !curr.includes(h)),
+          inList: isFirst ? curr : curr.filter(h => !prev.includes(h))
+        };
+      });
+      const monthlyRows = (monthlyFilter === 'changes' ? monthlyEnriched.filter(r => r.changed) : monthlyEnriched).slice().reverse();
+      document.getElementById('monthly-area').innerHTML = monthlyRows.length === 0
+        ? `<p class="text-xs text-base-content/60">${escapeHtml(t('monthly.empty'))}</p>`
+        : `<table class="table table-xs w-full">
+            <thead class="sticky top-0 bg-base-100 z-10"><tr><th class="text-left">${escapeHtml(t('monthly.month'))}</th><th class="text-left">${escapeHtml(t('monthly.transfer'))}</th><th class="text-left">${escapeHtml(t('monthly.holdings'))}</th><th class="text-right">${escapeHtml(t('monthly.ret'))}</th></tr></thead>
+            <tbody>${monthlyRows.map(r => {
+              let transferHtml = `<span class="badge badge-xs badge-ghost">${escapeHtml(t('monthly.hold'))}</span>`;
+              if (r.isFirst) {
+                transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="badge badge-xs badge-info badge-soft font-bold">${escapeHtml(t('monthly.start'))}</span><span>→</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;
+              } else if (r.changed) {
+                if (r.outList.length > 0 && r.inList.length > 0) {
+                  transferHtml = `<span class="inline-flex flex-wrap items-center gap-1">${fmtAssetBadges(r.outList, 'badge-error badge-soft font-semibold')}<span class="text-base-content/60 font-bold">→</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;
+                } else if (r.inList.length > 0) {
+                  transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="text-success font-bold">+</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;
+                } else if (r.outList.length > 0) {
+                  transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="text-error font-bold">-</span>${fmtAssetBadges(r.outList, 'badge-error badge-soft font-semibold')}</span>`;
+                }
+              }
+              const badges = fmtAssetBadges(r.holdings, (r.changed ? 'badge-primary badge-soft font-bold' : 'badge-ghost') + ' mr-1');
+              return `<tr class="${r.changed ? 'bg-warning/5' : ''} hover">
+                <td class="text-left mono-num font-semibold whitespace-nowrap">${escapeHtml(r.ym)}</td>
+                <td class="text-left">${transferHtml}</td>
+                <td class="text-left">${badges}</td>
+                <td class="text-right mono-num font-semibold ${r.month_ret_pct >= 0 ? 'text-success' : 'text-error'}">${fmtPct(r.month_ret_pct)}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>`;
     }
 
     // --- SQLite Search Tab ---
@@ -1273,44 +2424,42 @@
 
     function renderSearchControls() {
       const syms = getMarketSymbols(searchState.market);
-      if (searchState.symbol !== 'ALL' && !syms.includes(searchState.symbol)) {
-        searchState.symbol = 'ALL';
-      }
+      if (searchState.symbol !== 'ALL' && !syms.includes(searchState.symbol)) searchState.symbol = 'ALL';
       const bar = document.getElementById('search-controls');
       bar.innerHTML = `
-        <div class="field"><label>ตลาด (Table)</label>
-          <select id="s-market">
-            <option value="crypto" ${searchState.market==='crypto'?'selected':''}>Crypto (4H Bars)</option>
-            <option value="wealthx" ${searchState.market==='wealthx'?'selected':''}>WealthX Masters + THB=X</option>
-            <option value="etf" ${searchState.market==='etf'?'selected':''}>US ETFs (Daily)</option>
+        <div class="flex flex-col gap-1 min-w-[155px]"><label class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('sql.market'))}</label>
+          <select id="s-market" class="select select-sm select-bordered bg-base-200 font-semibold">
+            <option value="crypto" ${searchState.market==='crypto'?'selected':''}>${escapeHtml(t('sql.mktCrypto'))}</option>
+            <option value="wealthx" ${searchState.market==='wealthx'?'selected':''}>${escapeHtml(t('sql.mktWealthx'))}</option>
+            <option value="etf" ${searchState.market==='etf'?'selected':''}>${escapeHtml(t('sql.mktEtf'))}</option>
           </select>
         </div>
-        <div class="field"><label>เหรียญ / สินทรัพย์</label>
-          <select id="s-symbol">
-            <option value="ALL" ${searchState.symbol==='ALL'?'selected':''}>ทั้งหมด (${syms.length})</option>
+        <div class="flex flex-col gap-1 min-w-[145px]"><label class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('sql.asset'))}</label>
+          <select id="s-symbol" class="select select-sm select-bordered bg-base-200 font-semibold">
+            <option value="ALL" ${searchState.symbol==='ALL'?'selected':''}>${escapeHtml(t('sql.allSyms', { n: syms.length }))}</option>
             ${syms.map(s => `<option value="${escapeHtml(s)}" ${searchState.symbol===s?'selected':''}>${escapeHtml(s)}</option>`).join('')}
           </select>
         </div>
-        <div class="field"><label>จากวันที่</label><input id="s-from" type="date" value="${searchState.fromDate}"></div>
-        <div class="field"><label>ถึงวันที่</label><input id="s-to" type="date" value="${searchState.toDate}"></div>
-        <div class="field"><label>เรียงตาม</label>
-          <select id="s-sort">
-            <option value="dt_desc" ${searchState.sort==='dt_desc'?'selected':''}>วันที่ล่าสุด</option>
-            <option value="dt_asc" ${searchState.sort==='dt_asc'?'selected':''}>วันที่เก่าสุด</option>
-            <option value="close_desc" ${searchState.sort==='close_desc'?'selected':''}>ราคาปิดสูงสุด</option>
-            <option value="close_asc" ${searchState.sort==='close_asc'?'selected':''}>ราคาปิดต่ำสุด</option>
-            <option value="swing_desc" ${searchState.sort==='swing_desc'?'selected':''}>แกว่งแรงสุด (High-Low %)</option>
+        <div class="flex flex-col gap-1 min-w-[140px]"><label class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('sql.fromDate'))}</label><input id="s-from" class="input input-sm input-bordered bg-base-200 font-semibold" type="date" value="${searchState.fromDate}"></div>
+        <div class="flex flex-col gap-1 min-w-[140px]"><label class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('sql.toDate'))}</label><input id="s-to" class="input input-sm input-bordered bg-base-200 font-semibold" type="date" value="${searchState.toDate}"></div>
+        <div class="flex flex-col gap-1 min-w-[165px]"><label class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('sql.sort'))}</label>
+          <select id="s-sort" class="select select-sm select-bordered bg-base-200 font-semibold">
+            <option value="dt_desc" ${searchState.sort==='dt_desc'?'selected':''}>${escapeHtml(t('sql.sortDtDesc'))}</option>
+            <option value="dt_asc" ${searchState.sort==='dt_asc'?'selected':''}>${escapeHtml(t('sql.sortDtAsc'))}</option>
+            <option value="close_desc" ${searchState.sort==='close_desc'?'selected':''}>${escapeHtml(t('sql.sortCloseDesc'))}</option>
+            <option value="close_asc" ${searchState.sort==='close_asc'?'selected':''}>${escapeHtml(t('sql.sortCloseAsc'))}</option>
+            <option value="swing_desc" ${searchState.sort==='swing_desc'?'selected':''}>${escapeHtml(t('sql.sortSwingDesc'))}</option>
           </select>
         </div>
-        <div class="field"><label>สูงสุด (แถว)</label>
-          <select id="s-limit">
+        <div class="flex flex-col gap-1 min-w-[100px]"><label class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('sql.limit'))}</label>
+          <select id="s-limit" class="select select-sm select-bordered bg-base-200 font-semibold">
             <option value="50" ${searchState.limit==50?'selected':''}>50</option>
             <option value="100" ${searchState.limit==100?'selected':''}>100</option>
             <option value="200" ${searchState.limit==200?'selected':''}>200</option>
             <option value="500" ${searchState.limit==500?'selected':''}>500</option>
           </select>
         </div>
-        <button class="btn-filled" id="s-run-btn" type="button">ค้นหาใน SQLite</button>
+        <button class="btn btn-primary btn-sm font-bold" id="s-run-btn" type="button">${escapeHtml(t('sql.searchBtn'))}</button>
       `;
 
       document.getElementById('s-market').addEventListener('change', (e) => {
@@ -1332,7 +2481,7 @@
 
     function fmtSearchAssetPrice(sym, usdVal) {
       if (sym === 'THB=X') return `฿${fmtNum(usdVal, 2)}`;
-      const factor = displayCurrency === 'THB' ? (fxRate > 0 ? fxRate : 34.5) : 1;
+      const factor = displayCurrency === 'THB' ? (fxRate > 0 ? fxRate : DEFAULT_FX) : 1;
       const v = Number(usdVal) * factor;
       return fmtDisplayMoney(v, v < 10 ? 4 : 2);
     }
@@ -1387,8 +2536,7 @@
       const rows = rowsRes.length > 0 ? rowsRes[0].values : [];
       const agg = (aggRes.length > 0 && aggRes[0].values.length > 0) ? aggRes[0].values[0] : [0, null, null, null, null];
 
-      // When filtering a single symbol, compute start->end close ROI over the exact filtered range
-      let periodRoiHtml = 'เลือก 1 สัญลักษณ์เพื่อดู % ROI';
+      let periodRoiHtml = escapeHtml(t('sql.pickOne'));
       let periodEndStr = '-';
       if (searchState.symbol !== 'ALL' && Number(agg[0]) > 0) {
         const firstQ = sqlDb.exec(`SELECT close FROM ${tbl} ${whereSql} ORDER BY ${dateCol} ASC LIMIT 1`, params);
@@ -1397,7 +2545,7 @@
         const c1 = Number(lastQ[0]?.values[0]?.[0] || 0);
         if (c0 > 0) {
           const pct = (c1 / c0 - 1) * 100;
-          periodRoiHtml = `<span class="${pct>=0?'pos':'neg'}">${fmtPct(pct)}</span>`;
+          periodRoiHtml = `<span class="${pct>=0?'text-success':'text-error'}">${fmtPct(pct)}</span>`;
           periodEndStr = `${fmtSearchAssetPrice(searchState.symbol, c0)} → ${fmtSearchAssetPrice(searchState.symbol, c1)}`;
         }
       }
@@ -1408,34 +2556,34 @@
         const refSym = isSingle ? searchState.symbol : (searchState.market === 'wealthx' ? 'ASSET' : 'USD');
 
         document.getElementById('search-kpis').innerHTML = `
-          <div class="kpi"><div class="lbl">จำนวนข้อมูลที่ตรงเงื่อนไข</div><div class="val">${Number(agg[0]).toLocaleString()} แถว</div><div class="sub">SQLite WASM Query ${dtMs} ms</div></div>
-          <div class="kpi"><div class="lbl">ช่วงวันที่ที่พบ</div><div class="val" style="font-size:1.05rem;">${agg[3] || '-'} → ${agg[4] || '-'}</div><div class="sub">แสดง ${rows.length} แถวแรก</div></div>
-          <div class="kpi"><div class="lbl">เปลี่ยนแปลงช่วงที่กรอง</div><div class="val">${periodRoiHtml}</div><div class="sub">${periodEndStr}</div></div>
-          <div class="kpi"><div class="lbl">กรอบ High / Low (${curLbl})</div><div class="val" style="font-size:1.05rem;">${agg[2] != null ? fmtSearchAssetPrice(refSym, agg[2]) : '-'}</div><div class="sub">Low: ${agg[1] != null ? fmtSearchAssetPrice(refSym, agg[1]) : '-'}</div></div>
+          <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60">${escapeHtml(t('sql.kpiRows'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5">${escapeHtml(t('sql.rowsVal', { n: Number(agg[0]).toLocaleString() }))}</div><div class="text-[11px] text-base-content/60">SQLite WASM Query ${dtMs} ms</div></div>
+          <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60">${escapeHtml(t('sql.kpiRange'))}</div><div class="kpi-val text-base font-extrabold mt-0.5">${agg[3] || '-'} → ${agg[4] || '-'}</div><div class="text-[11px] text-base-content/60">${escapeHtml(t('sql.showFirst', { n: rows.length }))}</div></div>
+          <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60">${escapeHtml(t('sql.kpiChange'))}</div><div class="kpi-val text-xl font-extrabold mt-0.5">${periodRoiHtml}</div><div class="text-[11px] text-base-content/60">${periodEndStr}</div></div>
+          <div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60">${escapeHtml(t('sql.kpiHighLow', { cur: curLbl }))}</div><div class="kpi-val text-base font-extrabold mt-0.5">${agg[2] != null ? fmtSearchAssetPrice(refSym, agg[2]) : '-'}</div><div class="text-[11px] text-base-content/60">Low: ${agg[1] != null ? fmtSearchAssetPrice(refSym, agg[1]) : '-'}</div></div>
         `;
 
         document.getElementById('search-table-title').textContent =
-          `ผลลัพธ์จาก ${tbl} (${rows.length} จาก ${Number(agg[0]).toLocaleString()} แถว)`;
-        document.getElementById('search-status').textContent = `แสดงราคาสกุล ${curLbl} | ${dtMs} ms`;
+          t('sql.tableTitle', { tbl, shown: rows.length, total: Number(agg[0]).toLocaleString() });
+        document.getElementById('search-status').textContent = t('sql.statusShown', { cur: curLbl, ms: dtMs });
 
         document.getElementById('search-table-area').innerHTML = rows.length === 0
-          ? '<p style="color:var(--md-text-muted)">ไม่พบข้อมูลที่ตรงเงื่อนไข</p>'
-          : `<table>
-              <thead><tr><th>สัญลักษณ์</th><th>วัน/เวลา (UTC)</th><th>Open (${curLbl})</th><th>High (${curLbl})</th><th>Low (${curLbl})</th><th>Close (${curLbl})</th><th>แกว่ง H-L %</th><th>Volume</th></tr></thead>
+          ? `<p class="text-xs text-base-content/60">${escapeHtml(t('sql.noRows'))}</p>`
+          : `<table class="table table-xs w-full">
+              <thead><tr><th class="text-left">${escapeHtml(t('sql.thSym'))}</th><th class="text-right">${escapeHtml(t('sql.thDt'))}</th><th class="text-right">Open (${curLbl})</th><th class="text-right">High (${curLbl})</th><th class="text-right">Low (${curLbl})</th><th class="text-right">Close (${curLbl})</th><th class="text-right">${escapeHtml(t('sql.thSwing'))}</th><th class="text-right">Volume</th></tr></thead>
               <tbody>${rows.map(r => {
                 const sym = String(r[0]);
                 const dt = String(r[1]);
                 const o = Number(r[2]), h = Number(r[3]), l = Number(r[4]), c = Number(r[5]), v = Number(r[7]);
                 const swing = l > 0 ? ((h - l) / l) * 100 : 0;
-                return `<tr>
-                  <td><strong>${escapeHtml(sym)}</strong></td>
-                  <td>${escapeHtml(dt)}</td>
-                  <td>${fmtSearchAssetPrice(sym, o)}</td>
-                  <td>${fmtSearchAssetPrice(sym, h)}</td>
-                  <td>${fmtSearchAssetPrice(sym, l)}</td>
-                  <td><strong>${fmtSearchAssetPrice(sym, c)}</strong></td>
-                  <td style="color:var(--md-amber)">${fmtNum(swing, 2)}%</td>
-                  <td style="color:var(--md-text-muted)">${fmtNum(v, 0)}</td>
+                return `<tr class="hover">
+                  <td class="text-left"><strong>${escapeHtml(sym)}</strong></td>
+                  <td class="text-right">${escapeHtml(dt)}</td>
+                  <td class="text-right">${fmtSearchAssetPrice(sym, o)}</td>
+                  <td class="text-right">${fmtSearchAssetPrice(sym, h)}</td>
+                  <td class="text-right">${fmtSearchAssetPrice(sym, l)}</td>
+                  <td class="text-right"><strong>${fmtSearchAssetPrice(sym, c)}</strong></td>
+                  <td class="text-right text-warning">${fmtNum(swing, 2)}%</td>
+                  <td class="text-right text-base-content/60">${fmtNum(v, 0)}</td>
                 </tr>`;
               }).join('')}
               </tbody>
@@ -1451,7 +2599,7 @@
       const stEl = document.getElementById('raw-sql-status');
       const sql = (document.getElementById('raw-sql-input').value || '').trim().replace(/;+\s*$/, '');
       if (!/^(SELECT|WITH|PRAGMA)\b/i.test(sql) || sql.includes(';')) {
-        stEl.textContent = 'อนุญาตเฉพาะคำสั่ง SELECT / WITH / PRAGMA (ทีละ 1 คำสั่ง Read-only) เท่านั้น';
+        stEl.textContent = t('sql.onlySelect');
         return;
       }
       try {
@@ -1459,20 +2607,20 @@
         const res = sqlDb.exec(sql);
         const dtMs = (performance.now() - t0).toFixed(2);
         if (res.length === 0) {
-          document.getElementById('search-table-area').innerHTML = '<p style="color:var(--md-text-muted)">Query สำเร็จ (0 rows)</p>';
-          stEl.textContent = `สำเร็จ (0 แถว, ${dtMs} ms)`;
+          document.getElementById('search-table-area').innerHTML = `<p class="text-xs text-base-content/60">${escapeHtml(t('sql.emptyRes'))}</p>`;
+          stEl.textContent = t('sql.okRows', { n: 0, ms: dtMs });
           return;
         }
         const cols = res[0].columns;
         const vals = res[0].values.slice(0, 500);
-        document.getElementById('search-table-title').textContent = `ผลลัพธ์ SQL (${vals.length} แถว)`;
+        document.getElementById('search-table-title').textContent = t('sql.rawTitle', { n: vals.length });
         document.getElementById('search-status').textContent = `Raw SQL | ${dtMs} ms`;
         document.getElementById('search-table-area').innerHTML = `
-          <table>
-            <thead><tr>${cols.map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>
-            <tbody>${vals.map(row => `<tr>${row.map(v => `<td>${escapeHtml(v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+          <table class="table table-xs w-full">
+            <thead><tr>${cols.map(c => `<th class="text-right first:text-left">${escapeHtml(c)}</th>`).join('')}</tr></thead>
+            <tbody>${vals.map(row => `<tr class="hover">${row.map(v => `<td class="text-right first:text-left">${escapeHtml(v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
           </table>`;
-        stEl.textContent = `สำเร็จ (${res[0].values.length} แถว, ${dtMs} ms)`;
+        stEl.textContent = t('sql.okRows', { n: res[0].values.length, ms: dtMs });
         lastSearchRender = null;
       } catch (err) {
         stEl.textContent = `SQL Error: ${err.message}`;
@@ -1486,7 +2634,28 @@
     };
 
     async function init() {
+      applyLang(currentLang);
+      applyTheme(currentTheme);
+      applyViewMode(viewMode);
       updateCurrencyToggleUI();
+      updateFxChip();
+      bindFxHandlers();
+      document.querySelectorAll('[data-lang-opt]').forEach(btn => {
+        btn.addEventListener('click', () => applyLang(btn.dataset.langOpt));
+      });
+      document.getElementById('theme-select').addEventListener('change', (e) => applyTheme(e.target.value));
+      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+        document.getElementById('backtest-view').classList.toggle('sidebar-collapsed');
+      });
+      document.querySelectorAll('[data-view-mode]').forEach(btn => {
+        btn.addEventListener('click', () => applyViewMode(btn.dataset.viewMode));
+      });
+      document.querySelectorAll('[data-score-sort]').forEach(btn => {
+        btn.addEventListener('click', () => applyScoreSort(btn.dataset.scoreSort));
+      });
+      document.querySelectorAll('[data-monthly-filter]').forEach(btn => {
+        btn.addEventListener('click', () => applyMonthlyFilter(btn.dataset.monthlyFilter));
+      });
       document.getElementById('cur-usd').addEventListener('click', () => setCurrency('USD'));
       document.getElementById('cur-thb').addEventListener('click', () => setCurrency('THB'));
       document.getElementById('sync-btn').addEventListener('click', () => applyAndRun(true));
@@ -1503,7 +2672,7 @@
 
       renderControls();
       await runActive(false);
-      // Only check ETag in background if initial load came from IndexedDB cache
+      if (currentTab !== 'search') renderControls();
       if (dbLoadedFromCache) {
         ensureSqliteDb(true).then(() => {
           if (currentTab === 'search') runSearchQuery();
