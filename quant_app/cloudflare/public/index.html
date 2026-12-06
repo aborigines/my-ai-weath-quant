@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quant Rotation Desk — SQLite WASM + Rust WASM (Material 3)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js" integrity="sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --md-bg: #F3F6FC;
+      --md-surface: #FFFFFF;
+      --md-surface-container: #EEF3FA;
+      --md-surface-variant: #E1E7F0;
+      --md-outline: #C4C7C5;
+      --md-outline-variant: #DDE3EA;
+      --md-primary: #0B57D0;
+      --md-primary-hover: #0842A0;
+      --md-primary-container: #D3E3FD;
+      --md-on-primary-container: #041E49;
+      --md-text: #1F1F1F;
+      --md-text-muted: #5F6368;
+      --md-green: #137333;
+      --md-green-container: #E6F4EA;
+      --md-red: #C5221F;
+      --md-red-container: #FCE8E6;
+      --md-amber: #B06000;
+      --md-amber-container: #FEF7E0;
+      --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.05);
+      --md-elev-2: 0 2px 6px 2px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.10);
+      --md-radius-card: 16px;
+      --md-radius-pill: 20px;
+      --md-radius-field: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Roboto", "Noto Sans Thai", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--md-bg);
+      color: var(--md-text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--md-outline-variant);
+      box-shadow: var(--md-elev-1);
+    }
+
+    .app-bar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 12px 20px 0;
+    }
+
+    .app-bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--md-text);
+    }
+
+    .brand p { margin: 1px 0 0; font-size: 0.78rem; color: var(--md-text-muted); }
+
+    .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .fx-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--md-outline);
+      background: var(--md-surface);
+      color: var(--md-text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .fx-chip strong { color: var(--md-text); font-weight: 600; }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--md-outline);
+      border-radius: var(--md-radius-pill);
+      overflow: hidden;
+      background: var(--md-surface);
+      height: 38px;
+    }
+
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: none;
+      background: transparent;
+      color: var(--md-text);
+      padding: 0 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn + .seg-btn { border-left: 1px solid var(--md-outline); }
+    .seg-btn:hover { background: var(--md-surface-container); }
+    .seg-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+    .seg-btn .check-ic { display: none; }
+    .seg-btn.active .check-ic { display: inline-flex; }
+
+    .btn-tonal {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--md-radius-pill);
+      border: none;
+      background: var(--md-surface-container);
+      color: var(--md-on-primary-container);
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-tonal:hover:not(:disabled) {
+      background: var(--md-primary-container);
+      box-shadow: var(--md-elev-1);
+    }
+
+    .btn-tonal:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-filled {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 20px;
+      border-radius: var(--md-radius-pill);
+      border: none;
+      background: var(--md-primary);
+      color: #FFFFFF;
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--md-elev-1);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-filled:hover { background: var(--md-primary-hover); box-shadow: var(--md-elev-2); }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--md-outline);
+      background: var(--md-surface);
+      color: var(--md-text);
+      font-size: 0.8rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover { background: var(--md-primary-container); border-color: var(--md-primary); color: var(--md-on-primary-container); }
+
+    .m3-tabs { display: flex; gap: 4px; overflow-x: auto; }
+
+    .m3-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: var(--md-text-muted);
+      padding: 10px 18px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      border-radius: 10px 10px 0 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .m3-tab:hover { background: var(--md-surface-container); color: var(--md-text); }
+    .m3-tab.active { color: var(--md-primary); }
+
+    .m3-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--md-primary);
+    }
+
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 20px 20px 56px; }
+
+    .controls-card {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-radius-card);
+      box-shadow: var(--md-elev-1);
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 128px; }
+    .field label { font-size: 0.76rem; color: var(--md-text-muted); font-weight: 600; letter-spacing: 0.01em; }
+
+    .field input,
+    .field select,
+    textarea.sql-box {
+      height: 40px;
+      background: var(--md-surface);
+      color: var(--md-text);
+      border: 1px solid var(--md-outline);
+      border-radius: var(--md-radius-field);
+      padding: 0 11px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea.sql-box {
+      width: 100%;
+      height: 94px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    textarea.sql-box:focus {
+      border-color: var(--md-primary);
+      box-shadow: 0 0 0 1px var(--md-primary);
+    }
+
+    .check-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--md-radius-field);
+      border: 1px solid var(--md-outline-variant);
+      background: var(--md-surface-container);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .check-field input { accent-color: var(--md-primary); width: 17px; height: 17px; margin: 0; cursor: pointer; }
+
+    .status-line { font-size: 0.8rem; color: var(--md-text-muted); margin-left: auto; align-self: center; }
+
+    .warn-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--md-red-container);
+      border: 1px solid rgba(197, 34, 31, 0.35);
+      color: var(--md-red);
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .banner {
+      border-radius: var(--md-radius-card);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      box-shadow: var(--md-elev-1);
+    }
+
+    .banner.bull {
+      background: linear-gradient(135deg, var(--md-green-container) 0%, var(--md-surface) 58%);
+      border-color: rgba(19, 115, 51, 0.28);
+    }
+
+    .banner.bear {
+      background: linear-gradient(135deg, var(--md-amber-container) 0%, var(--md-surface) 58%);
+      border-color: rgba(176, 96, 0, 0.28);
+    }
+
+    .banner-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+
+    .m3-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .m3-badge.bull { background: var(--md-green); color: #FFFFFF; }
+    .m3-badge.bear { background: var(--md-amber); color: #FFFFFF; }
+
+    .action-title { font-size: 1.24rem; font-weight: 700; margin: 4px 0 10px; color: var(--md-text); }
+    .alloc-list { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .alloc-pill {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      box-shadow: var(--md-elev-1);
+    }
+
+    .alloc-pill strong { color: var(--md-primary); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-radius-card);
+      padding: 15px 17px;
+      box-shadow: var(--md-elev-1);
+    }
+
+    .kpi .lbl { font-size: 0.77rem; color: var(--md-text-muted); font-weight: 500; }
+    .kpi .val { font-size: 1.38rem; font-weight: 700; margin-top: 4px; letter-spacing: -0.015em; }
+    .kpi .sub { font-size: 0.79rem; color: var(--md-text-muted); margin-top: 3px; }
+
+    .pos { color: var(--md-green); }
+    .neg { color: var(--md-red); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-radius-card);
+      padding: 18px;
+      box-shadow: var(--md-elev-1);
+      overflow-x: auto;
+    }
+
+    .card h2 { margin: 0 0 12px; font-size: 1.02rem; font-weight: 700; color: var(--md-text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--md-outline-variant);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      color: var(--md-text-muted);
+      font-weight: 600;
+      font-size: 0.77rem;
+      background: var(--md-surface-container);
+    }
+
+    tbody tr:hover { background: #F7FAFF; }
+    tr.selected-row { background: var(--md-green-container); }
+    tr.selected-row:hover { background: #D9EFE0; }
+
+    .chart-box { position: relative; width: 100%; }
+    svg.eq-svg { width: 100%; height: 265px; display: block; }
+
+    .legend { display: flex; gap: 18px; font-size: 0.8rem; color: var(--md-text-muted); margin-bottom: 8px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
+
+    .calc-item {
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    details.sql-panel {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-radius-card);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--md-elev-1);
+    }
+
+    details.sql-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--md-primary);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="app-bar-inner">
+      <div class="app-bar-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Quant Rotation Desk <span style="color:var(--md-primary);font-weight:500;">(SQLite + Rust WASM)</span></h1>
+            <p id="sys-info">กำลังโหลด SQLite WASM &amp; Rust WASM Engine...</p>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <div class="fx-chip" id="fx-chip" title="อัตราแลกเปลี่ยน USD/THB ล่าสุด">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.89 11.1c-1.78-.59-2.64-.96-2.64-1.9 0-1.02 1.11-1.39 1.81-1.39 1.31 0 1.79.99 1.9 1.34l1.58-.67c-.15-.44-.82-1.91-2.66-2.23V5h-1.75v1.26c-2.6.56-2.62 2.85-2.62 2.96 0 2.27 2.25 2.91 3.35 3.31 1.58.56 2.28 1.07 2.28 2.03 0 1.13-1.05 1.61-1.98 1.61-1.82 0-2.34-1.87-2.4-2.09l-1.66.67c.63 2.19 2.28 2.78 3.16 2.96V19h1.75v-1.24c.52-.09 3.02-.59 3.02-3.22 0-1.97-.99-2.85-3.14-3.44z"/>
+            </svg>
+            <span>1 USD = <strong id="fx-val">34.50</strong> THB</span>
+          </div>
+
+          <div class="segmented" role="group" aria-label="เลือกสกุลเงินแสดงผล">
+            <button class="seg-btn active" id="cur-usd" type="button">
+              <span class="check-ic">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                </svg>
+              </span>
+              USD ($)
+            </button>
+            <button class="seg-btn" id="cur-thb" type="button">
+              <span class="check-ic">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                </svg>
+              </span>
+              THB (฿)
+            </button>
+          </div>
+
+          <button class="btn-tonal" id="sync-btn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0020 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 004 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+            </svg>
+            ซิงก์ฐานข้อมูล (R2)
+          </button>
+        </div>
+      </div>
+
+      <nav class="m3-tabs" aria-label="กลยุทธ์และเครื่องมือ">
+        <button class="m3-tab active" data-tab="crypto" type="button">Crypto 6 เหรียญ (4H)</button>
+        <button class="m3-tab" data-tab="wealthx" type="button">WealthX กองทุนไทย</button>
+        <button class="m3-tab" data-tab="etf" type="button">US ETF</button>
+        <button class="m3-tab" data-tab="search" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+          </svg>
+          ค้นหาข้อมูล (SQLite Search)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="warning-area"></div>
+
+    <!-- Backtest & Signals View -->
+    <section id="backtest-view">
+      <div class="controls-card" id="controls-bar"></div>
+      <div id="banner-area"></div>
+      <div class="kpis" id="kpi-area"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h2>เส้นกำไรทบต้น (Equity Curve)</h2>
+            <span id="hover-readout" style="font-size:0.8rem;color:var(--md-text-muted);">ชี้ที่กราฟเพื่อดูมูลค่า</span>
+          </div>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--md-green);"></span>กลยุทธ์ Rotation</span>
+            <span><span class="dot" style="background:var(--md-text-muted);"></span>Benchmark (ถือยาว)</span>
+          </div>
+          <div class="chart-box" id="chart-area"></div>
+        </div>
+
+        <div class="card">
+          <h2>คะแนนโมเมนตัมล่าสุด</h2>
+          <div id="scores-area"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>ผลตอบแทนรายปี (Year-by-Year)</h2>
+          <div id="yearly-area"></div>
+        </div>
+        <div class="card">
+          <h2>เทียบ Benchmark &amp; คำนวณเงินต้นเป้าหมาย</h2>
+          <div id="bench-area"></div>
+          <div id="calc-area" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SQLite Search View -->
+    <section id="search-view" style="display:none;">
+      <div class="controls-card" id="search-controls"></div>
+      <div class="kpis" id="search-kpis"></div>
+
+      <details class="sql-panel">
+        <summary>Advanced Read-Only SQL Query (รันตรงบน SQLite WASM ในเบราว์เซอร์ &lt; 1 ms)</summary>
+        <div class="preset-row">
+          <button class="chip-btn" type="button" data-sql-preset="ytd2026">เทียบ 2026 YTD ทุกเหรียญ Crypto</button>
+          <button class="chip-btn" type="button" data-sql-preset="btcSwing">10 แท่งที่ BTC แกว่งแรงสุด</button>
+          <button class="chip-btn" type="button" data-sql-preset="fx30">ค่าเงิน USD/THB ย้อนหลัง 30 วัน</button>
+        </div>
+        <textarea class="sql-box" id="raw-sql-input">SELECT symbol, MIN(dt_utc) AS first_dt, MAX(dt_utc) AS last_dt, COUNT(*) AS bars FROM crypto_bars WHERE dt_utc >= '2026-01-01' GROUP BY symbol ORDER BY symbol;</textarea>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:10px;">
+          <button class="btn-filled" id="run-raw-sql-btn" type="button">รันคำสั่ง SQL</button>
+          <span class="status-line" id="raw-sql-status">พร้อมค้นหา (Read-only SELECT)</span>
+        </div>
+      </details>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;" id="search-table-title">ผลลัพธ์การค้นหา</h2>
+          <span style="font-size:0.8rem;color:var(--md-text-muted);" id="search-status"></span>
+        </div>
+        <div id="search-table-area"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { loadQuantWasm } from './wasm_bridge.js';
+
+    const COOKIE_NAME = 'quant_currency';
+    const COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
+    const SQL_JS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/';
+    const IDB_NAME = 'quant_sqlite_cache_v1';
+    const IDB_STORE = 'sqlite_blobs';
+
+    function getCurrencyCookie() {
+      const cookies = document.cookie ? document.cookie.split('; ') : [];
+      for (const item of cookies) {
+        const eqIdx = item.indexOf('=');
+        if (eqIdx === -1) continue;
+        if (decodeURIComponent(item.slice(0, eqIdx)) === COOKIE_NAME) {
+          const v = decodeURIComponent(item.slice(eqIdx + 1)).toUpperCase();
+          if (v === 'THB' || v === 'USD') return v;
+        }
+      }
+      return 'USD';
+    }
+
+    function setCurrencyCookie(cur) {
+      const expires = new Date(Date.now() + COOKIE_MAX_AGE * 1000).toUTCString();
+      document.cookie = `${COOKIE_NAME}=${encodeURIComponent(cur)}; expires=${expires}; max-age=${COOKIE_MAX_AGE}; path=/; SameSite=Lax`;
+    }
+
+    function openBlobDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(key) {
+      try {
+        const db = await openBlobDb();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function idbSet(key, val) {
+      try {
+        const db = await openBlobDb();
+        await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = resolve;
+          tx.onerror = resolve;
+        });
+      } catch (_) {}
+    }
+
+    let wasmEngine = null;
+    let SQLRuntime = null;
+    let sqlDb = null;
+    let dbEtag = '';
+    let dbLoadedFromCache = false;
+    let dbMeta = {};
+    let currentTab = 'crypto';
+    let displayCurrency = getCurrencyCookie();
+    let fxRate = 34.5;
+    let fxDate = '';
+    let lastData = null;
+    let lastSearchRender = null;
+
+    const csvExportCache = { crypto: null, wealthx: null, etf: null };
+
+    const state = {
+      crypto: { capital: 1000, top_k: 2, rebal_days: 7, leverage: 1.0, borrow_apr: 12, target_daily: 30 },
+      wealthx: { capital: 35000, top_k: 1, cash_fund: 'TLUSGOV', buy_fee: 0.001, sell_fee: 0.003, target_daily: 1000, rmf: false },
+      etf: { capital: 1000, top_k: 2, target_daily: 30 }
+    };
+
+    const searchState = {
+      market: 'crypto',
+      symbol: 'ALL',
+      fromDate: '2026-01-01',
+      toDate: '',
+      sort: 'dt_desc',
+      limit: 100
+    };
+
+    const nativeCurrencyOf = (tab) => (tab === 'wealthx' ? 'THB' : 'USD');
+
+    function convFactor(tab) {
+      const nat = nativeCurrencyOf(tab);
+      if (nat === displayCurrency) return 1;
+      const rate = fxRate > 0 ? fxRate : 34.5;
+      return nat === 'USD' && displayCurrency === 'THB' ? rate : 1 / rate;
+    }
+
+    const fmtNum = (n, d = 2) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtPct = (n) => (n >= 0 ? '+' : '') + Number(n).toFixed(1) + '%';
+    const curUnitLabel = () => (displayCurrency === 'THB' ? 'THB' : 'USD');
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtDisplayMoney = (val, dec = 2) => (displayCurrency === 'THB' ? `฿${fmtNum(val, dec)}` : `$${fmtNum(val, dec)}`);
+
+    function updateCurrencyToggleUI() {
+      document.getElementById('cur-usd').classList.toggle('active', displayCurrency === 'USD');
+      document.getElementById('cur-thb').classList.toggle('active', displayCurrency === 'THB');
+    }
+
+    function updateFxChip() {
+      document.getElementById('fx-val').textContent = fmtNum(fxRate, 2);
+      document.getElementById('fx-chip').title = fxDate ? `อัตราแลกเปลี่ยน USD/THB ล่าสุด (${fxDate})` : 'อัตราแลกเปลี่ยน USD/THB ล่าสุด';
+    }
+
+    function updateSysInfo() {
+      const rowsTxt = dbMeta.crypto_rows
+        ? `Crypto ${Number(dbMeta.crypto_rows).toLocaleString()} | WealthX ${Number(dbMeta.wealthx_rows).toLocaleString()} | ETF ${Number(dbMeta.etf_rows).toLocaleString()} แถว`
+        : 'Read-Only SQLite';
+      const builtTxt = dbMeta.built_at_utc ? ` | Sync: ${dbMeta.built_at_utc}` : '';
+      const etagTxt = dbEtag ? ` | ETag: ${dbEtag.replace(/"/g, '').slice(0, 10)}` : '';
+      document.getElementById('sys-info').textContent = `R2 quant.sqlite → SQLite WASM + Rust WASM (${rowsTxt}${builtTxt}${etagTxt})`;
+    }
+
+    function setCurrency(cur) {
+      if (cur !== 'USD' && cur !== 'THB') return;
+      displayCurrency = cur;
+      setCurrencyCookie(cur);
+      updateCurrencyToggleUI();
+      if (currentTab === 'search') {
+        if (lastSearchRender) lastSearchRender();
+      } else {
+        renderControls();
+        if (lastData) renderData(lastData);
+      }
+    }
+
+    function readSyncMeta(db) {
+      const meta = {};
+      try {
+        const res = db.exec('SELECT key, value FROM sync_meta');
+        if (res.length > 0) {
+          for (const [k, v] of res[0].values) {
+            meta[String(k)] = String(v);
+          }
+        }
+      } catch (_) {}
+      if (!meta.usd_thb) {
+        try {
+          const fx = db.exec("SELECT date_utc, close FROM daily_bars WHERE lake='wealthx' AND symbol='THB=X' ORDER BY date_utc DESC LIMIT 1");
+          if (fx.length > 0 && fx[0].values.length > 0) {
+            meta.usd_thb_date = String(fx[0].values[0][0]);
+            meta.usd_thb = String(fx[0].values[0][1]);
+          }
+        } catch (_) {}
+      }
+      return meta;
+    }
+
+    async function loadSqlJsRuntime() {
+      if (SQLRuntime) return SQLRuntime;
+      if (typeof window.initSqlJs !== 'function') {
+        throw new Error('ไม่สามารถโหลด sql-wasm.js จาก CDN ได้');
+      }
+      SQLRuntime = await window.initSqlJs({
+        locateFile: (file) => `${SQL_JS_CDN}${file}`,
+      });
+      return SQLRuntime;
+    }
+
+    async function ensureSqliteDb(forceCheck = false) {
+      if (sqlDb && !forceCheck) return sqlDb;
+
+      const SQL = await loadSqlJsRuntime();
+      const cached = await idbGet('quant.sqlite');
+      if (cached && cached.bytes && !forceCheck && !sqlDb) {
+        sqlDb = new SQL.Database(new Uint8Array(cached.bytes));
+        dbEtag = cached.etag || '';
+        dbLoadedFromCache = true;
+        dbMeta = readSyncMeta(sqlDb);
+        if (Number(dbMeta.usd_thb) > 0) {
+          fxRate = Number(dbMeta.usd_thb);
+          fxDate = dbMeta.usd_thb_date || '';
+          updateFxChip();
+        }
+        updateSysInfo();
+        return sqlDb;
+      }
+
+      const headers = {};
+      if (cached && cached.etag) {
+        headers['If-None-Match'] = cached.etag;
+      }
+
+      let bytes = null;
+      let newEtag = cached?.etag || '';
+      let resp = await fetch('/api/db', { headers, cache: 'no-store' });
+
+      if (resp.status === 304 && cached && cached.bytes) {
+        bytes = new Uint8Array(cached.bytes);
+      } else if (resp.ok) {
+        bytes = new Uint8Array(await resp.arrayBuffer());
+        newEtag = resp.headers.get('ETag') || newEtag;
+        await idbSet('quant.sqlite', { bytes, etag: newEtag, savedAt: Date.now() });
+      } else {
+        // Fallback for local static preview serving ./quant.sqlite alongside index.html
+        const localResp = await fetch('./quant.sqlite', { cache: 'no-store' });
+        if (!localResp.ok) {
+          let errMsg = `ไม่สามารถโหลดฐานข้อมูล /api/db (HTTP ${resp.status})`;
+          try {
+            const j = await resp.json();
+            if (j && j.error) errMsg = j.error;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+        bytes = new Uint8Array(await localResp.arrayBuffer());
+        newEtag = localResp.headers.get('ETag') || 'local';
+        await idbSet('quant.sqlite', { bytes, etag: newEtag, savedAt: Date.now() });
+      }
+
+      if (sqlDb) {
+        try { sqlDb.close(); } catch (_) {}
+      }
+      sqlDb = new SQL.Database(bytes);
+      dbEtag = newEtag;
+      dbLoadedFromCache = false;
+      csvExportCache.crypto = null;
+      csvExportCache.wealthx = null;
+      csvExportCache.etf = null;
+      dbMeta = readSyncMeta(sqlDb);
+      if (Number(dbMeta.usd_thb) > 0) {
+        fxRate = Number(dbMeta.usd_thb);
+        fxDate = dbMeta.usd_thb_date || '';
+        updateFxChip();
+      }
+      updateSysInfo();
+      return sqlDb;
+    }
+
+    function exportCsvFromSqlite(tab) {
+      if (csvExportCache[tab]) return csvExportCache[tab];
+      if (!sqlDb) throw new Error('SQLite database ยังไม่พร้อม');
+
+      if (tab === 'crypto') {
+        const res = sqlDb.exec(
+          'SELECT symbol, ts_ms, dt_utc, open, high, low, close, volume FROM crypto_bars ORDER BY ts_ms, symbol'
+        );
+        const lines = ['symbol,timestamp_ms,datetime_utc,open,high,low,close,volume'];
+        if (res.length > 0) {
+          for (const r of res[0].values) {
+            lines.push(`${r[0]},${r[1]},${r[2]},${r[3]},${r[4]},${r[5]},${r[6]},${r[7]}`);
+          }
+        }
+        csvExportCache[tab] = lines.join('\n');
+      } else {
+        const lake = tab === 'wealthx' ? 'wealthx' : 'etf';
+        const res = sqlDb.exec(
+          'SELECT symbol, date_utc, open, high, low, close, adj_close, volume FROM daily_bars WHERE lake = ? ORDER BY date_utc, symbol',
+          [lake]
+        );
+        const lines = ['symbol,date_utc,open,high,low,close,adj_close,volume'];
+        if (res.length > 0) {
+          for (const r of res[0].values) {
+            lines.push(`${r[0]},${r[1]},${r[2]},${r[3]},${r[4]},${r[5]},${r[6]},${r[7]}`);
+          }
+        }
+        csvExportCache[tab] = lines.join('\n');
+      }
+      return csvExportCache[tab];
+    }
+
+    function renderControls() {
+      const bar = document.getElementById('controls-bar');
+      const s = state[currentTab];
+      const f = convFactor(currentTab);
+      const isThb = displayCurrency === 'THB';
+      const capDec = isThb ? 0 : (currentTab === 'wealthx' ? 2 : 0);
+      const dispCap = Number((s.capital * f).toFixed(capDec));
+      const dispTd = Number((s.target_daily * f).toFixed(isThb ? 0 : 1));
+      const capStep = isThb ? 5000 : 100;
+      const tdStep = isThb ? 100 : 5;
+      const unitTxt = curUnitLabel();
+      const symTxt = isThb ? '฿' : '$';
+
+      let html = '';
+      if (currentTab === 'crypto') {
+        html = `
+          <div class="field"><label>ทุนพอร์ต (${unitTxt})</label><input id="in-cap" type="number" step="${capStep}" value="${dispCap}"></div>
+          <div class="field"><label>Top-K</label>
+            <select id="in-topk"><option value="1" ${s.top_k==1?'selected':''}>Top-1</option><option value="2" ${s.top_k==2?'selected':''}>Top-2 (แนะนำ)</option><option value="3" ${s.top_k==3?'selected':''}>Top-3</option></select>
+          </div>
+          <div class="field"><label>รอบปรับพอร์ต</label>
+            <select id="in-rebal"><option value="7" ${s.rebal_days==7?'selected':''}>ทุก 7 วัน</option><option value="14" ${s.rebal_days==14?'selected':''}>ทุก 14 วัน</option><option value="30" ${s.rebal_days==30?'selected':''}>ทุก 30 วัน</option></select>
+          </div>
+          <div class="field"><label>Leverage (Margin)</label>
+            <select id="in-lev"><option value="1" ${s.leverage==1?'selected':''}>1.0x (Spot)</option><option value="1.5" ${s.leverage==1.5?'selected':''}>1.5x (เพดาน)</option><option value="2" ${s.leverage==2?'selected':''}>2.0x</option><option value="3" ${s.leverage==3?'selected':''}>3.0x (ทดสอบเสี่ยง)</option></select>
+          </div>
+          <div class="field"><label>เป้ากำไร/วัน (${symTxt})</label><input id="in-td" type="number" step="${tdStep}" value="${dispTd}"></div>
+        `;
+      } else if (currentTab === 'wealthx') {
+        html = `
+          <div class="field"><label>ทุนพอร์ต (${unitTxt})</label><input id="in-cap" type="number" step="${capStep}" value="${dispCap}"></div>
+          <div class="field"><label>Top-K</label>
+            <select id="in-topk"><option value="1" ${s.top_k==1?'selected':''}>Top-1 (แนะนำ)</option><option value="2" ${s.top_k==2?'selected':''}>Top-2</option></select>
+          </div>
+          <div class="field"><label>กองพักเงิน (Cash Park)</label>
+            <select id="in-cash"><option value="TLMMF-A" ${s.cash_fund=='TLMMF-A'?'selected':''}>TLMMF-A (บาทนิ่ง 1.8%)</option><option value="TLUSGOV" ${s.cash_fund=='TLUSGOV'?'selected':''}>TLUSGOV (USD T-Bill UH)</option></select>
+          </div>
+          <div class="field"><label>ค่าธรรมเนียมซื้อ (Front-end)</label><input id="in-bf" type="number" step="0.0005" value="${s.buy_fee}"></div>
+          <div class="field"><label>ค่าธรรมเนียมขาย (Switch-out)</label><input id="in-sf" type="number" step="0.0005" value="${s.sell_fee}"></div>
+          <div class="field"><label>เป้ากำไร/วัน (${symTxt})</label><input id="in-td" type="number" step="${tdStep}" value="${dispTd}"></div>
+          <label class="check-field"><input id="in-rmf" type="checkbox" ${s.rmf?'checked':''}><span>โหมด RMF</span></label>
+        `;
+      } else {
+        html = `
+          <div class="field"><label>ทุนพอร์ต (${unitTxt})</label><input id="in-cap" type="number" step="${capStep}" value="${dispCap}"></div>
+          <div class="field"><label>Top-K</label>
+            <select id="in-topk"><option value="1" ${s.top_k==1?'selected':''}>Top-1</option><option value="2" ${s.top_k==2?'selected':''}>Top-2 (แนะนำ SHLD+XLE)</option></select>
+          </div>
+          <div class="field"><label>เป้ากำไร/วัน (${symTxt})</label><input id="in-td" type="number" step="${tdStep}" value="${dispTd}"></div>
+        `;
+      }
+      html += `<button class="btn-filled" id="calc-btn" type="button">คำนวณ Backtest &amp; สัญญาณ</button>`;
+      html += `<span class="status-line" id="run-status">พร้อมทำงาน</span>`;
+      bar.innerHTML = html;
+
+      const markDirty = (el) => { if (el) el.addEventListener('input', () => { el.dataset.dirty = '1'; }); };
+      markDirty(document.getElementById('in-cap'));
+      markDirty(document.getElementById('in-td'));
+      document.getElementById('calc-btn').addEventListener('click', () => applyAndRun(false));
+    }
+
+    function readControls() {
+      if (currentTab === 'search') return;
+      const s = state[currentTab];
+      const f = convFactor(currentTab);
+      const capEl = document.getElementById('in-cap');
+      const tdEl = document.getElementById('in-td');
+      if (capEl && capEl.dataset.dirty === '1') {
+        const val = parseFloat(capEl.value);
+        if (val > 0) s.capital = val / f;
+      }
+      if (tdEl && tdEl.dataset.dirty === '1') {
+        const val = parseFloat(tdEl.value);
+        if (val > 0) s.target_daily = val / f;
+      }
+      s.top_k = parseInt(document.getElementById('in-topk').value, 10) || s.top_k;
+      if (currentTab === 'crypto') {
+        s.rebal_days = parseInt(document.getElementById('in-rebal').value, 10) || 7;
+        s.leverage = parseFloat(document.getElementById('in-lev').value) || 1.0;
+      } else if (currentTab === 'wealthx') {
+        s.cash_fund = document.getElementById('in-cash').value || 'TLUSGOV';
+        s.buy_fee = parseFloat(document.getElementById('in-bf').value) || 0;
+        s.sell_fee = parseFloat(document.getElementById('in-sf').value) || 0;
+        s.rmf = document.getElementById('in-rmf').checked;
+      }
+    }
+
+    function applyAndRun(freshDb) {
+      readControls();
+      runActive(freshDb);
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.m3-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('backtest-view').style.display = tab === 'search' ? 'none' : '';
+      document.getElementById('search-view').style.display = tab === 'search' ? '' : 'none';
+
+      if (tab === 'search') {
+        renderSearchControls();
+        runSearchQuery();
+      } else {
+        renderControls();
+        runActive(false);
+      }
+    }
+
+    async function runActive(freshDb) {
+      const syncBtn = document.getElementById('sync-btn');
+      syncBtn.disabled = true;
+
+      try {
+        await ensureSqliteDb(freshDb);
+        if (currentTab === 'search') {
+          renderSearchControls();
+          runSearchQuery();
+          return;
+        }
+
+        const stEl = document.getElementById('run-status');
+        if (!wasmEngine) {
+          if (stEl) stEl.textContent = 'กำลังโหลด Rust WASM...';
+          wasmEngine = await loadQuantWasm('./quant_wasm.wasm');
+        }
+        if (stEl) stEl.textContent = 'กำลังคำนวณบน SQLite + Rust WASM...';
+
+        const t0 = performance.now();
+        const csv = exportCsvFromSqlite(currentTab);
+        const q = state[currentTab];
+        const data = currentTab === 'crypto'
+          ? wasmEngine.runCrypto(csv, q)
+          : currentTab === 'wealthx'
+            ? wasmEngine.runWealthx(csv, q)
+            : wasmEngine.runEtf(csv, q);
+        const dtMs = (performance.now() - t0).toFixed(1);
+
+        renderData(data);
+        if (stEl) stEl.textContent = `ล่าสุด: ${data.last_updated} (SQLite + Rust WASM ${dtMs} ms)`;
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        syncBtn.disabled = false;
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('warning-area').innerHTML = `
+        <div class="warn-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+          </svg>
+          <span>เกิดข้อผิดพลาด: ${escapeHtml(msg)}</span>
+        </div>`;
+    }
+
+    function renderChart(curve, factor, curLabel) {
+      if (!curve || curve.length < 2) {
+        document.getElementById('chart-area').innerHTML = '<p style="color:var(--md-text-muted)">ไม่มีข้อมูลกราฟ</p>';
+        return;
+      }
+      const W = 720, H = 260, PL = 58, PR = 20, PT = 20, PB = 26;
+      const allVals = curve.flatMap(p => [p.strategy * factor, p.benchmark * factor]);
+      const minV = Math.min(...allVals) * 0.96;
+      const maxV = Math.max(...allVals) * 1.04;
+      const span = Math.max(1e-6, maxV - minV);
+      const sx = (i) => PL + (i / (curve.length - 1)) * (W - PL - PR);
+      const sy = (v) => (H - PB) - ((v - minV) / span) * (H - PT - PB);
+
+      const pathStrat = curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.strategy * factor).toFixed(1)}`).join(' ');
+      const pathBench = curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(p.benchmark * factor).toFixed(1)}`).join(' ');
+
+      const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+        const y = PT + f * (H - PT - PB);
+        const val = maxV - f * span;
+        return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="#E1E7F0" stroke-width="1"/>
+                <text x="${PL - 6}" y="${(y + 4).toFixed(1)}" fill="#5F6368" font-size="10.5" text-anchor="end">${fmtNum(val, 0)}</text>`;
+      }).join('');
+
+      document.getElementById('chart-area').innerHTML = `
+        <svg class="eq-svg" viewBox="0 0 ${W} ${H}" id="eq-svg">
+          ${gridLines}
+          <path d="${pathBench}" fill="none" stroke="#80868B" stroke-width="1.8" stroke-dasharray="5,4"/>
+          <path d="${pathStrat}" fill="none" stroke="#137333" stroke-width="2.6"/>
+          <line id="hover-line" x1="0" y1="${PT}" x2="0" y2="${H - PB}" stroke="#0B57D0" stroke-width="1.2" visibility="hidden"/>
+        </svg>
+        <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--md-text-muted);padding-left:44px;">
+          <span>${curve[0].label}</span>
+          <span>${curve[Math.floor(curve.length / 2)].label}</span>
+          <span>${curve[curve.length - 1].label}</span>
+        </div>
+      `;
+
+      const svg = document.getElementById('eq-svg');
+      const hLine = document.getElementById('hover-line');
+      const ro = document.getElementById('hover-readout');
+      svg.addEventListener('mousemove', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const xNorm = ((e.clientX - rect.left) / rect.width) * W;
+        const frac = Math.max(0, Math.min(1, (xNorm - PL) / (W - PL - PR)));
+        const idx = Math.round(frac * (curve.length - 1));
+        const pt = curve[idx];
+        const cx = sx(idx);
+        hLine.setAttribute('x1', cx);
+        hLine.setAttribute('x2', cx);
+        hLine.setAttribute('visibility', 'visible');
+        ro.textContent = `${pt.label} | Rotation: ${fmtDisplayMoney(pt.strategy * factor, 2)} (${curLabel}) | Benchmark: ${fmtDisplayMoney(pt.benchmark * factor, 2)}`;
+      });
+      svg.addEventListener('mouseleave', () => {
+        hLine.setAttribute('visibility', 'hidden');
+        ro.textContent = 'ชี้ที่กราฟเพื่อดูมูลค่า';
+      });
+    }
+
+    function renderData(d) {
+      lastData = d;
+      if (currentTab === 'wealthx' && d.usd_thb > 0) {
+        fxRate = d.usd_thb;
+        fxDate = d.end_date || fxDate;
+        updateFxChip();
+      }
+
+      const f = convFactor(currentTab);
+      const isThbDisplay = displayCurrency === 'THB';
+      const curLabel = curUnitLabel();
+      const fmtMoney = (v) => fmtDisplayMoney(v * f, 2);
+      const pillDec = isThbDisplay ? 0 : 2;
+
+      document.getElementById('warning-area').innerHTML = d.warning
+        ? `<div class="warn-box">
+             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+               <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+             </svg>
+             <span>${escapeHtml(d.warning)}</span>
+           </div>` : '';
+
+      const bull = currentTab === 'crypto' ? d.btc_bull : (currentTab === 'wealthx' ? d.ivv_bull : d.vti_bull);
+      const actionHeadline = (d.targets && d.targets.length > 0)
+        ? d.targets.map(t => `${escapeHtml(t.code)} ${fmtNum(t.pct, 0)}% (${fmtDisplayMoney(t.amount * f, pillDec)})`).join(' + ')
+        : escapeHtml(d.action_summary);
+
+      const allocHtml = d.targets.map(t => {
+        const amtStr = fmtDisplayMoney(t.amount * f, pillDec);
+        const qtyStr = t.qty != null ? ` (≈ ${fmtNum(t.qty, nativeCurrencyOf(currentTab) === 'THB' ? 2 : 4)} หน่วย)` : '';
+        return `<div class="alloc-pill"><strong>${escapeHtml(t.code)}</strong>: ${fmtNum(t.pct, 0)}% (${amtStr}${qtyStr})<br><span style="color:var(--md-text-muted);font-size:0.78rem;">${escapeHtml(t.note)}</span></div>`;
+      }).join('');
+
+      let regimeStats = '';
+      if (currentTab === 'crypto') {
+        regimeStats = `BTC $${fmtNum(d.btc_price, 2)} vs EMA200 $${fmtNum(d.btc_ema200, 2)}`;
+      } else if (currentTab === 'wealthx') {
+        regimeStats = `IVV $${fmtNum(d.ivv_price, 2)} vs SMA200 $${fmtNum(d.ivv_sma200, 2)} | USD/THB = ${fmtNum(d.usd_thb, 2)} บ.`;
+      } else {
+        regimeStats = `VTI Close $${fmtNum(d.vti_close, 2)} (Adj $${fmtNum(d.vti_adj, 2)} vs SMA200 $${fmtNum(d.vti_sma200, 2)})`;
+      }
+
+      document.getElementById('banner-area').innerHTML = `
+        <div class="banner ${bull ? 'bull' : 'bear'}">
+          <div class="banner-top">
+            <span class="m3-badge ${bull ? 'bull' : 'bear'}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                ${bull
+                  ? '<path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/>'
+                  : '<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>'}
+              </svg>
+              ${escapeHtml(d.regime_text)}
+            </span>
+            <span style="font-size:0.83rem;color:var(--md-text-muted);font-weight:500;">${regimeStats}</span>
+          </div>
+          <div class="action-title">คำแนะนำรอบนี้: <span style="color:${bull ? 'var(--md-green)' : 'var(--md-amber)'};">${actionHeadline}</span></div>
+          <div class="alloc-list">${allocHtml}</div>
+        </div>
+      `;
+
+      const finalEq = nativeCurrencyOf(currentTab) === 'THB' ? d.final_equity_thb : d.final_equity;
+      const startEq = nativeCurrencyOf(currentTab) === 'THB' ? d.capital_thb : d.capital;
+      const extraKpi = currentTab === 'crypto'
+        ? `<div class="kpi"><div class="lbl">สลับพอร์ต / Margin</div><div class="val">${d.switches} ครั้ง</div><div class="sub">Liq: <span class="${d.liq_count>0?'neg':'pos'}">${d.liq_count} ครั้ง</span> | ดอก ${fmtDisplayMoney(d.total_interest * f, 0)}</div></div>`
+        : currentTab === 'wealthx'
+          ? `<div class="kpi"><div class="lbl">สลับพอร์ต / ค่าธรรมเนียมรวม</div><div class="val">${d.switches} ครั้ง</div><div class="sub">ค่าธรรมเนียมรวม ${fmtDisplayMoney(d.total_fees_thb * f, isThbDisplay ? 0 : 2)}</div></div>`
+          : `<div class="kpi"><div class="lbl">จำนวนปรับพอร์ต</div><div class="val">${d.switches} ครั้ง</div><div class="sub">ช่วง ${d.start_date} → ${d.end_date}</div></div>`;
+
+      document.getElementById('kpi-area').innerHTML = `
+        <div class="kpi"><div class="lbl">เงินจบพอร์ต (จาก ${fmtMoney(startEq)})</div><div class="val ${d.roi_pct>=0?'pos':'neg'}">${fmtMoney(finalEq)}</div><div class="sub">${Math.round(d.days)} วัน</div></div>
+        <div class="kpi"><div class="lbl">กำไรรวม (ROI)</div><div class="val ${d.roi_pct>=0?'pos':'neg'}">${fmtPct(d.roi_pct)}</div><div class="sub">${escapeHtml(d.strategy_name)}</div></div>
+        <div class="kpi"><div class="lbl">เฉลี่ยทบต้น/ปี (CAGR)</div><div class="val ${d.cagr_pct>=0?'pos':'neg'}">${fmtPct(d.cagr_pct)}</div><div class="sub">เผื่อปลอดภัย 30%: ${fmtPct(d.capital_calc.cagr_cons_pct)}</div></div>
+        <div class="kpi"><div class="lbl">ย่อลึกสุด (Max DD)</div><div class="val neg">${fmtNum(d.max_dd_pct, 1)}%</div><div class="sub">ความเสี่ยงขาลงสูงสุด</div></div>
+        ${extraKpi}
+      `;
+
+      renderChart(d.curve, f, curLabel);
+
+      if (currentTab === 'crypto') {
+        document.getElementById('scores-area').innerHTML = `
+          <table>
+            <thead><tr><th>เหรียญ</th><th>ราคา (${curLabel})</th><th>20d</th><th>30d</th><th>45d</th><th>เฉลี่ย</th></tr></thead>
+            <tbody>${d.scores.map(r => {
+              const pDisp = r.price * f;
+              return `
+              <tr class="${r.selected ? 'selected-row' : ''}">
+                <td><strong>${escapeHtml(r.symbol)}</strong> ${r.selected ? '✅' : ''}</td>
+                <td>${fmtDisplayMoney(pDisp, pDisp < 10 ? 3 : 2)}</td>
+                <td class="${r.ret_20d>=0?'pos':'neg'}">${fmtPct(r.ret_20d)}</td>
+                <td class="${r.ret_30d>=0?'pos':'neg'}">${fmtPct(r.ret_30d)}</td>
+                <td class="${r.ret_45d>=0?'pos':'neg'}">${fmtPct(r.ret_45d)}</td>
+                <td class="${r.avg_score>=0?'pos':'neg'}"><strong>${fmtPct(r.avg_score)}</strong></td>
+              </tr>`;
+            }).join('')}
+            </tbody>
+          </table>`;
+      } else if (currentTab === 'wealthx') {
+        document.getElementById('scores-area').innerHTML = `
+          <table>
+            <thead><tr><th>กองทุน</th><th>Master</th><th>21d</th><th>63d</th><th>126d</th><th>เฉลี่ย</th></tr></thead>
+            <tbody>${d.scores.map(r => `
+              <tr class="${r.selected ? 'selected-row' : ''}">
+                <td><strong>${escapeHtml(r.code)}</strong> ${r.selected ? '✅' : ''}</td>
+                <td style="color:var(--md-text-muted)">${escapeHtml(r.master)}</td>
+                <td class="${r.ret_21d>=0?'pos':'neg'}">${fmtPct(r.ret_21d)}</td>
+                <td class="${r.ret_63d>=0?'pos':'neg'}">${fmtPct(r.ret_63d)}</td>
+                <td class="${r.ret_126d>=0?'pos':'neg'}">${fmtPct(r.ret_126d)}</td>
+                <td class="${r.avg_score>=0?'pos':'neg'}"><strong>${fmtPct(r.avg_score)}</strong></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } else {
+        document.getElementById('scores-area').innerHTML = `
+          <table>
+            <thead><tr><th>ETF</th><th>ราคาตลาด (${curLabel})</th><th>21d</th><th>63d</th><th>126d</th><th>เฉลี่ย</th></tr></thead>
+            <tbody>${d.scores.map(r => {
+              const pDisp = r.price * f;
+              return `
+              <tr class="${r.selected ? 'selected-row' : ''}">
+                <td><strong>${escapeHtml(r.symbol)}</strong> ${r.selected ? '✅' : ''}</td>
+                <td>${fmtDisplayMoney(pDisp, pDisp < 10 ? 3 : 2)}</td>
+                <td class="${r.ret_21d>=0?'pos':'neg'}">${fmtPct(r.ret_21d)}</td>
+                <td class="${r.ret_63d>=0?'pos':'neg'}">${fmtPct(r.ret_63d)}</td>
+                <td class="${r.ret_126d>=0?'pos':'neg'}">${fmtPct(r.ret_126d)}</td>
+                <td class="${r.avg_score>=0?'pos':'neg'}"><strong>${fmtPct(r.avg_score)}</strong></td>
+              </tr>`;
+            }).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      document.getElementById('yearly-area').innerHTML = `
+        <table>
+          <thead><tr><th>ปี</th><th>ทุนต้นปี</th><th>เงินปลายปี</th><th>ผลตอบแทน</th><th>Max DD</th></tr></thead>
+          <tbody>${d.yearly.map(y => `
+            <tr>
+              <td><strong>${y.year}</strong></td>
+              <td>${fmtMoney(y.start_eq)}</td>
+              <td>${fmtMoney(y.end_eq)}</td>
+              <td class="${y.ret_pct>=0?'pos':'neg'}"><strong>${fmtPct(y.ret_pct)}</strong></td>
+              <td class="neg">${fmtNum(y.max_dd_pct, 1)}%</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+
+      document.getElementById('bench-area').innerHTML = `
+        <table>
+          <thead><tr><th>กลยุทธ์</th><th>เงินจบ</th><th>ROI</th><th>CAGR</th><th>Max DD</th></tr></thead>
+          <tbody>${d.benchmarks.map((b, idx) => `
+            <tr class="${idx === 0 ? 'selected-row' : ''}">
+              <td><strong>${escapeHtml(b.name)}</strong></td>
+              <td>${fmtMoney(b.final_eq)}</td>
+              <td class="${b.roi_pct>=0?'pos':'neg'}">${fmtPct(b.roi_pct)}</td>
+              <td class="${b.cagr_pct>=0?'pos':'neg'}">${fmtPct(b.cagr_pct)}</td>
+              <td class="neg">${fmtNum(b.max_dd_pct, 1)}%</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+
+      const cc = d.capital_calc;
+      const fmtCap = (v) => fmtDisplayMoney(v * f, 0);
+      const tdStr = `${fmtDisplayMoney(cc.target_daily * f, isThbDisplay ? 0 : 1)}/วัน`;
+      document.getElementById('calc-area').innerHTML = `
+        <div style="font-size:0.86rem;font-weight:700;color:var(--md-text);">ทุนพอร์ตที่ต้องใช้เพื่อเป้าหมายเฉลี่ย ${tdStr}</div>
+        <div class="calc-grid">
+          <div class="calc-item"><div style="font-size:0.76rem;color:var(--md-text-muted);">ตาม Backtest จริง (${fmtPct(cc.cagr_raw_pct)}/ปี)</div><div style="font-size:1.05rem;font-weight:700;margin-top:4px;">${cc.cap_raw_365 > 0 ? fmtCap(cc.cap_raw_365) : 'N/A'}</div></div>
+          <div class="calc-item"><div style="font-size:0.76rem;color:var(--md-text-muted);">เผื่อปลอดภัย 30% (${fmtPct(cc.cagr_cons_pct)}/ปี | 250 วัน)</div><div style="font-size:1.05rem;font-weight:700;color:var(--md-primary);margin-top:4px;">${cc.cap_cons_250 > 0 ? fmtCap(cc.cap_cons_250) : 'N/A'}</div></div>
+          <div class="calc-item"><div style="font-size:0.76rem;color:var(--md-text-muted);">เผื่อปลอดภัย 30% (${fmtPct(cc.cagr_cons_pct)}/ปี | 365 วัน)</div><div style="font-size:1.05rem;font-weight:700;color:var(--md-green);margin-top:4px;">${cc.cap_cons_365 > 0 ? fmtCap(cc.cap_cons_365) : 'N/A'}</div></div>
+        </div>`;
+    }
+
+    // --- SQLite Search Tab ---
+    function getMarketSymbols(market) {
+      if (!sqlDb) return [];
+      const res = market === 'crypto'
+        ? sqlDb.exec('SELECT DISTINCT symbol FROM crypto_bars ORDER BY symbol')
+        : sqlDb.exec('SELECT DISTINCT symbol FROM daily_bars WHERE lake = ? ORDER BY symbol', [market]);
+      return res.length > 0 ? res[0].values.map(r => String(r[0])) : [];
+    }
+
+    function renderSearchControls() {
+      const syms = getMarketSymbols(searchState.market);
+      if (searchState.symbol !== 'ALL' && !syms.includes(searchState.symbol)) {
+        searchState.symbol = 'ALL';
+      }
+      const bar = document.getElementById('search-controls');
+      bar.innerHTML = `
+        <div class="field"><label>ตลาด (Table)</label>
+          <select id="s-market">
+            <option value="crypto" ${searchState.market==='crypto'?'selected':''}>Crypto (4H Bars)</option>
+            <option value="wealthx" ${searchState.market==='wealthx'?'selected':''}>WealthX Masters + THB=X</option>
+            <option value="etf" ${searchState.market==='etf'?'selected':''}>US ETFs (Daily)</option>
+          </select>
+        </div>
+        <div class="field"><label>เหรียญ / สินทรัพย์</label>
+          <select id="s-symbol">
+            <option value="ALL" ${searchState.symbol==='ALL'?'selected':''}>ทั้งหมด (${syms.length})</option>
+            ${syms.map(s => `<option value="${escapeHtml(s)}" ${searchState.symbol===s?'selected':''}>${escapeHtml(s)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>จากวันที่</label><input id="s-from" type="date" value="${searchState.fromDate}"></div>
+        <div class="field"><label>ถึงวันที่</label><input id="s-to" type="date" value="${searchState.toDate}"></div>
+        <div class="field"><label>เรียงตาม</label>
+          <select id="s-sort">
+            <option value="dt_desc" ${searchState.sort==='dt_desc'?'selected':''}>วันที่ล่าสุด</option>
+            <option value="dt_asc" ${searchState.sort==='dt_asc'?'selected':''}>วันที่เก่าสุด</option>
+            <option value="close_desc" ${searchState.sort==='close_desc'?'selected':''}>ราคาปิดสูงสุด</option>
+            <option value="close_asc" ${searchState.sort==='close_asc'?'selected':''}>ราคาปิดต่ำสุด</option>
+            <option value="swing_desc" ${searchState.sort==='swing_desc'?'selected':''}>แกว่งแรงสุด (High-Low %)</option>
+          </select>
+        </div>
+        <div class="field"><label>สูงสุด (แถว)</label>
+          <select id="s-limit">
+            <option value="50" ${searchState.limit==50?'selected':''}>50</option>
+            <option value="100" ${searchState.limit==100?'selected':''}>100</option>
+            <option value="200" ${searchState.limit==200?'selected':''}>200</option>
+            <option value="500" ${searchState.limit==500?'selected':''}>500</option>
+          </select>
+        </div>
+        <button class="btn-filled" id="s-run-btn" type="button">ค้นหาใน SQLite</button>
+      `;
+
+      document.getElementById('s-market').addEventListener('change', (e) => {
+        searchState.market = e.target.value;
+        searchState.symbol = 'ALL';
+        renderSearchControls();
+        runSearchQuery();
+      });
+      document.getElementById('s-run-btn').addEventListener('click', () => {
+        searchState.market = document.getElementById('s-market').value;
+        searchState.symbol = document.getElementById('s-symbol').value;
+        searchState.fromDate = document.getElementById('s-from').value;
+        searchState.toDate = document.getElementById('s-to').value;
+        searchState.sort = document.getElementById('s-sort').value;
+        searchState.limit = parseInt(document.getElementById('s-limit').value, 10) || 100;
+        runSearchQuery();
+      });
+    }
+
+    function fmtSearchAssetPrice(sym, usdVal) {
+      if (sym === 'THB=X') return `฿${fmtNum(usdVal, 2)}`;
+      const factor = displayCurrency === 'THB' ? (fxRate > 0 ? fxRate : 34.5) : 1;
+      const v = Number(usdVal) * factor;
+      return fmtDisplayMoney(v, v < 10 ? 4 : 2);
+    }
+
+    function runSearchQuery() {
+      if (!sqlDb) return;
+      const t0 = performance.now();
+      const isCrypto = searchState.market === 'crypto';
+      const dateCol = isCrypto ? 'dt_utc' : 'date_utc';
+      const where = [];
+      const params = [];
+
+      if (!isCrypto) {
+        where.push('lake = ?');
+        params.push(searchState.market);
+      }
+      if (searchState.symbol !== 'ALL') {
+        where.push('symbol = ?');
+        params.push(searchState.symbol);
+      }
+      if (searchState.fromDate) {
+        where.push(`${dateCol} >= ?`);
+        params.push(searchState.fromDate);
+      }
+      if (searchState.toDate) {
+        where.push(`${dateCol} <= ?`);
+        params.push(isCrypto ? `${searchState.toDate} 23:59` : searchState.toDate);
+      }
+      const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+      const orderMap = {
+        dt_desc: `${dateCol} DESC, symbol ASC`,
+        dt_asc: `${dateCol} ASC, symbol ASC`,
+        close_desc: 'close DESC',
+        close_asc: 'close ASC',
+        swing_desc: '((high - low) / NULLIF(low, 0)) DESC',
+      };
+      const orderSql = orderMap[searchState.sort] || `${dateCol} DESC`;
+      const tbl = isCrypto ? 'crypto_bars' : 'daily_bars';
+      const colsSql = isCrypto
+        ? 'symbol, dt_utc AS dt, open, high, low, close, close AS adj_close, volume'
+        : 'symbol, date_utc AS dt, open, high, low, close, adj_close, volume';
+
+      const rowsRes = sqlDb.exec(
+        `SELECT ${colsSql} FROM ${tbl} ${whereSql} ORDER BY ${orderSql} LIMIT ?`,
+        [...params, searchState.limit]
+      );
+      const aggRes = sqlDb.exec(
+        `SELECT COUNT(*), MIN(low), MAX(high), MIN(${dateCol}), MAX(${dateCol}) FROM ${tbl} ${whereSql}`,
+        params
+      );
+      const dtMs = (performance.now() - t0).toFixed(2);
+      const rows = rowsRes.length > 0 ? rowsRes[0].values : [];
+      const agg = (aggRes.length > 0 && aggRes[0].values.length > 0) ? aggRes[0].values[0] : [0, null, null, null, null];
+
+      // When filtering a single symbol, compute start->end close ROI over the exact filtered range
+      let periodRoiHtml = 'เลือก 1 สัญลักษณ์เพื่อดู % ROI';
+      let periodEndStr = '-';
+      if (searchState.symbol !== 'ALL' && Number(agg[0]) > 0) {
+        const firstQ = sqlDb.exec(`SELECT close FROM ${tbl} ${whereSql} ORDER BY ${dateCol} ASC LIMIT 1`, params);
+        const lastQ = sqlDb.exec(`SELECT close FROM ${tbl} ${whereSql} ORDER BY ${dateCol} DESC LIMIT 1`, params);
+        const c0 = Number(firstQ[0]?.values[0]?.[0] || 0);
+        const c1 = Number(lastQ[0]?.values[0]?.[0] || 0);
+        if (c0 > 0) {
+          const pct = (c1 / c0 - 1) * 100;
+          periodRoiHtml = `<span class="${pct>=0?'pos':'neg'}">${fmtPct(pct)}</span>`;
+          periodEndStr = `${fmtSearchAssetPrice(searchState.symbol, c0)} → ${fmtSearchAssetPrice(searchState.symbol, c1)}`;
+        }
+      }
+
+      const renderSearchUI = () => {
+        const curLbl = curUnitLabel();
+        const isSingle = searchState.symbol !== 'ALL';
+        const refSym = isSingle ? searchState.symbol : (searchState.market === 'wealthx' ? 'ASSET' : 'USD');
+
+        document.getElementById('search-kpis').innerHTML = `
+          <div class="kpi"><div class="lbl">จำนวนข้อมูลที่ตรงเงื่อนไข</div><div class="val">${Number(agg[0]).toLocaleString()} แถว</div><div class="sub">SQLite WASM Query ${dtMs} ms</div></div>
+          <div class="kpi"><div class="lbl">ช่วงวันที่ที่พบ</div><div class="val" style="font-size:1.05rem;">${agg[3] || '-'} → ${agg[4] || '-'}</div><div class="sub">แสดง ${rows.length} แถวแรก</div></div>
+          <div class="kpi"><div class="lbl">เปลี่ยนแปลงช่วงที่กรอง</div><div class="val">${periodRoiHtml}</div><div class="sub">${periodEndStr}</div></div>
+          <div class="kpi"><div class="lbl">กรอบ High / Low (${curLbl})</div><div class="val" style="font-size:1.05rem;">${agg[2] != null ? fmtSearchAssetPrice(refSym, agg[2]) : '-'}</div><div class="sub">Low: ${agg[1] != null ? fmtSearchAssetPrice(refSym, agg[1]) : '-'}</div></div>
+        `;
+
+        document.getElementById('search-table-title').textContent =
+          `ผลลัพธ์จาก ${tbl} (${rows.length} จาก ${Number(agg[0]).toLocaleString()} แถว)`;
+        document.getElementById('search-status').textContent = `แสดงราคาสกุล ${curLbl} | ${dtMs} ms`;
+
+        document.getElementById('search-table-area').innerHTML = rows.length === 0
+          ? '<p style="color:var(--md-text-muted)">ไม่พบข้อมูลที่ตรงเงื่อนไข</p>'
+          : `<table>
+              <thead><tr><th>สัญลักษณ์</th><th>วัน/เวลา (UTC)</th><th>Open (${curLbl})</th><th>High (${curLbl})</th><th>Low (${curLbl})</th><th>Close (${curLbl})</th><th>แกว่ง H-L %</th><th>Volume</th></tr></thead>
+              <tbody>${rows.map(r => {
+                const sym = String(r[0]);
+                const dt = String(r[1]);
+                const o = Number(r[2]), h = Number(r[3]), l = Number(r[4]), c = Number(r[5]), v = Number(r[7]);
+                const swing = l > 0 ? ((h - l) / l) * 100 : 0;
+                return `<tr>
+                  <td><strong>${escapeHtml(sym)}</strong></td>
+                  <td>${escapeHtml(dt)}</td>
+                  <td>${fmtSearchAssetPrice(sym, o)}</td>
+                  <td>${fmtSearchAssetPrice(sym, h)}</td>
+                  <td>${fmtSearchAssetPrice(sym, l)}</td>
+                  <td><strong>${fmtSearchAssetPrice(sym, c)}</strong></td>
+                  <td style="color:var(--md-amber)">${fmtNum(swing, 2)}%</td>
+                  <td style="color:var(--md-text-muted)">${fmtNum(v, 0)}</td>
+                </tr>`;
+              }).join('')}
+              </tbody>
+            </table>`;
+      };
+
+      lastSearchRender = renderSearchUI;
+      renderSearchUI();
+    }
+
+    function runRawSql() {
+      if (!sqlDb) return;
+      const stEl = document.getElementById('raw-sql-status');
+      const sql = (document.getElementById('raw-sql-input').value || '').trim().replace(/;+\s*$/, '');
+      if (!/^(SELECT|WITH|PRAGMA)\b/i.test(sql) || sql.includes(';')) {
+        stEl.textContent = 'อนุญาตเฉพาะคำสั่ง SELECT / WITH / PRAGMA (ทีละ 1 คำสั่ง Read-only) เท่านั้น';
+        return;
+      }
+      try {
+        const t0 = performance.now();
+        const res = sqlDb.exec(sql);
+        const dtMs = (performance.now() - t0).toFixed(2);
+        if (res.length === 0) {
+          document.getElementById('search-table-area').innerHTML = '<p style="color:var(--md-text-muted)">Query สำเร็จ (0 rows)</p>';
+          stEl.textContent = `สำเร็จ (0 แถว, ${dtMs} ms)`;
+          return;
+        }
+        const cols = res[0].columns;
+        const vals = res[0].values.slice(0, 500);
+        document.getElementById('search-table-title').textContent = `ผลลัพธ์ SQL (${vals.length} แถว)`;
+        document.getElementById('search-status').textContent = `Raw SQL | ${dtMs} ms`;
+        document.getElementById('search-table-area').innerHTML = `
+          <table>
+            <thead><tr>${cols.map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>
+            <tbody>${vals.map(row => `<tr>${row.map(v => `<td>${escapeHtml(v ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table>`;
+        stEl.textContent = `สำเร็จ (${res[0].values.length} แถว, ${dtMs} ms)`;
+        lastSearchRender = null;
+      } catch (err) {
+        stEl.textContent = `SQL Error: ${err.message}`;
+      }
+    }
+
+    const SQL_PRESETS = {
+      ytd2026: `WITH bounds AS (\n  SELECT symbol, MIN(ts_ms) AS t0, MAX(ts_ms) AS t1\n  FROM crypto_bars WHERE dt_utc >= '2026-01-01' GROUP BY symbol\n)\nSELECT b.symbol,\n  ROUND(s.close, 4) AS start_2026,\n  ROUND(e.close, 4) AS latest_close,\n  ROUND((e.close / s.close - 1.0) * 100.0, 2) AS ytd_pct,\n  e.dt_utc AS updated\nFROM bounds b\nJOIN crypto_bars s ON s.symbol = b.symbol AND s.ts_ms = b.t0\nJOIN crypto_bars e ON e.symbol = b.symbol AND e.ts_ms = b.t1\nORDER BY ytd_pct DESC;`,
+      btcSwing: `SELECT dt_utc, ROUND(open, 2) AS open, ROUND(high, 2) AS high, ROUND(low, 2) AS low, ROUND(close, 2) AS close, ROUND((high - low) / low * 100.0, 2) AS swing_pct\nFROM crypto_bars\nWHERE symbol = 'BTCUSDT'\nORDER BY swing_pct DESC LIMIT 10;`,
+      fx30: `SELECT date_utc, ROUND(close, 3) AS usd_thb, ROUND(high, 3) AS high, ROUND(low, 3) AS low\nFROM daily_bars\nWHERE lake = 'wealthx' AND symbol = 'THB=X'\nORDER BY date_utc DESC LIMIT 30;`
+    };
+
+    async function init() {
+      updateCurrencyToggleUI();
+      document.getElementById('cur-usd').addEventListener('click', () => setCurrency('USD'));
+      document.getElementById('cur-thb').addEventListener('click', () => setCurrency('THB'));
+      document.getElementById('sync-btn').addEventListener('click', () => applyAndRun(true));
+      document.getElementById('run-raw-sql-btn').addEventListener('click', runRawSql);
+      document.querySelectorAll('.m3-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('[data-sql-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('raw-sql-input').value = SQL_PRESETS[btn.dataset.sqlPreset] || '';
+          runRawSql();
+        });
+      });
+
+      renderControls();
+      await runActive(false);
+      // Only check ETag in background if initial load came from IndexedDB cache
+      if (dbLoadedFromCache) {
+        ensureSqliteDb(true).then(() => {
+          if (currentTab === 'search') runSearchQuery();
+        }).catch(() => {});
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

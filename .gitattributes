@@ -1,0 +1,14 @@
+# Enforce Unix LF everywhere (macOS / Linux primary)
+* text=auto eol=lf
+
+# Keep shell scripts strictly LF
+*.sh text eol=lf
+
+# Binary files (never convert line endings)
+*.wasm binary
+*.sqlite binary
+*.sqlite3 binary
+*.db binary
+*.png binary
+*.jpg binary
+*.xlsx binary

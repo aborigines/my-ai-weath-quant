@@ -1,0 +1,9 @@
+name = "quant-rotation-desk"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+# Read-only Cloudflare R2 bucket storing `quant.sqlite`
+# Create once with: npx wrangler r2 bucket create quant-rotation-data
+[[r2_buckets]]
+binding = "QUANT_R2"
+bucket_name = "quant-rotation-data"
