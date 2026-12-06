@@ -5,9 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::common::{
     build_ordered_weights, calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets,
-    compute_sma, downsample_curve, finalize_monthly_switches, normalize_ym, parse_asset_filter,
-    parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow, CapitalCalc,
-    CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, YearlyRow,
+    compute_sma, downsample_curve, finalize_monthly_switches, i18n, normalize_ym,
+    parse_asset_filter, parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow,
+    CapitalCalc, CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode,
+    TargetAllocation, YearlyRow,
 };
 
 pub const ETF_SYMBOLS: [&str; 7] = ["VTI", "QQQ", "GLD", "TLT", "SHLD", "XLE", "SGOV"];
@@ -271,7 +272,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
         })
         .collect();
     if eval_indices.len() < 2 {
-        return Err(format!("ไม่พบข้อมูล US ETF ในช่วงเดือนที่เลือก ({start_date})"));
+        return Err(i18n("eng.etf.errNoData", &[("start", start_date)]));
     }
     let last_eval_idx = *eval_indices.last().unwrap();
     let eval_dates: Vec<String> = eval_indices.iter().map(|&i| dates[i].clone()).collect();
@@ -536,14 +537,14 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
         roi_pct,
         cagr_pct,
         max_dd_pct,
-        note: format!("ปรับ {switches} ครั้ง"),
+        note: i18n("eng.etf.bhNoteSwitches", &[("n", switches.to_string())]),
     }];
     for (name, sym, note) in [
-        ("Buy & Hold SHLD*", "SHLD", "Global X Defense Tech"),
-        ("Buy & Hold XLE", "XLE", "US Energy Sector"),
-        ("Buy & Hold QQQ", "QQQ", "Nasdaq-100 Total Return"),
-        ("Buy & Hold VTI", "VTI", "Total US Market"),
-        ("Hold SGOV (T-Bill)", "SGOV", "พันธบัตรสหรัฐฯ ระยะสั้น"),
+        ("Buy & Hold SHLD*", "SHLD", "Global X Defense Tech".to_string()),
+        ("Buy & Hold XLE", "XLE", "US Energy Sector".to_string()),
+        ("Buy & Hold QQQ", "QQQ", "Nasdaq-100 Total Return".to_string()),
+        ("Buy & Hold VTI", "VTI", "Total US Market".to_string()),
+        ("Hold SGOV (T-Bill)", "SGOV", i18n("eng.etf.sgovDesc", &[])),
     ] {
         if let Some((fe, r, c, m, st_d)) = eval_bh(
             &adj_maps[sym],
@@ -554,9 +555,9 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
             &extra_deposits,
         ) {
             let full_note = if st_d != eval_dates[0] {
-                format!("{note} (เริ่ม {st_d})")
+                format!("{note} ({})", i18n("eng.common.since", &[("dt", st_d)]))
             } else {
-                note.to_string()
+                note
             };
             benchmarks.push(BenchmarkRow {
                 name: name.to_string(),
@@ -611,9 +612,9 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
                 amount: amt,
                 qty: Some(amt / px),
                 note: if s == "SGOV" {
-                    "พักเงินกินดอก T-Bill".to_string()
+                    i18n("eng.etf.noteTbill", &[])
                 } else {
-                    "ถือ ETF เป้าหมายรายเดือน".to_string()
+                    i18n("eng.etf.noteMonthly", &[])
                 },
             }
         })
@@ -627,10 +628,9 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
         .join(" + ");
 
     let regime_text = if vti_bull {
-        format!("ขาขึ้น (VTI > SMA200 -> ถือ Top-{top_k} ที่ชนะ SGOV)")
+        i18n("eng.etf.regimeBull", &[("k", top_k.to_string())])
     } else {
-        "ขาลง/ป้องกันตัว (VTI <= SMA200 -> ถือได้เฉพาะ GLD/SHLD/TLT/XLE ที่ชนะ SGOV หรือพักใน SGOV)"
-            .to_string()
+        i18n("eng.etf.regimeBear", &[])
     };
 
     Ok(EtfResponse {

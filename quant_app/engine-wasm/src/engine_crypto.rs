@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::common::{
     calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets, compute_ema,
-    downsample_curve, finalize_monthly_switches, normalize_ym, parse_asset_filter,
+    downsample_curve, finalize_monthly_switches, i18n, normalize_ym, parse_asset_filter,
     parse_deposit_events, parse_order_mode, pick_ordered_targets, sum_deposit_cash, BenchmarkRow,
     CapitalCalc, CryptoBar, CurvePoint, DepositAction, MonthlySwitchRow, OrderMode,
     TargetAllocation, YearlyRow,
@@ -196,7 +196,7 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
         })
         .collect();
     if eval_indices.len() < 2 {
-        return Err("ไม่พบข้อมูล Crypto ในช่วงปี-เดือนที่เลือก (กรุณาตรวจสอบช่วงเริ่ม–จบ)".to_string());
+        return Err(i18n("eng.crypto.errNoData", &[]));
     }
     let first_eval_idx = eval_indices[0];
     let last_eval_idx = *eval_indices.last().unwrap();
@@ -631,20 +631,20 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
     let mut target_allocs = Vec::new();
     let action_summary = if live_targets.is_empty() {
         target_allocs.push(TargetAllocation {
-            code: "USDT (เงินสด)".to_string(),
+            code: i18n("eng.crypto.usdtCash", &[]),
             pct: 100.0,
             amount: capital,
             qty: None,
             note: if leverage > 1.0 {
-                "ขายเหรียญทั้งหมด + กด Repay คืนหนี้ให้เป็น 0 เพื่อหยุดดอกเบี้ย".to_string()
+                i18n("eng.crypto.noteRepay", &[])
             } else {
-                "ยังไม่มีเหรียญใดโมเมนตัมเป็นบวก — พักเงินสด 100%".to_string()
+                i18n("eng.crypto.noteNoPos", &[])
             },
         });
         if leverage > 1.0 {
-            "ขายเหรียญทั้งหมด + กด Repay คืนหนี้ USDT เป็น 0 แล้วถือ USDT 100%".to_string()
+            i18n("eng.crypto.sumRepay", &[])
         } else {
-            "ถือเงินสด USDT 100% — รอจังหวะตลาดพลิกกลับ".to_string()
+            i18n("eng.crypto.sumCash", &[])
         }
     } else {
         let pct = 100.0 / live_targets.len() as f64;
@@ -658,29 +658,33 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
                 amount: per_slot,
                 qty: Some(per_slot / px),
                 note: if leverage > 1.0 {
+                    let b = format!("{:.0}", capital * (leverage - 1.0));
+                    let g = format!("{gross:.0}");
                     if s == SAFE_ASSET {
-                        format!(
-                            "Borrow เพิ่ม ${:.0} (ซื้อรวม ${:.0}) • ทองคำ (PAXG/XAUT)",
-                            capital * (leverage - 1.0),
-                            gross
-                        )
+                        i18n("eng.crypto.noteBorrowGold", &[("borrow", b), ("gross", g)])
                     } else {
-                        format!("Borrow เพิ่ม ${:.0} (ซื้อรวม ${:.0})", capital * (leverage - 1.0), gross)
+                        i18n("eng.crypto.noteBorrow", &[("borrow", b), ("gross", g)])
                     }
                 } else if s == SAFE_ASSET {
-                    "Spot 1x • ทองคำ (ซื้อ PAXG หรือ XAUT แทนกันได้)".to_string()
+                    i18n("eng.crypto.noteSpotGold", &[])
                 } else {
                     "Spot 1x".to_string()
                 },
             });
         }
-        format!("ถือ {} ({:.0}% ต่อตัว)", live_targets.join(" + "), pct)
+        i18n(
+            "eng.crypto.sumHold",
+            &[
+                ("assets", live_targets.join(" + ")),
+                ("pct", format!("{pct:.0}")),
+            ],
+        )
     };
 
     let warning = if liq_count > 0 || leverage > 1.5 {
-        Some(format!(
-            "Leverage {:.1}x เสี่ยงสูงเกินไป (เพดานแนะนำสำหรับ Cross Margin Rotation คือไม่เกิน 1.5x)",
-            leverage
+        Some(i18n(
+            "eng.crypto.warnLev",
+            &[("lev", format!("{leverage:.1}"))],
         ))
     } else {
         None
@@ -693,28 +697,32 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
             roi_pct,
             cagr_pct,
             max_dd_pct,
-            note: format!("สลับ {switches} ครั้ง"),
+            note: i18n("eng.crypto.bhNoteSwitches", &[("n", switches.to_string())]),
         },
         BenchmarkRow {
-            name: "Buy & Hold (6 เหรียญเท่ากัน)".to_string(),
+            name: i18n("eng.crypto.bhEqualName", &[]),
             final_eq: bh_final,
             roi_pct: bh_roi_pct,
             cagr_pct: bh_cagr_pct,
             max_dd_pct: bh_mdd,
-            note: "ถือ Spot กระจาย 6 ตัว".to_string(),
+            note: i18n("eng.crypto.bhEqualNote", &[]),
         },
     ];
 
     let regime_text = if btc_bull {
-        format!("ขาขึ้น (BTC > EMA200 -> ถือ Top-{top_k} เหรียญบวก)")
+        i18n("eng.crypto.regimeBull", &[("k", top_k.to_string())])
     } else {
-        "ขาลง/ป้องกันตัว (BTC <= EMA200 -> หนีเข้า PAXG / XAUT หรือ USDT)".to_string()
+        i18n("eng.crypto.regimeBear", &[])
     };
 
     Ok(CryptoResponse {
-        strategy_name: format!(
-            "Crypto Momentum Rotation Top-{top_k} ({:.1}x | ทุก {rebal_days} วัน)",
-            leverage
+        strategy_name: i18n(
+            "eng.crypto.stratName",
+            &[
+                ("k", top_k.to_string()),
+                ("lev", format!("{leverage:.1}")),
+                ("days", rebal_days.to_string()),
+            ],
         ),
         capital,
         total_invested,

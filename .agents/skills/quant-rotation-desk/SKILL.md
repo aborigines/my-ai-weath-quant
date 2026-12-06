@@ -31,6 +31,7 @@ Cloudflare Workers (`workers-rs`) + Rust WebAssembly + SQLite WASM application o
 ### `quant_app/cloudflare/` (`workers-rs` + Static Frontend)
 - Worker crate & config: [Cargo.toml](../../../quant_app/cloudflare/Cargo.toml), [wrangler.toml](../../../quant_app/cloudflare/wrangler.toml), [src/lib.rs](../../../quant_app/cloudflare/src/lib.rs)
 - Frontend SPA & WASM bridge: [index.html](../../../quant_app/cloudflare/public/index.html), [wasm_bridge.js](../../../quant_app/cloudflare/public/wasm_bridge.js), [quant_wasm.wasm](../../../quant_app/cloudflare/public/quant_wasm.wasm)
+- External I18N dictionaries (lazy-loaded): [locales.json](../../../quant_app/cloudflare/public/i18n/locales.json), [en.json](../../../quant_app/cloudflare/public/i18n/en.json), [th.json](../../../quant_app/cloudflare/public/i18n/th.json)
 - User docs: [README.md](../../../quant_app/README.md), [MANUAL.md](../../../quant_app/MANUAL.md)
 
 ---
@@ -40,9 +41,10 @@ Cloudflare Workers (`workers-rs`) + Rust WebAssembly + SQLite WASM application o
 1. **Tailwind CSS v4 + DaisyUI v5 (`35` Themes):**
    - Uses official DaisyUI themes (default `light`), persisted in 30-day cookie `quant_theme`.
    - Zero inline `onclick=` attributes; preserve the SRI `integrity=` hash on `sql-wasm.js` and Unix `LF` line endings.
-2. **EN / TH I18N (`en` Default) + Currency Zero-Drift:**
+2. **EN / TH I18N (`en` Default, Scalable Lazy-Load) + Currency Zero-Drift:**
    - Default language is `'en'` (`<html lang="en">`, `getLangCookie()` fallback `'en'`, cookie `quant_lang`).
-   - Keep `I18N.th` and `I18N.en` keys strictly `1:1`; use `trEngine()` for backend Rust strings while keeping `PAXG / XAUT` display labels intact.
+   - Load `i18n/locales.json` + `i18n/en.json` upfront and lazy-fetch `i18n/<lang>.json` on demand (`ensureLocaleLoaded`). Keep all locale JSON keys strictly `1:1`.
+   - Rust engines (`engine-wasm/`) must never emit hardcoded Thai text; emit `i18n("eng.*", params)` (`[[@@key|k=v]]`) tokens via `common::i18n()`, decoded by `trEngine()` in `index.html`, keeping `PAXG / XAUT` display labels intact.
    - Follow workspace terminology rules in `GEMINI.md`: never write `ฟี` in Thai — always `ค่าธรรมเนียม`.
    - Default currency is `'USD'` (`quant_currency` cookie). Keep native state currencies (`Crypto`/`ETF` = `USD`, `WealthX` = `THB`) drift-free across display toggles.
 3. **Cookies & Empty Top-K Basket Handling:**

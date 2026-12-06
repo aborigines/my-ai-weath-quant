@@ -10,7 +10,7 @@ Complete reference for **Quant Rotation Desk** running on **Cloudflare Workers (
 prep-data/ (Python + Hive CSV) ──▶ quant.sqlite ──▶ Cloudflare R2 (QUANT_R2 bucket)
                                                           │
 Browser ◀── Workers Static Assets (public/) ◀── Cloudflare Worker (workers-rs)
-  ├── index.html (Tailwind CSS v4 + DaisyUI v5 + EN/TH i18n)
+  ├── index.html (Tailwind CSS v4 + DaisyUI v5 + lazy-loaded i18n/locales.json, en.json, th.json)
   ├── wasm_bridge.js + quant_wasm.wasm (compiled from engine-wasm/)
   └── sql.js (SQLite WASM + IndexedDB ETag cache via GET /api/db)
 ```
@@ -26,7 +26,7 @@ Browser ◀── Workers Static Assets (public/) ◀── Cloudflare Worker (w
 1. **Strategy Tabs:** `Crypto 6-Coin (4H)`, `WealthX Thai Funds`, `US ETF`, and `SQLite Search`.
 2. **View Mode (`All` | `Charts & Scores` | `Yearly & Bench`):** Focuses either overview panels or detailed tables.
 3. **Theme Selector (`35` DaisyUI v5 Themes):** Default is `light`. Selection persists for 30 days in cookie **`quant_theme`**.
-4. **Language Switcher (`EN` | `TH`):** Defaults to **`en`** (`<html lang="en">`) and persists for 30 days in cookie **`quant_lang`**. Translates both UI labels (`207` 1:1 keys) and dynamic Rust engine text via regex rules while preserving asset codes (`PAXG / XAUT`).
+4. **Language Switcher (`public/i18n/locales.json`):** Defaults to **`en`** (`<html lang="en">`), lazy-loads `./i18n/<lang>.json` on demand (keeping `en.json` as fallback), decodes Rust WASM `[[@@key|k=v]]` i18n tokens directly via `t()`, and persists selection for 30 days in cookie **`quant_lang`**.
 5. **Currency Switcher (`USD ($)` | `THB (฿)`) & FX Chip:**
    - Defaults to **`USD`** (30-day cookie **`quant_currency`**), using the live `THB=X` FX rate from SQLite or a custom user override (cookie **`quant_fx`**).
    - Native engine currencies (`Crypto`/`ETF` = `USD`, `WealthX` = `THB`) stay drift-free across toggles; inputs only overwrite native state when edited (`dataset.dirty === '1'`).

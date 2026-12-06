@@ -424,6 +424,22 @@ pub fn downsample_curve(points: Vec<CurvePoint>, max_points: usize) -> Vec<Curve
     out
 }
 
+pub fn i18n(key: &str, params: &[(&str, String)]) -> String {
+    if params.is_empty() {
+        return format!("[[@@{key}]]");
+    }
+    let mut out = format!("[[@@{key}");
+    for (k, v) in params {
+        let safe = v.replace('|', "/").replace("]]", ")");
+        out.push('|');
+        out.push_str(k);
+        out.push('=');
+        out.push_str(&safe);
+    }
+    out.push_str("]]");
+    out
+}
+
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum OrderMode {
     Momentum,

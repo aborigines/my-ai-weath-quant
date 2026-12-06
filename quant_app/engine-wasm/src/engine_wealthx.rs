@@ -5,9 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::common::{
     build_ordered_weights, calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets,
-    compute_sma, downsample_curve, finalize_monthly_switches, normalize_ym, parse_asset_filter,
-    parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow, CapitalCalc,
-    CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, YearlyRow,
+    compute_sma, downsample_curve, finalize_monthly_switches, i18n, normalize_ym,
+    parse_asset_filter, parse_deposit_events, parse_order_mode, sum_deposit_cash, BenchmarkRow,
+    CapitalCalc, CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode,
+    TargetAllocation, YearlyRow,
 };
 
 pub const WEALTHX_TICKERS: [&str; 8] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SGOV", "THB=X"];
@@ -47,7 +48,7 @@ const RISK_FUNDS: [FundMeta; 6] = [
         code: "TLUS500-UH-X",
         rmf: "TLUS500RMF",
         master: "IVV",
-        role: "หุ้นใหญ่สหรัฐฯ (S&P 500)",
+        role: "[[@@eng.wx.roleSp500]]",
         tier: FundTier::SeriesX,
         defensive: false,
     },
@@ -55,7 +56,7 @@ const RISK_FUNDS: [FundMeta; 6] = [
         code: "TLUSNDQ-UH-X",
         rmf: "TLUSNDQRMF",
         master: "QQQM",
-        role: "หุ้นเทคสหรัฐฯ (Nasdaq-100)",
+        role: "[[@@eng.wx.roleNdx]]",
         tier: FundTier::SeriesX,
         defensive: false,
     },
@@ -63,7 +64,7 @@ const RISK_FUNDS: [FundMeta; 6] = [
         code: "TLWORLD-X",
         rmf: "TLWORLDRMF",
         master: "VT",
-        role: "หุ้นโลก (Total World)",
+        role: "[[@@eng.wx.roleWorld]]",
         tier: FundTier::SeriesX,
         defensive: false,
     },
@@ -71,7 +72,7 @@ const RISK_FUNDS: [FundMeta; 6] = [
         code: "ONE-GOLD-X-UH",
         rmf: "ONE-GOLD-X-UH",
         master: "GLDM",
-        role: "ทองคำแท่ง 100% (GLDM)",
+        role: "[[@@eng.wx.roleGold]]",
         tier: FundTier::SeriesX,
         defensive: true,
     },
@@ -79,7 +80,7 @@ const RISK_FUNDS: [FundMeta; 6] = [
         code: "TLDEFENSE",
         rmf: "TLDEFENSERMF",
         master: "SHLD",
-        role: "อาวุธ/กลาโหมโลก UH (SHLD)",
+        role: "[[@@eng.wx.roleDefense]]",
         tier: FundTier::WarTheme,
         defensive: true,
     },
@@ -87,7 +88,7 @@ const RISK_FUNDS: [FundMeta; 6] = [
         code: "SCBSEMI(A)",
         rmf: "SCBSEMI(RMF)",
         master: "SMH",
-        role: "หุ้นชิป/เซมิคอนดักเตอร์ (SMH)",
+        role: "[[@@eng.wx.roleSemi]]",
         tier: FundTier::Semi,
         defensive: false,
     },
@@ -413,7 +414,7 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         })
         .collect();
     if eval_indices.len() < 2 {
-        return Err(format!("ไม่พบข้อมูล WealthX ในช่วงเดือนที่เลือก ({start_date})"));
+        return Err(i18n("eng.wx.errNoData", &[("start", start_date)]));
     }
     let last_eval_idx = *eval_indices.last().unwrap();
 
@@ -713,17 +714,23 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         roi_pct,
         cagr_pct,
         max_dd_pct,
-        note: format!("สลับ {switches} ครั้ง (ค่าธรรมเนียม {total_fees_thb:.0} บ.)"),
+        note: i18n(
+            "eng.wx.bhNoteFees",
+            &[
+                ("n", switches.to_string()),
+                ("fees", format!("{total_fees_thb:.0}")),
+            ],
+        ),
     }];
     for (name, key, bf, note) in [
-        ("Hold SCBSEMI(A) (SMH)", "SCBSEMI(A)", 0.0107, "หุ้นชิป/เซมิคอนดักเตอร์"),
-        ("Hold ONE-GOLD-X-UH (GLDM)", "ONE-GOLD-X-UH", buy_fee, "ทองคำแท่ง 100%"),
-        ("Hold TLUSNDQ-UH-X (QQQM)", "TLUSNDQ-UH-X", buy_fee, "Nasdaq-100 Unhedged"),
-        ("Hold TLUS500-UH-X (IVV)", "TLUS500-UH-X", buy_fee, "S&P 500 Unhedged"),
-        ("Hold TLWORLD-X (VT)", "TLWORLD-X", buy_fee, "หุ้นโลก Unhedged"),
-        ("Hold TLDEFENSE (SHLD*)", "TLDEFENSE", 0.005, "อาวุธ/กลาโหมโลก UH"),
-        ("Hold TLUSGOV (SGOV UH)", "TLUSGOV", 0.0, "US T-Bill ดอลลาร์ UH"),
-        ("Hold TLMMF-A (ตลาดเงิน)", "TLMMF-A", 0.0, "1.8%/ปี นิ่งปลอดภัย"),
+        ("Hold SCBSEMI(A) (SMH)".to_string(), "SCBSEMI(A)", 0.0107, i18n("eng.wx.bhSemi", &[])),
+        ("Hold ONE-GOLD-X-UH (GLDM)".to_string(), "ONE-GOLD-X-UH", buy_fee, i18n("eng.wx.bhGold", &[])),
+        ("Hold TLUSNDQ-UH-X (QQQM)".to_string(), "TLUSNDQ-UH-X", buy_fee, "Nasdaq-100 Unhedged".to_string()),
+        ("Hold TLUS500-UH-X (IVV)".to_string(), "TLUS500-UH-X", buy_fee, "S&P 500 Unhedged".to_string()),
+        ("Hold TLWORLD-X (VT)".to_string(), "TLWORLD-X", buy_fee, i18n("eng.wx.bhWorld", &[])),
+        ("Hold TLDEFENSE (SHLD*)".to_string(), "TLDEFENSE", 0.005, i18n("eng.wx.bhDefense", &[])),
+        ("Hold TLUSGOV (SGOV UH)".to_string(), "TLUSGOV", 0.0, i18n("eng.wx.bhUsgov", &[])),
+        (i18n("eng.wx.bhMmfName", &[]), "TLMMF-A", 0.0, i18n("eng.wx.bhMmfNote", &[])),
     ] {
         if let Some((fe, r, c, m, st_d)) = eval_thb_bh(
             &thb_nav[key],
@@ -734,12 +741,12 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
             &extra_deposits,
         ) {
             let full_note = if st_d != eval_dates[0] {
-                format!("{note} (เริ่ม {st_d})")
+                format!("{note} ({})", i18n("eng.common.since", &[("dt", st_d)]))
             } else {
-                note.to_string()
+                note
             };
             benchmarks.push(BenchmarkRow {
-                name: name.to_string(),
+                name,
                 final_eq: fe,
                 roi_pct: r,
                 cagr_pct: c,
@@ -784,10 +791,10 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
     });
     let sgov_d = live_details["SGOV"];
     score_rows.push(WealthxScoreRow {
-        code: "(เกณฑ์วัด SGOV)".to_string(),
+        code: i18n("eng.wx.sgovHurdle", &[]),
         raw_code: "SGOV".to_string(),
         master: "SGOV".to_string(),
-        role: "เกณฑ์ขั้นต่ำที่ต้องเอาชนะ".to_string(),
+        role: i18n("eng.wx.sgovRole", &[]),
         ret_21d: sgov_d[0] * 100.0,
         ret_63d: sgov_d[1] * 100.0,
         ret_126d: sgov_d[2] * 100.0,
@@ -807,15 +814,15 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                 code.as_str()
             };
             let note = if code == "TLMMF-A" {
-                "พักเงินบาทนิ่ง ปลอดภัย ค่าสับ 0%".to_string()
+                i18n("eng.wx.noteMmf", &[])
             } else if code == "TLUSGOV" {
-                "พักเป็น USD T-Bill หนีบาทอ่อน ค่าสับ 0%".to_string()
+                i18n("eng.wx.noteUsgov", &[])
             } else if code == "ONE-GOLD-X-UH" {
-                "บลจ.วรรณ (ข้ามค่ายจาก TL* ให้กดขายคืน -> ซื้อใหม่)".to_string()
+                i18n("eng.wx.noteOneam", &[])
             } else if code == "SCBSEMI(A)" {
-                "บลจ.ไทยพาณิชย์ (ข้ามค่ายให้กดขายคืน -> ซื้อใหม่)".to_string()
+                i18n("eng.wx.noteScbam", &[])
             } else {
-                "สับเปลี่ยนในแอป WealthX ก่อน 15:30 น.".to_string()
+                i18n("eng.wx.noteSwitch", &[])
             };
             TargetAllocation {
                 code: show_code.to_string(),
@@ -830,16 +837,23 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
 
     let action_summary = target_allocs
         .iter()
-        .map(|t| format!("{} {:.0}% ({:.0} บ.)", t.code, t.pct, t.amount))
+        .map(|t| {
+            i18n(
+                "eng.wx.actionItem",
+                &[
+                    ("code", t.code.clone()),
+                    ("pct", format!("{:.0}", t.pct)),
+                    ("amt", format!("{:.0}", t.amount)),
+                ],
+            )
+        })
         .collect::<Vec<_>>()
         .join(" + ");
 
     let regime_text = if ivv_bull {
-        format!("ขาขึ้น (S&P500 > SMA200 -> ถือ Top-{top_k} กองที่ชนะ SGOV)")
+        i18n("eng.wx.regimeBull", &[("k", top_k.to_string())])
     } else {
-        format!(
-            "ขาลง/ป้องกันตัว (S&P500 <= SMA200 -> ถือได้เฉพาะ ONE-GOLD-X-UH / TLDEFENSE หรือพักใน {cash_fund})"
-        )
+        i18n("eng.wx.regimeBear", &[("cash", cash_fund.clone())])
     };
 
     Ok(WealthxResponse {

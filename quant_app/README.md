@@ -10,7 +10,7 @@ A full-stack **Cloudflare Workers (`workers-rs`) + WebAssembly** Dual Momentum d
 quant_app/
 ├── engine-wasm/   # Rust WebAssembly backtest engine (Cargo.toml, src/, build_wasm.ps1, build_wasm.sh)
 ├── prep-data/     # Market data syncer, SQLite builder & parity tests (data/, scripts/, sync_r2.ps1, sync_r2.sh)
-├── cloudflare/    # Cloudflare workers-rs edge router (src/lib.rs, wrangler.toml) + static assets (public/)
+├── cloudflare/    # Cloudflare workers-rs edge router (src/lib.rs, wrangler.toml) + static assets (public/, public/i18n/)
 ├── README.md
 └── MANUAL.md
 ```
@@ -30,7 +30,7 @@ quant_app/
 ## Key Features
 
 - **Tailwind CSS v4 + DaisyUI v5 (`35` Themes):** Clean responsive workspace with light/dark theme selector (`quant_theme` 30-day cookie, default `light`).
-- **Bilingual EN / TH (`207` 1:1 I18N Keys):** Defaults to English (`en`) and translates both static UI labels and dynamic engine text, persisted in the `quant_lang` cookie (`30` days).
+- **Bilingual EN / TH (`257` 1:1 I18N Keys, Ready for 20+ Languages):** Defaults to English (`en`) and lazy-loads locale JSONs (`public/i18n/locales.json`, `en.json`, `th.json`), decoding `[[@@key|...]]` tokens from Rust WASM with zero regexes and persisting selection in `quant_lang` (`30` days).
 - **Zero-Drift `USD` / `THB` Currency Switcher:** Defaults to `USD` (`quant_currency` cookie) with live/custom `USD/THB` rate (`quant_fx` cookie); converts display values without mutating native engine inputs.
 - **Full Cookie Persistence (`quant_sim_v1`):** Automatically saves Strategy Presets, Top-K Basket selection & order (including empty `[]`), `order_mode`, Core Settings (`capital`, `top_k`, `target_daily`, `leverage`, `cash_fund`), Advanced Drawer settings (`rebal_days`, `buy_fee`, `sell_fee`, `rmf`), and simulation Period / Monthly DCA / Scheduled Deposit rounds.
 - **Reorderable Top-K Basket & Execution Order Modes:**
