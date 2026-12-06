@@ -1,98 +1,98 @@
-# คู่มือระบบ WealthX `TL` Dual Momentum (`wealthx_quant`)
+# WealthX `TL` Dual Momentum Manual (`wealthx_quant`)
 
-ระบบจัดพอร์ตและสับเปลี่ยนกองทุนรวมไทยตระกูล **`TL` (บลจ.ทาลิส)** บนแอป **WealthX** ด้วยกลยุทธ์ **Monthly Dual Momentum Rotation** — คำนวณผลตอบแทนจริงเป็น **เงินบาท (`THB Unhedged`)** รวมค่าธรรมเนียมซื้อ/สับเปลี่ยนเข้า (`0.10%`), ขาย/สับเปลี่ยนออก (`0.30%`), ค่าจัดการรายปี (`0.10%`) และอัตราแลกเปลี่ยน `USD/THB` พร้อมสิทธิ **ยกเว้นภาษี Capital Gain 0%** ตามกฎหมายกองทุนรวมไทย
+Portfolio allocation and monthly switching system for Thai mutual funds in the **`TL` series (Talis Asset Management)** and partner funds on the **WealthX** app using **Monthly Dual Momentum Rotation**. All returns are simulated in **real Thai Baht (`THB Unhedged`)**, accounting for real subscription/switch-in fees (`0.10%`–`1.07%`), redemption/switch-out fees (`0.30%`), annual management fees (`0.10%`–`1.16%`), live `USD/THB` exchange rates, and **0% Capital Gains Tax** under Thai mutual fund regulations.
 
 ---
 
-## 1. ตารางจับคู่กองทุน WealthX (`TL` Series `-X` และ `RMF`)
+## 1. WealthX Fund Mapping (`TL` `-X` Series & `RMF`)
 
-| รหัสกองทุนปกติ | รหัสลดหย่อนภาษี (`RMF`) | กองทุนหลัก / ตัวแทน (`Proxy`) | บทบาทในพอร์ต | ค่าธรรมเนียมซื้อ | ค่าธรรมเนียมขาย |
+| Standard Fund Code | Tax-Saving (`RMF`) Code | Master Fund / Proxy | Portfolio Role | Buy / Switch-In Fee | Sell / Switch-Out Fee |
 |---|---|---|---|---:|---:|
-| **`TLUS500-UH-X`** | `TLUS500RMF` | `IVV` (S&P 500, Unhedged) | หุ้นใหญ่สหรัฐฯ + ตัววัด `SMA200` | `0.10%` *(0% ถ้ายอด >= 2 ลบ.)* | `0.30%` |
-| **`TLUSNDQ-UH-X`** | `TLUSNDQRMF` | `QQQM` (Nasdaq-100, Unhedged) | หุ้นเทคสหรัฐฯ (ตัวนำขาขึ้น) | `0.10%` | `0.30%` |
-| **`TLWORLD-X`** | `TLWORLDRMF` | `VT` (Total World, Unhedged) | หุ้นโลก 10,000+ บริษัท | `0.10%` | `0.30%` |
-| **`ONE-GOLD-X-UH`** | — | `GLDM` (SPDR Gold MiniShares, บลจ.วรรณ) | ทองคำแท่งแท้ 100% Unhedged (`Master ER 0.10%`, `TER ~0.35%`) | `0.10%` | `0.30%` |
-| **`TLDEFENSE`** | `TLDEFENSERMF` | `SHLD` (Global X Defense Tech, บลจ.ทาลิส) | อาวุธ/กลาโหมโลก UH *(เริ่ม 2023-09)* | `0.50%` | `0.00%` |
-| **`SCBSEMI(A)`** | `SCBSEMI(RMF)` | `SMH` (VanEck Semiconductor, บลจ.ไทยพาณิชย์) | หุ้นชิป/เซมิคอนดักเตอร์ *(TER `~1.16%/ปี`)* | `1.07%` | `0.00%` |
-| **`TLUSGOV`** | — | `SGOV` (iShares 0-3M Treasury, บลจ.ทาลิส) | พันธบัตร US สั้น **UH** *(พักเงินดอลลาร์)* | **`0.00%`** | **`0.00%`** |
-| **`TLMMF-A`** | `TLMMRMF` | ตลาดเงินไทย (~1.8%/ปี) | พักเงินบาทนิ่งปลอดภัย | **`0.00%`** | **`0.00%`** |
+| **`TLUS500-UH-X`** | `TLUS500RMF` | `IVV` (S&P 500, Unhedged) | US Large-Cap Equities + `SMA200` Regime Gate | `0.10%` *(0% if >= 2M THB)* | `0.30%` |
+| **`TLUSNDQ-UH-X`** | `TLUSNDQRMF` | `QQQM` (Nasdaq-100, Unhedged) | US Tech / Growth Leader | `0.10%` | `0.30%` |
+| **`TLWORLD-X`** | `TLWORLDRMF` | `VT` (Total World, Unhedged) | Global Equities (10,000+ stocks) | `0.10%` | `0.30%` |
+| **`ONE-GOLD-X-UH`** | — | `GLDM` (SPDR Gold MiniShares, One AM) | 100% Physical Gold Unhedged (`Master ER 0.10%`, `TER ~0.35%`) | `0.10%` | `0.30%` |
+| **`TLDEFENSE`** | `TLDEFENSERMF` | `SHLD` (Global X Defense Tech, Talis AM) | Global Aerospace & Defense UH *(since 2023-09)* | `0.50%` | `0.00%` |
+| **`SCBSEMI(A)`** | `SCBSEMI(RMF)` | `SMH` (VanEck Semiconductor, SCB AM) | Global Semiconductors *(TER `~1.16%/yr`)* | `1.07%` | `0.00%` |
+| **`TLUSGOV`** | — | `SGOV` (iShares 0-3M Treasury, Talis AM) | Short-Term US T-Bills **UH** *(USD Cash Park)* | **`0.00%`** | **`0.00%`** |
+| **`TLMMF-A`** | `TLMMRMF` | Thai Money Market (~1.8%/yr) | Safe THB Cash Park | **`0.00%`** | **`0.00%`** |
 
-*(หมายเหตุ: ใช้ข้อมูล **`SGOV` (US T-Bill)** เป็นเกณฑ์วัดขั้นต่ำ `Hurdle` — กองเสี่ยงต้องมีโมเมนตัมชนะ `SGOV` ถึงจะน่าถือแทนการพักเงิน)*
+*(Note: **`SGOV` (US T-Bill)** acts as the minimum `Hurdle` rate — risk funds must outperform `SGOV` on momentum to be selected over cash.)*
 
 ---
 
-## 2. ผล Backtest 5 ปีจริงเป็นเงินบาท (`2022-01-03` ถึง `2026-12-04`)
+## 2. 5-Year Real-THB Backtest (`2022-01-03` to `2026-12-04`)
 
-จำลองด้วยทุน **`35,000 บาท`**, ปรับพอร์ตเดือนละครั้ง, คิดค่าธรรมเนียมจริงรายกองทุน (`TL...-X` `0.10%` เข้า/`0.30%` ออก/`0.10%/ปี`, `TLDEFENSE` `0.50%` เข้า/`0.50%/ปี`, `SCBSEMI(A)` `1.07%` เข้า/`1.16%/ปี`) และอัตราแลกเปลี่ยน `USD/THB` จริง:
+Simulated with **`35,000 THB`** starting capital, monthly rebalancing, fund-specific fees (`TL...-X` `0.10%` in / `0.30%` out / `0.10%/yr`, `TLDEFENSE` `0.50%` in / `0.50%/yr`, `SCBSEMI(A)` `1.07%` in / `1.16%/yr`), and actual `USD/THB` FX movements:
 
-| กลยุทธ์ (สกุลเงินบาท THB) | เงินจบ | กำไรรวม (ROI) | เฉลี่ย/ปี (CAGR) | Max DD | หมายเหตุ |
+| Strategy (THB) | Ending Value | Total ROI | CAGR | Max DD | Notes |
 |---|---:|---:|---:|---:|---|
-| **`WealthX Top-1` (มี `SCBSEMI(A)`, พัก `TLUSGOV`)** | **`88,003.76 บ.`** | **`+151.4%`** | **`+20.6%/ปี`** | `25.2%` | สลับ 35 ครั้ง (ค่าธรรมเนียม 5,088 บ.) |
-| `WealthX Top-1` (มี `SCBSEMI(A)`, พัก `TLMMF-A`) | `87,470.41 บ.` | `+149.9%` | `+20.5%/ปี` | `25.5%` | สลับ 35 ครั้ง (ค่าธรรมเนียม 5,072 บ.) |
-| `Hold SCBSEMI(A) (SMH)` | `95,613.24 บ.` | `+173.2%` | `+22.7%/ปี` | `39.7%` | ถือหุ้นชิปยาว แกว่งแรง |
-| `Hold TLDEFENSE (SHLD*)` | `83,850.10 บ.` | `+139.6%` | `+31.1%/ปี` | `24.5%` | เริ่ม `2023-09-14` |
-| `Hold ONE-GOLD-X-UH (GLDM)` | `74,309.79 บ.` | `+112.3%` | `+16.5%/ปี` | `28.8%` | ทองคำแท่งแท้ 100% |
-| `Hold TLUSNDQ-UH-X (QQQM)` | `59,758.68 บ.` | `+70.7%` | `+11.5%/ปี` | `32.9%` | ถือ Nasdaq ยาว |
-| `Hold TLUS500-UH-X (IVV)` | `57,876.15 บ.` | `+65.4%` | `+10.8%/ปี` | `19.0%` | ถือ S&P500 ยาว |
-| `Hold TLWORLD-X (VT)` | `54,378.46 บ.` | `+55.4%` | `+9.4%/ปี` | `18.1%` | ถือหุ้นโลกยาว |
-| `Hold TLUSGOV (SGOV UH)` | `42,883.16 บ.` | `+22.5%` | `+4.2%/ปี` | `13.8%` | พัก USD T-Bill หนีบาทอ่อน |
-| `Hold TLMMF-A (1.8%/ปี)` | `38,208.96 บ.` | `+9.2%` | `+1.8%/ปี` | `0.0%` | ตลาดเงินบาทนิ่ง |
+| **`WealthX Top-1` (incl. `SCBSEMI(A)`, cash `TLUSGOV`)** | **`88,003.76 THB`** | **`+151.4%`** | **`+20.6%/yr`** | `25.2%` | 35 switches (5,088 THB fees) |
+| `WealthX Top-1` (incl. `SCBSEMI(A)`, cash `TLMMF-A`) | `87,470.41 THB` | `+149.9%` | `+20.5%/yr` | `25.5%` | 35 switches (5,072 THB fees) |
+| `Hold SCBSEMI(A) (SMH)` | `95,613.24 THB` | `+173.2%` | `+22.7%/yr` | `39.7%` | Buy & Hold Semiconductors (high volatility) |
+| `Hold TLDEFENSE (SHLD*)` | `83,850.10 THB` | `+139.6%` | `+31.1%/yr` | `24.5%` | Inception `2023-09-14` |
+| `Hold ONE-GOLD-X-UH (GLDM)` | `74,309.79 THB` | `+112.3%` | `+16.5%/yr` | `28.8%` | 100% Physical Gold |
+| `Hold TLUSNDQ-UH-X (QQQM)` | `59,758.68 THB` | `+70.7%` | `+11.5%/yr` | `32.9%` | Buy & Hold Nasdaq-100 |
+| `Hold TLUS500-UH-X (IVV)` | `57,876.15 THB` | `+65.4%` | `+10.8%/yr` | `19.0%` | Buy & Hold S&P 500 |
+| `Hold TLWORLD-X (VT)` | `54,378.46 THB` | `+55.4%` | `+9.4%/yr` | `18.1%` | Buy & Hold Total World |
+| `Hold TLUSGOV (SGOV UH)` | `42,883.16 THB` | `+22.5%` | `+4.2%/yr` | `13.8%` | USD T-Bill hedge against THB weakness |
+| `Hold TLMMF-A (1.8%/yr)` | `38,208.96 THB` | `+9.2%` | `+1.8%/yr` | `0.0%` | Thai Money Market |
 
-### ผลงานรายปีของ `WealthX Top-1` (`SCBSEMI(A)` + พัก `TLUSGOV`, `35,000 บ. -> 88,004 บ.`)
+### Yearly Performance of `WealthX Top-1` (`SCBSEMI(A)` + `TLUSGOV`, `35,000 THB -> 88,004 THB`)
 - **2022:** `-22.8%` | **2023:** `+39.7%` | **2024:** `+37.5%` | **2025:** **`+65.9%`** | **2026:** `+2.2%`
 
-### เป้าหมายเฉลี่ย `1,000 บาท/วัน` (`~$30/วัน`) — ใช้ทุนเท่าไหร่?
-จาก `CAGR +20.6%/ปี` หาก **เผื่อปลอดภัยลดความคาดหวังลง 30% เหลือ `14.4%/ปี`** (ไม่เสียภาษี Capital Gain):
-- เฉลี่ยวันทำการ `250 วัน` (`250,000 บ./ปี`) ➔ ต้องใช้พอร์ต **`~1,732,000 บาท`**
-- เฉลี่ยทุกวัน `365 วัน` (`365,000 บ./ปี`) ➔ ต้องใช้พอร์ต **`~2,528,000 บาท`**
+### Capital Sizing for `1,000 THB/day` (`~$30/day`)
+Applying a **30% conservative haircut** to `CAGR +20.6%/yr` -> **`14.4%/yr`** (tax-free capital gains for Thai mutual funds):
+- Across `250` trading days (`250,000 THB/yr`) -> Required portfolio **`~1,732,000 THB`**
+- Across `365` calendar days (`365,000 THB/yr`) -> Required portfolio **`~2,528,000 THB`**
 
 ---
 
-## 3. คำสั่งรันสคริปต์ (จากโฟลเดอร์หลัก `tlot`)
+## 3. CLI Commands (Run from the Repository Root)
 
 ```powershell
-# 1. ดึงข้อมูลล่าสุด + ออกสัญญาณ WealthX (เลือกกองพักเงิน TLUSGOV หรือ TLMMF-A)
+# 1. Fetch fresh data + generate WealthX signal (choose TLUSGOV or TLMMF-A as cash park)
 python wealthx_quant/wealthx_signal.py --fresh --capital 35000 --cash-fund TLUSGOV
 python wealthx_quant/wealthx_signal.py --fresh --capital 35000 --cash-fund TLMMF-A
 
-# 2. โหมด RMF (แสดงชื่อกอง TLUS500RMF / TLUSNDQRMF / TLWORLDRMF / TLDEFENSERMF / TLMMRMF)
+# 2. RMF mode (displays TLUS500RMF / TLUSNDQRMF / TLWORLDRMF / TLDEFENSERMF / SCBSEMI(RMF) / TLMMRMF)
 python wealthx_quant/wealthx_signal.py --fresh --capital 100000 --rmf
 
-# 3. โหมดกระจายถือ 2 กอง (--top-k 2, MaxDD ต่ำลงเหลือ 13.0%)
+# 3. Top-2 diversified mode (--top-k 2)
 python wealthx_quant/wealthx_signal.py --fresh --capital 100000 --top-k 2
 
-# 4. กรณีพอร์ต >= 2 ล้านบาท (ฟรีค่าธรรมเนียมเข้า 0%)
+# 4. High-net-worth >= 2M THB tier (0% front-end fee)
 python wealthx_quant/wealthx_signal.py --fresh --capital 2100000 --buy-fee 0 --target-daily 1000
 
-# 5. เช็กข้อมูล Monthly Hive CSV ใน DuckDB
+# 5. Inspect Monthly Hive CSV coverage in DuckDB
 python wealthx_quant/duckdb_store.py --info
 ```
 
 ---
 
-## 4. วิธีเล่นจริงรายเดือนในแอป WealthX
+## 4. Monthly Execution Playbook in the WealthX App
 
-1. **เช็กเดือนละ 1 ครั้ง (ต้นเดือนหรือวันทำการแรกของเดือน):** รัน `python wealthx_quant/wealthx_signal.py --fresh --capital <พอร์ตจริงบาท>`
-2. **ดูกองทุนที่ระบบเลือกในหัวข้อ `==> คำสั่งสับเปลี่ยนในแอป WealthX เดือนนี้`:**
-   - **ถ้าเป็นกองเดิมที่ถืออยู่แล้ว:** **ไม่ต้องทำอะไร** ปิดแอปได้เลย (ประหยัดค่าสับเปลี่ยน `0.30% + 0.10%`)
-   - **ถ้าเปลี่ยนกอง:** กด **Switch (สับเปลี่ยนกองทุน)** ในแอป WealthX **ก่อนเวลา Cut-off (`15:30 น.`)** เพื่อได้ NAV สิ้นวันนั้น (รอปรับหน่วยลงทุนจริงราว `T+2` ถึง `T+4` วันทำการ)
-3. **ข้อควรระวังเฉพาะของกองทุน `TL`:**
-   - **ค่าธรรมเนียม Switch-out (`~0.30%`):** อย่าสับเปลี่ยนบ่อยกลางเดือน โหมด **`Top-1`** เฉลี่ยปรับแค่ 6–7 ครั้ง/ปี (ราว 3–4 รอบเปลี่ยนกองต่อปี)
-   - **สับเปลี่ยนข้าม บลจ. (`TL*` ↔ `ONE-GOLD-X-UH`):** กองตระกูล `TL*` อยู่ บลจ.ทาลิส (สับเปลี่ยนหากันในค่ายได้โดยตรง) แต่ `ONE-GOLD-X-UH` อยู่ บลจ.วรรณ — เวลาสับข้ามค่ายใน WealthX ต้องกด **ขายคืน (Redeem)** แล้วค่อยนำเงินมา **ซื้อ (Buy)** อีกกอง (เผื่อเวลาเงินเข้า `T+3` ถึง `T+4` วันทำการ)
-   - **ความเสี่ยงค่าเงิน (Unhedged `-UH`):** กองทุนกลุ่มนี้ไม่ป้องกันความเสี่ยงค่าเงิน ถ้าบาทแข็งมากอาจกดดัน NAV เงินบาท และถ้าบาทอ่อนจะช่วยหนุนกำไรเป็นบาทเพิ่ม
-   - **จุดเด่น `ONE-GOLD-X-UH`:** กองหลักคือ `GLDM` ทองคำแท่งแท้ 100% ค่าใช้จ่ายต่ำ (`0.10%/ปี`) และฝั่งไทยไม่เก็บ Management Fee ซ้ำซ้อน (`TER รวม ~0.35%/ปี`) ตรงกับกลยุทธ์ทองคำจริงมากกว่ากองที่มีหุ้นเหมืองผสมครับ
+1. **Check once per month (at the start of the month / first business day):** Run `python wealthx_quant/wealthx_signal.py --fresh --capital <actual_thb_capital>`
+2. **Read the selected allocation under the WealthX switch action section:**
+   - **If it matches the fund you already hold:** **Do nothing** and close the app (saves `0.30% + 0.10%` switching fees).
+   - **If rotating to a new fund:** Submit a **Switch** order inside the WealthX app **before the `15:30` ICT cut-off** to lock in that day's closing NAV (unit settlement typically completes in `T+2` to `T+4` business days).
+3. **`TL`-Series Operational Notes:**
+   - **Switch-out fees (`~0.30%`):** Never overtrade mid-month. In `Top-1` mode, the strategy rotates infrequently (~6–7 adjustments per year on average).
+   - **Cross-AMC Switches (`TL*` ↔ `ONE-GOLD-X-UH` ↔ `SCBSEMI(A)`):** `TL*` funds (Talis AM) can be switched directly within Talis AM, whereas `ONE-GOLD-X-UH` (One AM) and `SCBSEMI(A)` (SCB AM) belong to different asset managers. Cross-AMC moves require a **Redeem** order followed by a **Buy** order once settlement proceeds arrive (`T+3` to `T+4` business days).
+   - **FX Exposure (Unhedged `-UH`):** These funds do not hedge `USD/THB` currency risk. Rapid THB appreciation creates short-term NAV headwinds, while THB depreciation boosts THB-denominated returns.
+   - **Why `ONE-GOLD-X-UH`:** Its master fund (`GLDM`) holds 100% physical gold bullion with a low `0.10%/yr` expense ratio and no double-charged Thai management fee (`~0.35%/yr` total TER), tracking spot gold far more cleanly than gold-miner equity funds.
 
 ---
 
-## 5. กองทุนที่คัดออก & แนวทางแยกพอร์ต (`Core` vs `Quant`)
+## 5. Screened-Out Funds & Portfolio Separation (`Core` vs `Quant`)
 
-### กองทุน `TL` ที่วิเคราะห์แล้ว “ไม่แนะนำ” ให้ใส่ในตะกร้า Rotation รายเดือน
-| รหัสกองทุน | กองทุนหลัก | สาเหตุที่คัดออก |
+### Funds Evaluated & Excluded from Monthly Rotation
+| Fund Code | Master Fund | Reason Excluded |
 |---|---|---|
-| **`TLUSHD-UH`** | `SCHD` (หุ้นปันผลสหรัฐฯ) | ไม่ใช่รุ่น `-X` โดน **Front-end `1.00%`** + **TER `~1.48%/ปี`** (เทส 5 ปีเหลือ `51,854 บ.` vs `SCHD` เพียว `56,194 บ.`) หากถืออยู่แล้วให้แยกเก็บเป็นพอร์ตถือยาวแทนการสับเปลี่ยน |
-| **`TLUSHG-UH-X`** | `SCHG` (US Large Growth) | ค่าธรรมเนียมสูงกว่าตระกูล Ultra (`~0.79%`) และผลตอบแทนแพ้ **`TLUSNDQ-UH-X`** (`57,261 บ.` vs `59,759 บ.` แม้คิดค่าธรรมเนียมเท่ากัน) แถมถือหุ้นเทคซ้ำกับ Nasdaq |
-| **`KT-OIL`** | `DBO` (Crude Oil Futures) | ผันผวนสูง (`MaxDD 43.2%`), ดึงความเสี่ยงพอร์ตรวมจาก `15.2%` พุ่งเป็น `34.6%` และฉุดกำไรรวมลง |
+| **`TLUSHD-UH`** | `SCHD` (US Dividend Equity) | Not part of the `-X` ultra-low-fee class (`1.00%` front-end fee + `~1.48%/yr` TER; 5-yr test ends at `51,854 THB` vs `56,194 THB` unburdened `SCHD`). Keep existing holdings in a separate long-term Core bucket rather than rotating them. |
+| **`TLUSHG-UH-X`** | `SCHG` (US Large Growth) | Higher fee than the `-X` Ultra lineup (`~0.79%`), underperformed **`TLUSNDQ-UH-X`** (`57,261 THB` vs `59,759 THB` even under equal fees), and overlaps heavily with Nasdaq-100 tech stocks. |
+| **`KT-OIL`** | `DBO` (Crude Oil Futures) | Extreme volatility (`MaxDD 43.2%`) that spikes portfolio drawdown without improving risk-adjusted returns (`SCBSEMI(A)` replaced it cleanly). |
 
-### กฎเหล็ก: แยกพอร์ตถือยาว ออกจาก พอร์ต Quant Rotation เสมอ
-1. **สร้างแยกแผน/แยกกองใน WealthX:** ฝั่งถือยาว/ลดหย่อนภาษีระยะยาว (เช่น `TLUSHD-UH` หรือหุ้นรายตัว) แยกออกจากฝั่งหมุนพอร์ต (`TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLMMF-A`) เพื่อไม่ให้กฎชนกันเวลาระบบสั่งขายหนีเข้าตลาดเงิน
-2. **สัดส่วนแนะนำ:** แบ่งพอร์ตเป็น **ถือยาว `30–50%`** + **Quant Rotation `50–70%`** (และถ้าอยากใช้หลัก Momentum กับหุ้นรายตัว ให้กระจายถือ **`Top-5` ถึง `Top-10`** จากตะกร้าหุ้นใหญ่แทนการถือ `Top-1` แบบกองทุนครับ)
+### Golden Rule: Always Separate Long-Term Holdings from Your Quant Rotation Sleeve
+1. **Create separate plans/accounts in WealthX:** Keep long-term buy-and-hold or tax-deduction holdings (such as `TLUSHD-UH` or individual equities) separated from your rotation sleeve (`TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE`, `SCBSEMI(A)`, `TLUSGOV` / `TLMMF-A`) so defensive switches into cash never interfere with your long-term Core.
+2. **Recommended Split:** Allocate **`30–50%` Core Buy & Hold** + **`50–70%` Quant Rotation** (if applying momentum rotation to individual equities, diversify across **`Top-5` to `Top-10`** large-cap liquid stocks rather than `Top-1` like mutual funds).

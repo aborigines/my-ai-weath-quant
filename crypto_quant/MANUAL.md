@@ -1,91 +1,91 @@
-# คู่มือใช้งาน Crypto Quant & Spot Momentum Rotation (`crypto_quant`)
+# Crypto Quant & Spot Momentum Rotation Manual (`crypto_quant`)
 
-คู่มือฉบับสมบูรณ์สำหรับการใช้สคริปต์และลงมือเทรดจริงรายสัปดาห์ด้วยกลยุทธ์ **Spot Momentum Rotation (`Top-2` + `BTC EMA200` Filter)** บนตลาด Spot 1x (ไม่ใช้ Leverage / Futures)
+Complete guide for operating the CLI scripts and executing weekly live trades using **Spot Momentum Rotation (`Top-2` + `BTC EMA200` Filter)** on **Spot 1x** (no mandatory leverage or futures exposure).
 
 ---
 
-## 1. ภาพรวมระบบ (Strategy Overview)
+## 1. Strategy Overview
 
-### ระบบนี้ทำงานอย่างไร?
-1. **จักรวาลเหรียญ 6 ตัว (`Spot 1x`):** `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (ทองคำดิจิทัล)
-2. **ตัวกรองภาวะตลาด (`BTC EMA200` บนไทม์เฟรม 4H):**
-   - ถ้า **`BTC > EMA200`** (ตลาดขาขึ้น) ➔ อนุญาตให้ถือเหรียญซิ่งได้ตามปกติ
-   - ถ้า **`BTC <= EMA200`** (ตลาดขาลง/ป้องกันตัว) ➔ **ห้ามถือเหรียญเสี่ยง** ให้หนีเข้าทอง (`PAXGUSDT`) เฉพาะกรณีที่ทองเป็นขาขึ้น หรือ **ถือเงินสด `USDT 100%`**
-3. **วิธีคัดเหรียญเข้าพอร์ต (Ensemble Momentum 20 / 30 / 45 วัน):**
-   - คำนวณผลตอบแทนย้อนหลัง `20 วัน`, `30 วัน`, และ `45 วัน` แล้วนำมาหาค่าเฉลี่ย (`คะแนนเฉลี่ย`)
-   - คัดเฉพาะตัวที่ **`คะแนนเฉลี่ย > 0%`** (ห้ามถือตัวที่กำลังลง)
-   - เลือก **Top-2 ที่แรงที่สุด** มาแบ่งเงินถือเท่ากัน **`50% / 50%`** (ถ้ามีบวกแค่ 1 ตัว ให้ถือตัวนั้น `100%`; ถ้าไม่มีตัวไหนบวก ให้ถือ `USDT 100%`)
-4. **รอบปรับพอร์ต:** เช็กสัญญาณและปรับพอร์ต **สัปดาห์ละ 1 ครั้ง (ทุก 7 วัน)**
+### How It Works
+1. **6-Coin Universe (`Spot 1x`):** `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (Tokenized Physical Gold)
+2. **Market Regime Filter (`BTC EMA200` on 4H timeframe):**
+   - If **`BTC > EMA200`** (Bull / Risk-On) -> Eligible to hold top-ranked crypto assets normally.
+   - If **`BTC <= EMA200`** (Bear / Defensive) -> **Risk altcoins and BTC are blocked.** Capital rotates into tokenized gold (`PAXGUSDT`) only if gold momentum is positive, or sits **`100%` in cash (`USDT`)**.
+3. **Asset Selection (Ensemble Momentum `20 / 30 / 45` Days):**
+   - Computes trailing `20-day`, `30-day`, and `45-day` returns and averages them (`Average Score`).
+   - Only assets with **`Average Score > 0%`** qualify (downtrending coins are excluded).
+   - Selects the **strongest `Top-2`** split evenly **`50% / 50%`** (if only 1 asset qualifies, hold it `100%`; if none qualify, hold `USDT 100%`).
+4. **Rebalance Schedule:** Check signals and rebalance **once per week (every 7 days)**.
 
-### ทำไมหน้าตาเหมือน Rebalance แต่ได้กำไรต่างกันมาก?
-หน้าตาการเล่นเหมือนกัน (ปรับอาทิตย์ละครั้งบน Spot 1x ไม่ต้องเฝ้ากราฟ) แต่ **ไส้ในทำตรงข้ามกัน:**
-- **Rebalance ปกติ:** ขายตัวที่ขึ้นไป **ซื้อถัวตัวที่ตก** และถือเหรียญตลอดเวลาแม้ตลาดหมีถล่ม
-- **Momentum Rotation:** **ตัดตัวอ่อนทิ้ง แล้วถือเฉพาะผู้ชนะ (`Top-2`)** พร้อมเบรกหนีเข้า `USDT` ทันทีเมื่อตลาดเข้าสู่ขาลง (`BTC <= EMA200`)
+### Why It Looks Like Rebalancing—Yet Delivers Vastly Different Returns
+Operational execution feels similar (one 5-minute check per week on Spot 1x without staring at charts), **but the underlying mechanics are polar opposites:**
+- **Standard Rebalance:** Sells winners to **average down into losers**, staying exposed throughout brutal crypto bear markets.
+- **Momentum Rotation:** **Cuts weak coins immediately, holds only the `Top-2` leaders**, and retreats to `USDT` whenever `BTC <= EMA200`.
 
-#### ผล Backtest ย้อนหลัง 4 ปีจริงบนข้อมูล Binance 4H (6 เหรียญ, `1,416` วัน, ทุน `$1,000`, ค่าฟี `0.1%/ข้าง`)
+#### 4-Year Backtest on Real Binance 4H Data (6 Coins, `1,416` Days, `$1,000` Capital, `0.1%` Fee/Side)
 
-| กลยุทธ์ | เงินจบ 4 ปี | กำไรรวม (ROI) | เฉลี่ย/ปี (CAGR) | Max DD | ผลงานปีหมี 2026 |
+| Strategy | 4-Yr Ending Value | Total ROI | CAGR | Max DD | Bear 2026 Return |
 |---|---:|---:|---:|---:|---:|
-| **Momentum Rotation (Top-2 + EMA200)** | **`$7,675.27`** | **`+667.5%`** | **`+69.2%/ปี`** | **`46.4%`** | **`+3.5%`** |
-| Momentum Rotation (`Top-3` + EMA200) | `$7,614.63` | `+661.5%` | `+68.8%/ปี` | `43.9%` | `+4.4%` |
-| Rebalance เท่ากัน 6 เหรียญตลอด | `$2,348.81` | `+134.9%` | `+24.6%/ปี` | `63.3%` | `-46.2%` |
-| Buy & Hold (ถือ 6 เหรียญยาว) | `$1,874.66` | `+87.5%` | `+17.6%/ปี` | `68.0%` | — |
-| Rebalance 50/50 (6 เหรียญ / USDT) | `$1,679.70` | `+68.0%` | `+14.3%/ปี` | `37.6%` | `-24.8%` |
-| Rebalance 50/50 (BTC / USDT) | `$1,616.59` | `+61.7%` | `+13.2%/ปี` | `38.8%` | `-26.6%` |
+| **Momentum Rotation (`Top-2` + `EMA200`)** | **`$7,675.27`** | **`+667.5%`** | **`+69.2%/yr`** | **`46.4%`** | **`+3.5%`** |
+| Momentum Rotation (`Top-3` + `EMA200`) | `$7,614.63` | `+661.5%` | `+68.8%/yr` | `43.9%` | `+4.4%` |
+| Equal Rebalance (6 coins always held) | `$2,348.81` | `+134.9%` | `+24.6%/yr` | `63.3%` | `-46.2%` |
+| Buy & Hold (6 coins equal initial) | `$1,874.66` | `+87.5%` | `+17.6%/yr` | `68.0%` | — |
+| 50/50 Rebalance (6 coins / USDT) | `$1,679.70` | `+68.0%` | `+14.3%/yr` | `37.6%` | `-24.8%` |
+| 50/50 Rebalance (BTC / USDT) | `$1,616.59` | `+61.7%` | `+13.2%/yr` | `38.8%` | `-26.6%` |
 
-#### ผลตอบแทนรายปีของ Momentum Rotation (`Top-2`, `$1,000 -> $7,675.27`)
-- **ปี 2023:** `$1,000.00 -> $2,255.99` (`+125.6%`, Max DD `24.8%`)
-- **ปี 2024:** `$2,255.99 -> $4,874.62` (`+116.1%`, Max DD `46.4%`)
-- **ปี 2025:** `$4,874.62 -> $7,412.35` (`+52.1%`, Max DD `28.8%`)
-- **ปี 2026:** `$7,412.35 -> $7,675.27` (`+3.5%`, Max DD `17.6%`) — *รอดตลาดหมีและจบเป็นบวกได้ทุกปี (ดีกว่าชุด 4 เหรียญเดิมที่ได้ `$7,328.91`)*
+#### Yearly Returns of Momentum Rotation (`Top-2`, `$1,000 -> $7,675.27`)
+- **2023:** `$1,000.00 -> $2,255.99` (`+125.6%`, Max DD `24.8%`)
+- **2024:** `$2,255.99 -> $4,874.62` (`+116.1%`, Max DD `46.4%`)
+- **2025:** `$4,874.62 -> $7,412.35` (`+52.1%`, Max DD `28.8%`)
+- **2026:** `$7,412.35 -> $7,675.27` (`+3.5%`, Max DD `17.6%`) — *Survived the bear market positive in every calendar year (improving on the earlier 4-coin universe at `$7,328.91`).*
 
 ---
 
-## 2. โครงสร้างไฟล์ในโฟลเดอร์ `crypto_quant/`
+## 2. File Structure in `crypto_quant/`
 
-| ไฟล์ / โฟลเดอร์ | หน้าที่ |
+| File / Directory | Role |
 |---|---|
-| `rotation_signal.py` | **ไฟล์หลักใช้จริง:** รัน Backtest + คำนวณเงินต้นเป้าหมาย + **ออกสัญญาณจัดพอร์ตสัปดาห์นี้** |
-| `duckdb_store.py` | **Engine จัดเก็บ & คิวรีข้อมูล:** จัดการ Hive CSV (`DuckDB`) + รัน SQL (`--info`, `--sql`) |
-| `fetch_binance.py` | ดึงกราฟจริง `4h` จาก Binance Public API (`data-api.binance.vision`) มาเขียนเป็น Hive CSV |
-| `run_compare.py` | รันเทียบ 5 กลยุทธ์ (Buy & Hold, Static Grid, Trailing Grid, Trend Spot 1x, Trend Futures 3x) |
-| `backtest_grid.py` | เครื่องจำลอง Spot Grid (Static และ Trailing) พร้อมคำนวณค่าธรรมเนียม `0.1%` และจุดติดลบจริง |
-| `backtest_trend.py` | พอร์ตระบบ `DualRegime` Trend Breakout จาก MT5 มาเทสบน Crypto (Spot 1x / Futures 3x) |
-| `data/klines/` | **Monthly Hive CSV Data Lake** (`interval=4h/year=YYYY/month=MM/klines_YYYY-MM.csv` รวมทุกเหรียญรายเดือน เปิดดูได้ทันที) |
-| `MANUAL.md` | คู่มือการใช้งานฉบับนี้ |
+| `rotation_signal.py` | **Primary production script:** Runs backtest, calculates target capital, and **outputs this week's live signal** |
+| `duckdb_store.py` | **Storage & Query Engine:** Manages Monthly Hive CSVs in `DuckDB` and runs SQL (`--info`, `--sql`) |
+| `fetch_binance.py` | Downloads real `4h` OHLCV bars from Binance Public API (`data-api.binance.vision`) into Hive CSV |
+| `run_compare.py` | Compares 5 strategies (Buy & Hold, Static Grid, Trailing Grid, Trend Spot 1x, Trend Futures 3x) |
+| `backtest_grid.py` | Spot Grid simulator (Static & Trailing) with `0.1%` fees and drawdown tracking |
+| `backtest_trend.py` | `DualRegime` Trend Breakout strategy testbed (Spot 1x / Futures 3x) |
+| `data/klines/` | **Monthly Hive CSV Data Lake** (`interval=4h/year=YYYY/month=MM/klines_YYYY-MM.csv`, all coins combined per month) |
+| `MANUAL.md` | This user manual |
 
 ---
 
-## 3. คู่มือการใช้สคริปต์ (Script Usage & Commands)
+## 3. Script Usage & Commands
 
-> **สำคัญ:** เปิด Terminal/PowerShell ที่โฟลเดอร์หลัก `<workspace-root>` (ติดตั้ง DuckDB ครั้งเดียวด้วย `python -m pip install duckdb` ไม่ต้องลง `pandas` หรือ `pyarrow` เพิ่ม)
+> **Important:** Run commands from the **repository root** (one-time setup: `python -m pip install duckdb`; no `pandas` or `pyarrow` required).
 
-### คำสั่งใช้งานประจำสัปดาห์ (ใช้บ่อยที่สุด)
+### Weekly Production Commands
 
-1. **ดึงกราฟล่าสุดจาก Binance + ออกสัญญาณสัปดาห์นี้ (ทุน `$1,000`):**
+1. **Fetch latest Binance candles + generate this week's signal (`$1,000` portfolio):**
    ```powershell
    python crypto_quant/rotation_signal.py --fresh --capital 1000
    ```
-   *(สำคัญมาก: ต้องใส่ `--fresh` ทุกครั้งที่เช็กสัญญาณจริง ไม่งั้นสคริปต์จะอ่านไฟล์แคช Hive CSV เก่าใน `crypto_quant/data/klines/`)*
+   *(Important: Always pass `--fresh` when checking live signals; otherwise the script reads the cached Hive CSV files in `crypto_quant/data/klines/`.)*
 
-2. **ระบุมูลค่าพอร์ตจริงปัจจุบัน + คำนวณเงินต้นที่ต้องใช้เพื่อเป้าหมายวันละ `$30`:**
+2. **Specify your live portfolio size + calculate capital needed for `$30/day`:**
    ```powershell
    python crypto_quant/rotation_signal.py --fresh --capital 5000 --target-daily 30
    ```
 
-3. **จำลองและดูตัวเลขกู้/คืนหนี้สำหรับ Binance Cross Margin (เช่น `1.5x`):**
+3. **Simulate borrow/repay figures for Binance Cross Margin (e.g., `1.5x`):**
    ```powershell
    python crypto_quant/rotation_signal.py --fresh --capital 1000 --leverage 1.5 --borrow-apr 12
    ```
 
-4. **ทดลองปรับเงื่อนไข / ทดสอบจำนวนเหรียญ Top-K / เปลี่ยนรอบปรับพอร์ต:**
+4. **Experiment with lookbacks, Top-K holdings, and rebalance intervals:**
    ```powershell
    python crypto_quant/rotation_signal.py --fresh --top-k 1 --rebal-days 14
    python crypto_quant/rotation_signal.py --fresh --lookback 30
    python crypto_quant/rotation_signal.py --fresh --symbols BTCUSDT ETHUSDT SOLUSDT BNBUSDT XRPUSDT PAXGUSDT
    ```
 
-5. **อัปเดต Hive CSV / เช็กพาร์ติชันด้วย DuckDB SQL / รันเทียบ Grid vs Trend:**
+5. **Sync Hive CSVs / run DuckDB SQL queries / compare Grid vs Trend strategies:**
    ```powershell
    python crypto_quant/fetch_binance.py --force
    python crypto_quant/duckdb_store.py --info
@@ -93,144 +93,144 @@
    python crypto_quant/run_compare.py --capital 1000
    ```
 
-### ตาราง Flag ทั้งหมดของ `rotation_signal.py`
+### Complete `rotation_signal.py` Flag Reference
 
-| Flag | ค่าเริ่มต้น (Default) | ความหมาย |
+| Flag | Default | Description |
 |---|---|---|
-| `--symbols` | `BTCUSDT ETHUSDT SOLUSDT BNBUSDT XRPUSDT PAXGUSDT` | รายชื่อเหรียญในพอร์ต (ต้องมี `BTCUSDT` เสมอ) |
-| `--safe-asset` | `PAXGUSDT` | เหรียญหลบภัยที่ถือได้เมื่อ `BTC <= EMA200` (ถ้าคะแนน `> 0%`) |
-| `--top-k` | `2` | จำนวนเหรียญอันดับต้นที่ถือพร้อมกัน (`2` = แบ่งถือ 50/50) |
-| `--rebal-days` | `7` | รอบปรับพอร์ตทุกกี่วัน (ค่าแนะนำคือ `7` วัน) |
-| `--lookback` | `None` (ใช้ Ensemble `20/30/45` วัน) | กำหนดช่วงวัดโมเมนตัมเดี่ยว เช่น `30` (ถ้าไม่ใส่จะใช้ค่าเฉลี่ย 3 ช่วง) |
-| `--years` | `4.0` | จำนวนปีย้อนหลังที่ใช้คำนวณและ Backtest |
-| `--capital` | `1000.0` | เงินต้น/มูลค่าพอร์ตปัจจุบัน (USD) สำหรับคำนวณจำนวนเงินและเหรียญ |
-| `--target-daily` | `30.0` | เป้าหมายกำไรเฉลี่ยต่อวัน (USD) สำหรับเครื่องคิดเลขเงินต้น |
-| `--leverage` | `1.0` | ตัวคูณพอร์ต (`1.0` = Spot 1x, `1.5` = Cross Margin `1.5x` แนะนำไม่เกิน `1.5`) |
-| `--borrow-apr` | `12.0` | ดอกเบี้ยกู้ USDT ต่อปี (`%`) สำหรับจำลอง Cross Margin เมื่อ `--leverage > 1` |
-| `--fresh` | `False` | บังคับดาวน์โหลดแท่งเทียนล่าสุดจาก Binance ทับแคชเดิม |
+| `--symbols` | `BTCUSDT ETHUSDT SOLUSDT BNBUSDT XRPUSDT PAXGUSDT` | Coin universe (`BTCUSDT` must always be included) |
+| `--safe-asset` | `PAXGUSDT` | Defensive asset allowed when `BTC <= EMA200` (if score `> 0%`) |
+| `--top-k` | `2` | Number of top-ranked coins held simultaneously (`2` = `50% / 50%`) |
+| `--rebal-days` | `7` | Rebalance interval in days (recommended: `7`) |
+| `--lookback` | `None` (Ensemble `20/30/45`d) | Override with a single lookback window in days (e.g., `30`) |
+| `--years` | `4.0` | Lookback history in years for the backtest |
+| `--capital` | `1000.0` | Current portfolio value (USD) for position sizing |
+| `--target-daily` | `30.0` | Average daily profit target (USD) for the capital sizing calculator |
+| `--leverage` | `1.0` | Portfolio multiplier (`1.0` = Spot 1x, `1.5` = Cross Margin `1.5x`; do not exceed `1.5`) |
+| `--borrow-apr` | `12.0` | Annualized USDT borrow APR (`%`) when simulating `--leverage > 1` |
+| `--fresh` | `False` | Force download latest candles from Binance |
 
-### วิธีอ่านผลลัพธ์จากหน้าจอ Terminal
+### Reading the Terminal Output
 
-เมื่อรัน `python crypto_quant/rotation_signal.py --fresh --capital 1000` ให้โฟกัสส่วนล่างสุด **`=== สัญญาณสัปดาห์นี้ ===`**:
+After running `python crypto_quant/rotation_signal.py --fresh --capital 1000`, inspect the bottom signal section:
 
-1. **บรรทัด `สภาวะตลาด BTC`:**
-   - ถ้าขึ้น `ขาขึ้น (BTC > EMA200 -> ถือ Top-2 เหรียญบวก)` ➔ ตลาดเปิดไฟเขียวให้ถือเหรียญซิ่งได้
-   - ถ้าขึ้น `ขาลง/ป้องกันตัว (BTC <= EMA200 -> หนีเข้า PAXGUSDT หรือ USDT)` ➔ ตลาดปิดโหมดเสี่ยง ถือได้แค่ทองคำ `PAXG` (ถ้าบวก) หรือเงินสด `USDT`
-2. **ตารางคะแนน 20 วัน / 30 วัน / 45 วัน / คะแนนเฉลี่ย:**
-   - ดูช่อง **`คะแนนเฉลี่ย`** เป็นหลัก ตัวเลขต้องเป็น **`+` (บวก)** ถึงจะเข้าเกณฑ์ถือได้
-3. **บรรทัด `==> คำแนะนำจัดพอร์ตสัปดาห์นี้:`:**
-   - จะสรุปให้เสร็จสรรพเลยว่าสัปดาห์นี้ต้องถืออะไร กี่ `%` คิดเป็นเงินกี่ `$` และประมาณกี่เหรียญ
+1. **BTC Market Regime Line:**
+   - **Bull (`BTC > EMA200 -> Hold Top-2 positive coins`):** Risk-on; crypto momentum rotation active.
+   - **Bear / Defensive (`BTC <= EMA200 -> Rotate to PAXGUSDT or USDT`):** Risk-off; only `PAXGUSDT` (if positive) or `USDT` cash allowed.
+2. **Score Table (`20d` / `30d` / `45d` / `Avg Score`):**
+   - Check **`Avg Score`**: only coins with a **`+` (positive)** average score qualify.
+3. **Weekly Allocation Summary:**
+   - Lists the exact target symbols, percentage weights, USD amounts, and approximate coin quantities.
 
 ---
 
-## 4. คู่มือการเล่นจริงรายสัปดาห์ (Weekly Spot Playbook)
+## 4. Weekly Spot Playbook
 
-### ขั้นตอนเตรียมตัวครั้งแรก (ทำครั้งเดียว)
-1. **เลือกกระดานเทรด Spot ที่น่าเชื่อถือ:** เช่น Binance, OKX หรือ Bybit (มีคู่ `BTC/USDT`, `ETH/USDT`, `SOL/USDT`, `BNB/USDT`, `XRP/USDT` และ `PAXG/USDT` ครบ — บน Bitkub อาจไม่มี `PAXG/USDT`)
-2. **เตรียมเงินในกระเป๋า Spot Wallet เป็น `USDT`** (เช่น `$1,000`) — **ห้ามเปิด Futures / Margin / Leverage** ระบบนี้ออกแบบมาให้เทรด Spot 1x เท่านั้นเพื่อไม่ให้มีวันล้างพอร์ต
-3. **ตั้งวัน-เวลาเช็กพอร์ตประจำสัปดาห์ให้ตายตัว:** เช่น **ทุกวันอาทิตย์ เวลา 19:00–20:00 น.** หรือ **เช้าวันจันทร์ 07:05 น.** (หลังแท่ง 4H ปิดแท่ง 00:00 UTC) ใช้เวลาทำจริงแค่สัปดาห์ละ 5–10 นาที
+### One-Time Setup
+1. **Choose a reputable Spot exchange** listing all 6 pairs (`BTC/USDT`, `ETH/USDT`, `SOL/USDT`, `BNB/USDT`, `XRP/USDT`, `PAXG/USDT`), such as Binance, OKX, or Bybit.
+2. **Fund your Spot Wallet with `USDT`** (e.g., `$1,000`) — **keep Futures / Margin disabled**. Spot 1x guarantees zero liquidation risk.
+3. **Lock in a fixed weekly check time:** For example, **every Sunday 19:00–20:00 ICT** or **Monday 07:05 ICT** (just after the `00:00 UTC` 4H candle close). Execution takes 5–10 minutes per week.
 
-### ขั้นตอนลงมือทำจริง 4 สเต็ปทุกสัปดาห์
+### 4-Step Weekly Routine
 
-#### สเต็ปที่ 1: รันสคริปต์เช็กสัญญาณล่าสุด
-เปิด PowerShell ในโฟลเดอร์ `<workspace-root>` แล้วพิมพ์ (แก้ตัวเลขหลัง `--capital` ให้ตรงกับมูลค่าพอร์ตจริงรวมในกระดานตอนนี้):
+#### Step 1: Generate the Latest Signal
+From the **repository root**, pass your actual live exchange balance (coins + USDT combined) to `--capital`:
 ```powershell
 python crypto_quant/rotation_signal.py --fresh --capital 1000
 ```
 
-#### สเต็ปที่ 2: ดูว่าสัปดาห์นี้ตก "เคสไหน" ใน 3 เคส
-- **เคส 1 — ตลาดหมี & ทุกตัวคะแนนติดลบ:**
-  - สัญญาณ: `ถือเงินสด USDT 100%`
-  - สิ่งที่ต้องทำ: ถ้าในพอร์ตยังถือเหรียญค้างอยู่ ให้ขายเป็น `USDT` ทั้งหมดแล้วอยู่เฉยๆ (เอา `USDT` ไปฝาก Flexible Earn กินดอกเบี้ยระหว่างรอก็ได้ แต่อย่าเอาไปล็อกยาวจนถอนมาซื้อรอบหน้าไม่ทัน)
-- **เคส 2 — ตลาดหมี (`BTC <= EMA200`) แต่ทอง `PAXGUSDT` คะแนนเป็นบวก:**
-  - สัญญาณ: `PAXGUSDT: 100%`
-  - สิ่งที่ต้องทำ: ขายเหรียญอื่นเป็น `USDT` แล้วซื้อ `PAXG/USDT` ถือไว้ 100%
-- **เคส 3 — ตลาดขาขึ้น (`BTC > EMA200`):**
-  - สัญญาณ: ให้ถือ **`Top-2` ที่คะแนนเป็นบวกอย่างละ `50% / 50%`** (เช่น `SOLUSDT 50%` + `BTCUSDT 50%` หรือถ้ามีบวกแค่ตัวเดียว ให้ถือตัวนั้น `100%`)
+#### Step 2: Identify Which of the 3 Cases Applies
+- **Case 1 — Bear Market & All Scores Negative:**
+  - Signal: `Hold 100% USDT Cash`
+  - Action: Sell any remaining coin holdings into `USDT` and wait. (You may place `USDT` in a flexible yield account, but never lock it in fixed-term products that prevent next week's deployment.)
+- **Case 2 — Bear Market (`BTC <= EMA200`) & Gold `PAXGUSDT` Positive:**
+  - Signal: `PAXGUSDT: 100%`
+  - Action: Sell other coins into `USDT` and buy `PAXG/USDT` (`100%`).
+- **Case 3 — Bull Market (`BTC > EMA200`):**
+  - Signal: Hold **`Top-2` positive coins at `50% / 50%`** (e.g., `SOLUSDT 50%` + `BTCUSDT 50%`; if only 1 coin is positive, hold it `100%`).
 
-#### สเต็ปที่ 3: ลำดับการกดคำสั่งซื้อขายในแอป (ลดค่าธรรมเนียมและลดความผิดพลาด)
-1. **เช็กก่อนว่าต้องสลับตัวไหม:** ถ้า Top-2 สัปดาห์นี้ **"เหมือนเดิมเป๊ะ"** กับที่ถืออยู่แล้ว และสัดส่วนยังไม่เพี้ยนมาก (ยังอยู่แถว `45%–55%` ต่อตัว) **ไม่ต้องกดซื้อขายให้เสียค่าฟีฟรี** ปิดแอปได้เลย
-2. **ถ้าต้องเปลี่ยนตัว ให้ "ขาย" ก่อน "ซื้อ" เสมอ:**
-   - ขายตัวที่หลุดโผ (หรือขายส่วนที่เกินจาก `50%`) ให้กลับมาเป็น `USDT` ก่อน
-   - แล้วค่อยเอา `USDT` ไปซื้อตัวเป้าหมายใหม่ให้ได้สัดส่วนใกล้ `50% / 50%`
-3. **เลือกประเภทคำสั่ง:**
-   - `BTC`, `ETH`, `SOL` สำหรับพอร์ต `$500–$5,000` ใช้ `Limit` ตั้งจ่อราคาตลาด (หรือ `Market` ได้เลย สเปรดแคบมาก)
-   - `PAXG` สภาพคล่องบนกระดานบางกว่าเล็กน้อย แนะนำใช้ **`Limit Order`** ตั้งรับที่แถว Bid/Ask ปัจจุบัน
+#### Step 3: Order Placement Sequence (Minimize Fees & Slippage)
+1. **Check if any change is needed:** If this week's `Top-2` matches your current holdings and weights are still roughly balanced (e.g., `45%–55%` each), **place zero trades** and close the app.
+2. **Always Sell before Buying when rotating:**
+   - Sell dropped coins (or trim overweight positions above `50%`) back into `USDT` first.
+   - Then deploy `USDT` into the new target coins to restore `50% / 50%` weights.
+3. **Order types:**
+   - For `BTC`, `ETH`, `SOL` (`$500–$5,000` orders), tight `Limit` or `Market` orders have minimal spread.
+   - For `PAXG`, order books are slightly thinner — prefer **`Limit Orders`** near the current best bid/ask.
 
-#### สเต็ปที่ 4: จดบันทึกพอร์ตรายสัปดาห์
-จดสั้นๆ ไว้ในโน้ตหรือ Excel เพื่อคุมวินัย: `วันที่ | มูลค่าพอร์ตรวม (USDT) | ถือเหรียญอะไร | สภาวะ BTC`
+#### Step 4: Log Your Weekly Check
+Maintain a simple spreadsheet/note to enforce discipline: `Date | Total Portfolio (USDT) | Holdings | BTC Regime`.
 
 ---
 
-## 5. การคุมความเสี่ยงและบริหารเงินต้น (`$30/วัน`)
+## 5. Risk Management & Capital Sizing (`$30/day`)
 
-### ความจริงเรื่องเป้าหมาย `$30/วัน`
-- ระบบ Spot Trend/Rotation **ไม่ได้จ่ายเงิน `$30` เท่ากันทุกวันเหมือนเงินเดือน** ช่วงตลาดซบเซา 3–6 เดือนอาจแทบไม่ขยับหรือมีย่อตัว แต่จะมาทำกำไรก้อนใหญ่รวดเดียวตอนตลาดกระทิงวิ่งแรง (`+55%` ถึง `+173%` ต่อปี)
-- จากผล Backtest (`CAGR +69.2%/ปี` บน 6 เหรียญ) หาก **เผื่อปลอดภัยลดความคาดหวังลง 30% เหลือ `48.4%/ปี`**:
+### The Reality of Targeting `$30/day`
+- Spot Trend/Rotation **does not pay `$30` smoothly every day like a paycheck**. Sideways periods lasting 3–6 months may hover flat or draw down, while strong bull legs deliver concentrated yearly gains (`+52%` to `+126%`+ per year).
+- Starting from the 6-coin backtest **`CAGR +69.2%/yr`** and applying a **30% safety haircut -> `48.4%/yr`**:
 
-| เป้าหมายเฉลี่ย | ยอดกำไรที่ต้องทำต่อปี | ทุนพอร์ตที่ต้องใช้ (คิดที่ 48.4%/ปี) | ต้องเติมเพิ่มจาก `$1,000` อีก |
+| Average Target | Required Annual Profit | Required Capital (`@ 48.4%/yr`) | Additional Funding Beyond `$1,000` |
 |---|---:|---:|---:|
-| เฉลี่ยวันละ **`$30`** (คิด 250 วันทำการ) | `$7,500 / ปี` | **`~$15,489`** | **`+$14,489`** |
-| เฉลี่ยวันละ **`$30`** (คิดทุกวัน 365 วัน) | `$10,950 / ปี` | **`~$22,614`** | **`+$21,614`** |
+| **`$30/day`** (250 trading days) | `$7,500 / yr` | **`~$15,489`** | **`+$14,489`** |
+| **`$30/day`** (365 calendar days) | `$10,950 / yr` | **`~$22,614`** | **`+$21,614`** |
 
-- **ถ้าตอนนี้มีทุนเริ่มต้น `$1,000`:** ให้ใช้ `$1,000` นี้รันเก็บชั่วโมงบินและพิสูจน์วินัยจริง 3–6 เดือนก่อน (และทยอย DCA เติมทุนเข้าพอร์ตเพิ่มเมื่อมั่นใจระบบ) อย่าเร่งเอา `$1,000` ไปอัด Futures เพื่อหวังวันละ `$30` เด็ดขาด เพราะเสี่ยงล้างพอร์ตสูงมาก
+- **If starting with `$1,000`:** Trade `$1,000` live for 3–6 months first to build execution discipline (and DCA additional savings once comfortable). Never force `$1,000` into high-leverage Futures chasing `$30/day`—that ends in liquidation.
 
-### โหมดลดแรงเหวี่ยง (`70 / 30` สำหรับคนไม่ชอบเห็นพอร์ตย่อลึก)
-- ระบบ Rotation เต็มพอร์ต 100% เคยมีช่วงย่อลึกสุดในขาขึ้น **`Max DD 46.4%`** (ปี 2024)
-- ถ้าอยากให้พอร์ตนิ่งขึ้น รับแรงเหวี่ยงไหวสบายๆ: ให้แยกเงิน **`30%` เก็บเป็น `USDT`/`PAXG` นิ่งๆ ตลอดเวลา** แล้วเอาเงินอีก **`70%`** มาใส่หลัง `--capital` เพื่อเล่น Rotation ตามสคริปต์ (วิธีนี้จะลด MaxDD ลงมาแถว `~32%` โดยยังได้รอบวิ่งขาขึ้นส่วนใหญ่) — หรือใช้ `--top-k 3` เพื่อกระจายถือ 3 ตัว (ลด DD เหลือ `43.9%`)
+### Lower-Drawdown Mode (`70 / 30` Core Buffer)
+- Full-allocation rotation experienced a **`46.4%` Max DD** during 2024 bull-market pullbacks.
+- If you want smoother equity swings: keep **`30%` permanently parked in `USDT` / `PAXG`** and pass only **`70%`** to `--capital` (cutting Max DD to around `~32%` while capturing most of the upside)—or use `--top-k 3` to diversify across 3 coins (`43.9%` Max DD).
 
-### กฎเหล็ก 3 ข้อของคนรันระบบ
-1. **ห้ามสวนสัญญาณตอนตลาดหมี:** ถ้า `rotation_signal.py` บอกให้ถือ `USDT 100%` ห้ามแอบช้อนเหรียญตอนเห็นข่าวหรือกราฟเด้งระหว่างสัปดาห์
-2. **ห้ามทิ้งระบบตอนตลาดไซด์เวย์:** ระบบ Trend/Rotation จะมีช่วงน่าเบื่อ 2–4 เดือนที่สลับเข้าสลับออกแล้วกำไรยังไม่ไปไหน ต้องอดทนรอจังหวะเทรนด์ใหญ่
-3. **ห้ามเติม Leverage เข้ามาในระบบนี้:** เสน่ห์ของ Spot 1x คือ **ไม่มีวันโดน Liquidate** ถึงผิดทางก็มีเบรกหนีเข้า `USDT` ให้เสมอ
+### 3 Iron Rules
+1. **Never fight a Bear Signal:** When `rotation_signal.py` calls for `100% USDT`, never catch falling knives mid-week on news or bounces.
+2. **Never abandon the rules during chop:** Trend/Rotation strategies endure dull 2–4 month sideways ranges before catching the next major trend leg.
+3. **Never add excessive leverage:** Spot `1x` guarantees **zero liquidation** and always lets you exit to `USDT`.
 
 ---
 
-## 6. ความรู้เสริม: การใช้ Leverage บน Binance Cross Margin vs Futures (`1.0x–3.0x`)
+## 6. Reference: Leverage on Binance Cross Margin vs Futures (`1.0x–3.0x`)
 
-> **คำเตือนสำคัญ:** ตารางนี้ทำไว้เป็น **คลังความรู้และการประเมินความเสี่ยง** สำหรับมือใหม่แนะนำให้เริ่มที่ **`Spot 1.0x`** เสมอ
+> **Important Warning:** This section is provided strictly for **risk education**. Beginners should always run **`Spot 1.0x`**.
 
-### 1) ทำไม `3x` ถึงใช้กับระบบนี้ไม่ได้? (ผล Backtest Cross Margin จริง 4 ปี)
-จำลองบนข้อมูลจริง `4h` 4 ปี (`$1,000`, คิดไส้เทียน Low 4H, โดนบังคับล้างที่ Margin Level `<= 1.10`, ค่าธรรมเนียมล้าง `2%`, ดอกเบี้ยกู้ USDT `12%/ปี`):
+### 1) Why `3x` Fails on This Strategy (4-Year Cross Margin Backtest)
+Simulated on real `4h` candles over 4 years (`$1,000`, checking intra-bar 4H wicks, forced liquidation at `Margin Level <= 1.10`, `2%` liquidation fee, `12%` APR USDT borrow interest):
 
-| Leverage | เงินจบ 4 ปี | กำไรรวม (ROI) | เฉลี่ย/ปี (CAGR) | Max DD | ดอกเบี้ยที่จ่าย | โดน Liquidate |
+| Leverage | 4-Yr Ending Value | Total ROI | CAGR | Max DD | Interest Paid | Liquidations |
 |---|---:|---:|---:|---:|---:|---|
-| **`1.0x` (Spot ธรรมดา)** | **`$7,675.27`** | `+667.5%` | `+69.2%/ปี` | **`46.4%`** | `$0.00` | **`0 ครั้ง`** |
-| **`1.5x` (Cross Margin)** | **`$13,153.93`** | `+1,215.4%` | `+94.4%/ปี` | `64.2%` | `$1,250.08` | **`0 ครั้ง`** |
-| `2.0x` (Cross Margin) | `$18,642.50` | `+1,764.2%` | `+112.7%/ปี` | `78.0%` | `$3,573.23` | `0 ครั้ง` *(เฉียดตาย)* |
-| `2.5x` (Cross Margin) | `$3,744.75` | `+274.5%` | `+40.6%/ปี` | `95.8%` | `$2,391.09` | **`1 ครั้ง (2025-02-03)`** |
-| **`3.0x` (Cross Margin)** | **`$0.00`** | **`-100.0%`** | `-100.0%/ปี` | **`100.0%`** | `$1,216.75` | **`2 ครั้ง (2024-08-05, 2025-02-03)`** |
+| **`1.0x` (Standard Spot)** | **`$7,675.27`** | `+667.5%` | `+69.2%/yr` | **`46.4%`** | `$0.00` | **`0`** |
+| **`1.5x` (Cross Margin)** | **`$13,153.93`** | `+1,215.4%` | `+94.4%/yr` | `64.2%` | `$1,250.08` | **`0`** |
+| `2.0x` (Cross Margin) | `$18,642.50` | `+1,764.2%` | `+112.7%/yr` | `78.0%` | `$3,573.23` | `0` *(near-death)* |
+| `2.5x` (Cross Margin) | `$3,744.75` | `+274.5%` | `+40.6%/yr` | `95.8%` | `$2,391.09` | **`1 (2025-02-03)`** |
+| **`3.0x` (Cross Margin)** | **`$0.00`** | **`-100.0%`** | `-100.0%/yr` | **`100.0%`** | `$1,216.75` | **`2 (2024-08-05, 2025-02-03)`** |
 
-- **สรุปเหตุผลที่ `2.5x–3.0x` พัง:** แค่โดนไส้เทียนทุบแรงกลางสัปดาห์ (เช่นวันที่ `2024-08-05` และ `2025-02-03`) พอร์ต `3x` จะร่วงแตะ `Margin Level <= 1.10` จน **ล้างพอร์ตหมดตัวเหลือ `$0.00`**
-- **เพดานสูงสุดที่รอดได้จริง:** คือ **ไม่เกิน `1.5x`** (ต้องรับ **`Max DD ~64.2%`** ให้ได้ด้วย!)
+- **Why `2.5x–3.0x` blows up:** Sharp mid-week flash wicks (such as `2024-08-05` and `2025-02-03`) push `3x` below `Margin Level <= 1.10`, wiping the account to **`$0.00`**.
+- **Hard survival ceiling:** **At most `1.5x`**—and even then, you must stomach a **`~64.2%` Max DD**.
 
-### 2) วิธีทำ `1.5x` จริงๆ บนบัญชี Binance Cross Margin `3x` / `5x`
-บน Binance ไม่มีปุ่มเขียนว่า `1.5x` แต่ `3x`/`5x` เป็นแค่ **เพดานวงเงินกู้สูงสุด** — วิธีทำ `1.5x` (ตัวอย่างทุน `$1,000`):
-1. โอนเงินทุน `$1,000 USDT` เข้ากระเป๋า **Cross Margin**
-2. กด **Borrow** ยืมเพิ่มมาแค่ **`$500 USDT`** (ครึ่งเดียวของทุนตัวเอง)
-3. ซื้อเหรียญเป้าหมายรวม **`$1,500 USDT`** (เช่น `Top-2` ตัวละ `$750`) — ได้ **Margin Level เริ่มต้น `3.00`** ต้องร่วงเกิน `-60%` ถึงจะใกล้โดนล้าง
-4. **สำคัญมาก:** เมื่อสคริปต์สั่งถือ **`USDT 100%`** ให้ขายเหรียญทั้งหมด แล้วกดปุ่ม **`Repay` คืนหนี้ `$500` (+ ดอกเบี้ย) ให้หนี้เหลือ `0` ทันที** เพื่อหยุดดอกเบี้ยรายชั่วโมงระหว่างรอตลาดหมีจบ
+### 2) How to Construct True `1.5x` on a Binance `3x`/`5x` Cross Margin Account
+Binance labels accounts `3x` or `5x` as maximum credit limits, not fixed multipliers. To size **`1.5x`** on `$1,000` equity:
+1. Transfer `$1,000 USDT` into your **Cross Margin** wallet.
+2. Manually **Borrow** only **`$500 USDT`** (`0.5x` equity).
+3. Buy **`$1,500 USDT`** total of target coins (`$750` each for `Top-2`) — starting **Margin Level = `3.00`**, requiring a >`60%` crash to approach liquidation.
+4. **Critical rule:** Whenever the signal flips to **`USDT 100%`**, sell all coins and immediately click **`Repay`** to clear the `$500` debt (+ accrued interest) back to `0`, eliminating hourly interest during bear markets.
 
-### 3) เทียบค่าดอกเบี้ย: Cross Margin `1.5x` vs Perpetual Futures `1.5x`
-หลายคนเข้าใจผิดว่า Futures ถูกกว่า แต่ตอน **ตลาดกระทิงแรง** (ช่วงที่ระบบเราถือเหรียญพอดี) **Cross Margin `1.5x` ถูกกว่า Futures ถึง 3 เท่า**:
+### 3) Carry Cost Comparison: Cross Margin `1.5x` vs Perpetual Futures `1.5x`
+During **strong bull runs** (precisely when this momentum system holds coins), **Cross Margin `1.5x` costs ~3x less carry than Perpetual Futures**:
 
-| ช่องทาง (ถือของ `$1,500` บนทุน `$1,000`) | คิดดอกเบี้ยจากฐานไหน? | กระทิงปกติ (~11%/ปี) | กระทิงเดือด (~30%/ปี) |
+| Venue (`$1,500` exposure on `$1,000` equity) | Interest / Funding Base | Normal Bull (~11%/yr) | Overheated Bull (~30%/yr) |
 |---|---|---|---|
-| **Spot `1.0x`** (ถือ `$1,000`) | ไม่เสียดอก | **`$0 / ปี`** | **`$0 / ปี`** |
-| **Cross Margin `1.5x`** (กู้ `$500`) | คิดเฉพาะ **ยอดที่กู้ (`$500`)** *(ทุนตัวเองฟรี)* | ~$55 / ปี (`5.5%` ของทุน) | ~$150 / ปี (`15%` ของทุน) |
-| **Perp Futures `1.5x`** (Long `$1,500`) | คิด Funding Rate จาก **ทั้งก้อน (`$1,500`)** | ~$165 / ปี (`16.5%` ของทุน) | **~$450 / ปี (`45%` ของทุน!)** |
+| **Spot `1.0x`** (`$1,000` held) | Zero borrowing | **`$0 / yr`** | **`$0 / yr`** |
+| **Cross Margin `1.5x`** (Borrow `$500`) | Charged **only on borrowed `$500`** *(own `$1,000` is free)* | ~$55 / yr (`5.5%` of equity) | ~$150 / yr (`15%` of equity) |
+| **Perp Futures `1.5x`** (Long `$1,500`) | Funding rate charged on **full `$1,500` notional** | ~$165 / yr (`16.5%` of equity) | **~$450 / yr (`45%` of equity!)** |
 
 ---
 
-## 7. ปัญหาที่พบบ่อย (Troubleshooting / FAQ)
+## 7. Troubleshooting / FAQ
 
-- **Q: ทำไมรันแล้ววันที่อัปเดตยังเป็นวันเดิม ไม่ยอมเปลี่ยนตามราคาวันนี้?**
-  - **A:** ลืมใส่ `--fresh` ครับ ถ้าไม่ใส่ สคริปต์จะอ่านไฟล์แคช Hive CSV เก่าใน `crypto_quant/data/klines/` เพื่อความเร็วในการเทส ให้รัน `python crypto_quant/rotation_signal.py --fresh`
-- **Q: กระดานที่ใช้เทรดไม่มีคู่ `PAXGUSDT` ต้องทำอย่างไร?**
-  - **A:** ถ้าสคริปต์สั่งให้ถือ `PAXGUSDT` ให้เปลี่ยนเป็นถือ **`USDT` เงินสด** แทน (ปลอดภัยกว่าเล็กน้อย แค่ไม่ได้ลุ้นกำไรตอนทองขึ้น) หรือใส่ `--safe-asset USDT` ไม่แนะนำให้เปลี่ยนไปถือเหรียญซิ่งตอน `BTC <= EMA200`
-- **Q: ถอด `BTCUSDT` ออกจาก `--symbols` ได้ไหม?**
-  - **A:** ไม่ได้ครับ สคริปต์จะฟ้อง Error ทันที เพราะตัวกรองตลาดใหญ่ต้องใช้ราคา `BTCUSDT` เทียบกับ `EMA200` เสมอ (ถึงคุณไม่ได้ถือ BTC เอง ก็ยังต้องมีไว้เป็นตัวบอกสภาพอากาศตลาด)
-- **Q: เงินเศษเหลือนิดหน่อย (`$1–$5`) กดซื้อ/ขายใน Binance ไม่ได้?**
-  - **A:** กระดาน Spot ส่วนใหญ่กำหนดขั้นต่ำต่อออเดอร์ที่ `$5–$10` (`Min Notional`) ถ้าสัดส่วนเพี้ยนนิดหน่อยหรือมีเศษเหรียญหลักดอลลาร์ติดกระเป๋าอยู่ ให้ปล่อยผ่านหรือกดฟีเจอร์ *Convert Small Balance to BNB/USDT* ของกระดานแทน ไม่จำเป็นต้องปรับให้เป๊ะระดับเซ็นต์
-- **Q: กดปรับพอร์ตช้าหรือเร็วกว่ากำหนด 1 วันได้ไหม?**
-  - **A:** ได้ครับ จะปรับวันเสาร์ อาทิตย์ หรือเช้าวันจันทร์ก็ได้ ไม่กระทบภาพรวมระยะยาว ขอแค่ **รักษาวินัยสัปดาห์ละ 1 ครั้งสม่ำเสมอ** และใช้ข้อมูลล่าสุด (`--fresh`) ณ ตอนจะกดซื้อขายจริง
+- **Q: Why does the latest date stay unchanged when I run the script?**
+  - **A:** You omitted `--fresh`. Without `--fresh`, the script reads local cached Hive CSVs in `crypto_quant/data/klines/` for fast testing. Run `python crypto_quant/rotation_signal.py --fresh`.
+- **Q: What if my exchange doesn't list `PAXGUSDT`?**
+  - **A:** Hold **`USDT` cash** whenever the signal selects `PAXGUSDT` (slightly safer, simply without gold upside), or pass `--safe-asset USDT`. Do not substitute risky altcoins while `BTC <= EMA200`.
+- **Q: Can I remove `BTCUSDT` from `--symbols`?**
+  - **A:** No. The script requires `BTCUSDT` to compute the market-wide `BTC EMA200` regime gate—even when `BTCUSDT` is not ranked in the `Top-2` holdings.
+- **Q: Leftover dust (`$1–$5`) fails Binance's minimum order size?**
+  - **A:** Most Spot pairs enforce a `$5–$10` `Min Notional`. Small residual amounts or tiny drift (`48% / 52%`) can safely be left alone or swept using the exchange's *Convert Small Balance to BNB/USDT* tool.
+- **Q: Does rebalancing one day early or late break the strategy?**
+  - **A:** No. Shifting between Saturday evening, Sunday, or Monday morning makes negligible long-term difference—just stay consistent **once per week** and always run with `--fresh` right before placing orders.
