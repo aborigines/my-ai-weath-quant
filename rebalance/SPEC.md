@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-15 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-16 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–15)
+## 9. Implementation Roadmap (Phases 1–16)
 
-Phases 1-15 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-16 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -334,3 +334,4 @@ Phases 1-15 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 13** | Cloudflare Worker in JavaScript | Replace the Rust `workers-rs` worker with a dependency-free JS worker (`src/index.js`): same `/api/db` (R2 + ETag), config-driven `/api/live`, HMAC cookie auth (`QUANT_PASS`/`AUTH_SECRET`), ASSETS serving; delete `cloudflare/Cargo.*` and `src/lib.rs`; `wrangler.toml` drops the `worker-build` command. Engine WASM stays Rust. Re-run all verification gates. |
 | **Phase 14** | Basket Toggle Stability | Basket chips toggle via one canonical class set (no conflicting background/text classes), and page/aside scroll positions are preserved across re-renders so changing the basket does not collapse or jump the layout. |
 | **Phase 15** | Empty-Basket State | Deselecting the last basket chip shows the localized empty-basket message (not the generic no-results text) and clears the cached response so FX/display refreshes cannot resurrect stale results. |
+| **Phase 16** | Keep Layout Mounted (Less Flicker) | During recomputation the previous results stay mounted (dimmed + `aria-busy`) instead of blanking; the equity-curve container keeps a stable minimum height, and control re-renders preserve aside scroll and keyboard focus. |

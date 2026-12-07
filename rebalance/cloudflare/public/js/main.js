@@ -161,6 +161,7 @@ function renderControlsNow() {
   if (!market || !controlsEl()) return;
   const aside = el('controls-bar');
   const asideScroll = aside?.scrollTop || 0;
+  const activeId = document.activeElement?.id || '';
   renderControls(controlsEl(), {
     t,
     markets,
@@ -180,6 +181,7 @@ function renderControlsNow() {
     }
   });
   if (aside) aside.scrollTop = asideScroll;
+  if (activeId) document.getElementById(activeId)?.focus({ preventScroll: true });
 }
 
 function renderLastResults(runMs = 0) {
@@ -225,6 +227,13 @@ async function runActive() {
   }
   const syncBtn = el('sync-btn');
   if (syncBtn) syncBtn.disabled = true;
+  const resEl = resultsEl();
+  if (resEl) {
+    // Keep the previous layout mounted (dimmed) instead of blanking it,
+    // so recomputes do not collapse/flash the whole results column.
+    resEl.classList.add('opacity-50', 'pointer-events-none');
+    resEl.setAttribute('aria-busy', 'true');
+  }
   setStatus(t('status.loadingSqlite'));
   const t0 = performance.now();
   try {
@@ -271,6 +280,10 @@ async function runActive() {
     }
   } finally {
     if (syncBtn) syncBtn.disabled = false;
+    if (resEl) {
+      resEl.classList.remove('opacity-50', 'pointer-events-none');
+      resEl.removeAttribute('aria-busy');
+    }
   }
 }
 
