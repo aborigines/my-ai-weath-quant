@@ -112,7 +112,7 @@
   "eng.daily.errNoAssets": "ไม่มีสินทรัพย์ที่เลือกได้ในตะกร้านี้",
   "eng.daily.errNoData": "ไม่มีข้อมูลรายวันสำหรับตลาดที่เลือก",
   "eng.daily.errRegime": "ไม่มีข้อมูลสินทรัพย์กำหนดทิศทางตลาด",
-  "eng.daily.hurdleName": "เส้นกั้น {sym}",
+  "eng.daily.hurdleName": "เส้นกั้น {symbol}",
   "eng.daily.hurdleRole": "เส้นกั้น (T-Bill)",
   "eng.daily.noteMmf": "พักเงินตลาดเงิน (ผลตอบแทนคงที่)",
   "eng.daily.noteSpot": "หมุนพอร์ตแบบสปอต ไม่มีเลเวอเรจ",

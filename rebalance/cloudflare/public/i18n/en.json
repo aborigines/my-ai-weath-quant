@@ -112,7 +112,7 @@
   "eng.daily.errNoAssets": "No selectable assets in this market basket",
   "eng.daily.errNoData": "No daily data for the selected market",
   "eng.daily.errRegime": "Regime symbol data missing",
-  "eng.daily.hurdleName": "Hurdle {sym}",
+  "eng.daily.hurdleName": "Hurdle {symbol}",
   "eng.daily.hurdleRole": "Hurdle (T-Bill)",
   "eng.daily.noteMmf": "Money-market park (fixed yield)",
   "eng.daily.noteSpot": "Spot rotation, no leverage",

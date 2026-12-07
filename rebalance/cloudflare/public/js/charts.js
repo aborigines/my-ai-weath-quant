@@ -130,7 +130,7 @@ export function renderResults(container, response, ctx) {
       .map((s) => {
         const rets = (s.returns_pct || []).map((v) => `<td class="mono-num text-right ${pctClass(v)}">${fmtPct(v)}</td>`).join('');
         return `<tr class="${s.selected ? 'font-bold' : ''}">
-          <td class="font-bold">${escapeHtml(s.code)}${s.selected ? ' <span class="badge badge-xs badge-success">Top-${response.top_k}</span>' : ''}</td>
+          <td class="font-bold">${escapeHtml(decodeTokens(s.code || ''))}${s.selected ? ' <span class="badge badge-xs badge-success">Top-${response.top_k}</span>' : ''}</td>
           <td>${escapeHtml(decodeTokens(s.role || ''))}</td>
           <td class="mono-num text-right">${escapeHtml(fmtMoney(s.price, response.currency))}</td>
           ${rets}
