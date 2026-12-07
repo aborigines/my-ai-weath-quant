@@ -14,7 +14,7 @@
 | **Scope** | Dashboard-only rebalance signals, target allocations & simulations; 100% 1x Spot | No auto-trading, no leverage/margin/borrow APR/liquidation, no RMF/alt-code mode |
 | **Config** | Drive markets, assets, fees & FX from `config/markets.json` (kept byte-identical to `cloudflare/public/config/markets.json`) | Never hardcode markets, tickers, or fees in Rust, Worker, or JS |
 | **Dependencies** | Python stdlib only (`prep-data/`); dependency-free JS Worker (`cloudflare/`); browser ESM + SRI-pinned CDNs (`sql-wasm.js`, `echarts`) | No `pandas`/`pyarrow`, no npm packages or Rust in `cloudflare/`, no frontend bundler |
-| **UI & Styling** | DaisyUI v5 default classes/tokens; Apache ECharts (token-themed); Flowbite outline SVG icons; mobile-first (`<lg` stacked, >=40px coarse touch targets, >=12px text) | No hardcoded hex/`rgb()`/palette colors, no custom CSS over DaisyUI colors, no hand-drawn SVG charts/icons, no inline `onclick=`, no hover-only actions |
+| **UI & Styling** | DaisyUI v5 default classes/tokens; Apache ECharts (token-themed); Flowbite outline SVG icons; mobile-first (`<lg` stacked, >=40px coarse touch targets, >=12px text); multi-part info copy as intro + bullets | No hardcoded hex/`rgb()`/palette colors, no v4 `*-bordered` classes (v5 borders by default), no custom CSS over DaisyUI colors, no hand-drawn SVG charts/icons, no inline `onclick=`, no hover-only actions, no run-on-paragraph info modals |
 | **Encoding & i18n** | UTF-8 (no BOM), Unix `LF`, `kebab-case` filenames; strict 1:1 `en.json` / `th.json`; Rust emits `[[@@key|k=v]]` tokens; Thai uses `ค่าธรรมเนียม` | No BOM/CRLF/mojibake, no hardcoded Thai in Rust/Worker/JS, never write `ฟี` for fee |
 
 ---
@@ -87,7 +87,7 @@
   3. **Trigger Mode:** `Signal-Driven` (`Switch Buffer %`) or `Calendar` (`Rebalance Days`). Switching to `Calendar` opens **Advanced** and switching to `Signal-Driven` folds it — only when `modeChanged` is true.
   4. **Core Inputs (`grid-cols-2`):** `Initial Capital` (entered in active display currency `$`/`฿`, min `10`, converted via FX rate) and `Top-K` (capped to selected basket size). Uninvested slots stay in fiat `Cash` (no Cash Park dropdown).
   5. **Advanced (`<details>`):** Period (`type="month"` Start/End), `Monthly DCA` (display currency), and Fee Overrides.
-  - Every labeled control group places a proportional `(i)` Flowbite info button (`ghost`, `text-base-content`, desktop `w-5 h-5`, mobile >=40px) beside its label (`gap-1`) opening one shared DaisyUI info modal.
+  - Every labeled control group places a proportional `(i)` Flowbite info button (`ghost`, `text-base-content`, desktop `w-5 h-5`, mobile >=40px) beside its label (`gap-1`) opening one shared DaisyUI info modal; multi-part explanations use one-line intro + `<ul>` bullets.
 - **Results Panel (keep mounted on recompute/empty basket — zero flicker):**
   - **Decision Hero Card:** `border-l-4` Bull/Bear accent, solid badges, action headline, target allocations (cash card label is `Cash`).
   - **Spot KPIs:** Final Equity shows opposite-currency FX equivalent; `Switches / Fees`; `.mono-num` on all numbers.
