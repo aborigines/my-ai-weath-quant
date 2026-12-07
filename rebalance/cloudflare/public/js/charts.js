@@ -170,7 +170,8 @@ export function renderResults(container, response, ctx) {
         <tbody>${monthlyRows.map((r) => {
           let transferHtml = `<span class="badge badge-xs badge-ghost">${escapeHtml(t('monthly.hold'))}</span>`;
           if (r.isFirst) {
-            transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="badge badge-xs badge-info badge-soft font-bold">${escapeHtml(t('monthly.start'))}</span><span class="mono-num font-bold">${escapeHtml(fmtMoney(response.capital, response.currency))}</span></span>`;
+            const firstBuy = response.active_assets?.[0] || r.inList[0] || '';
+            transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="badge badge-xs badge-info badge-soft font-bold">${escapeHtml(t('monthly.start'))}</span><span class="mono-num font-bold">${escapeHtml(fmtMoney(response.capital, response.currency))}</span>${firstBuy ? `<span>→</span>${fmtAssetBadges([firstBuy], 'badge-success badge-soft font-bold')}` : ''}</span>`;
           } else if (r.changed) {
             if (r.outList.length > 0 && r.inList.length > 0) {
               transferHtml = `<span class="inline-flex flex-wrap items-center gap-1">${fmtAssetBadges(r.outList, 'badge-error badge-soft font-semibold')}<span class="text-base-content/60 font-bold">→</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;

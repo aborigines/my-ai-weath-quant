@@ -597,7 +597,13 @@ pub fn run_crypto_bars(
                 } else {
                     let (scores, _) = calc_scores(cfg, &close_maps, &timestamps, index, bars_per_day);
                     let bull = regime_series[index] > regime_ma[index].unwrap_or(f64::MAX);
-                    let desired = select_weights(cfg, &scores, bull, top_k, &allowed, &cash_fund);
+                    let mut desired = select_weights(cfg, &scores, bull, top_k, &allowed, &cash_fund);
+                    if index == first_eval_idx {
+                        // First buy is always the first asset in the basket.
+                        if let Some(code) = active_assets.iter().find(|code| price_of(code).is_some()) {
+                            desired = HashMap::from([(code.clone(), 1.0)]);
+                        }
+                    }
                     if use_signal && index != first_eval_idx && !force_rebal {
                         let eligible: HashMap<String, f64> = cfg
                             .assets
