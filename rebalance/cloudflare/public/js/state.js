@@ -52,8 +52,19 @@ export function getDataMode() {
 export function defaultSettingsForMarket(market) {
   const isCrypto = market.type === 'crypto';
   const isThFund = market.id === 'th_fund';
+  // Market defaults are denominated in the market's native currency;
+  // the UI field works in the DISPLAY currency, so convert on default.
+  const disp = getDisplayCurrency();
+  const fx = getFx();
+  const fromNative = (v) => {
+    const native = market.currency;
+    if (!native || disp === native) return v;
+    if (native === 'THB' && disp === 'USD') return fx > 0 ? v / fx : v;
+    if (native === 'USD' && disp === 'THB') return v * fx;
+    return v;
+  };
   return {
-    capital: market.default_capital ?? 1000,
+    capital: fromNative(market.default_capital ?? 1000),
     top_k: market.default_top_k ?? 1,
     rebal_days: market.default_rebal_days ?? 30,
     trigger_mode: market.default_trigger_mode ?? 'signal',

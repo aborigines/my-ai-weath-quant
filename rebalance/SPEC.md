@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-40 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-41 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -314,9 +314,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–40)
+## 9. Implementation Roadmap (Phases 1–41)
 
-Phases 1-40 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-41 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -360,3 +360,4 @@ Phases 1-40 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 38** | Monthly Start Is Fiat Only | The oldest monthly row opens with the fiat starting amount alone (`Start ฿35,000.00`) — no arrow into a fund badge; the first position bought stays in the Holdings column. |
 | **Phase 39** | First Buy Is Basket[0] | The first momentum rebalance always buys the first selected basket asset at 100% (starting fiat goes into basket[0] before hurdle/regime rules apply; Sequence/StartFirst already start there), so the monthly timeline opens `Start <capital> -> basket[0]` (the START row always shows basket[0] as the first buy, even when signal-mode trading changes holdings later in the first month). |
 | **Phase 40** | Fiat Cash Park Option (TH Fund) | Thai-fund Cash Park gains a pure fiat THB option (`THB`, no yield) alongside TLUSGOV/TLMMF-A, mirroring the USD cash option already available for US ETF. |
+| **Phase 41** | Capital Entered in Display Currency | Initial Capital (and Monthly DCA) are entered in the displayed currency (default USD: entering `100` means $100) and converted to the market's native currency at the FX rate before running the engine; the label shows the active symbol ($/฿). |

@@ -163,7 +163,7 @@ export function renderControls(container, ctx) {
 
       <div class="grid grid-cols-2 gap-2">
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))}</span>
+          <span id="rq-capital-label" class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))} (${ctx.displayCurrency === 'THB' ? '฿' : '$'})</span>
           <input id="rq-capital" type="number" step="any" min="10" value="${settings.capital}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0">

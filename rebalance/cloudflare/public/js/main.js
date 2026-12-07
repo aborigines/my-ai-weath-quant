@@ -130,8 +130,21 @@ function cryptoSymbolsFor(market) {
 }
 
 function buildQuery(market, settings) {
+  // Capital/DCA are entered in the DISPLAY currency; convert to the
+  // market's native currency for the engine (USD display + THB market:
+  // x FX rate; THB display + USD market: / FX rate).
+  const toNative = (amount) => {
+    const disp = displayCurrency();
+    const native = market.currency;
+    const v = Number(amount) || 0;
+    if (!native || disp === native) return v;
+    const fx = fxRate();
+    if (disp === 'USD' && native === 'THB') return v * fx;
+    if (disp === 'THB' && native === 'USD') return fx > 0 ? v / fx : v;
+    return v;
+  };
   const q = {
-    capital: settings.capital,
+    capital: toNative(settings.capital),
     top_k: settings.top_k,
     rebal_days: settings.rebal_days,
     trigger_mode: settings.trigger_mode,
@@ -141,7 +154,7 @@ function buildQuery(market, settings) {
     buy_fee: settings.buy_fee,
     sell_fee: settings.sell_fee,
     mgmt_fee_yr: settings.mgmt_fee_yr,
-    monthly_dca: settings.monthly_dca || 0,
+    monthly_dca: toNative(settings.monthly_dca || 0),
     assets: (settings.assets || []).join(',')
   };
   if (settings.start_ym) q.start_ym = settings.start_ym;
@@ -164,6 +177,7 @@ function renderControlsNow() {
   const activeId = document.activeElement?.id || '';
   renderControls(controlsEl(), {
     t,
+    displayCurrency: displayCurrency(),
     markets,
     activeMarketId: market.id,
     settings: sim.markets[market.id],
@@ -230,7 +244,7 @@ async function runActive() {
       total_invested: 0,
       net_profit: 0,
       contrib_count: 0,
-      monthly_dca: settings.monthly_dca || 0,
+      monthly_dca: toNative(settings.monthly_dca || 0),
       active_assets: [],
       top_k: settings.top_k,
       rebal_days: settings.rebal_days,
@@ -403,6 +417,8 @@ function wireHeader() {
     curSel.value = displayCurrency();
     curSel.addEventListener('change', () => {
       setCookie('rq2_cur', curSel.value);
+      const capLabel = document.getElementById('rq-capital-label');
+      if (capLabel) capLabel.textContent = `${t('ctrl.capital')} (${curSel.value === 'THB' ? '฿' : '$'})`;
       refreshDisplay();
     });
   }
