@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - unified multi-market controls driven by config/markets.json.
+// Wealth Rebalance - unified multi-market controls driven by config/markets.json.
 
 function escapeHtml(s) {
   return String(s ?? '')

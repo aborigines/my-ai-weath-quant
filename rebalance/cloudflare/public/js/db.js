@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - sql.js loading, IndexedDB ETag cache, CSV export, live overlay.
+// Wealth Rebalance - sql.js loading, IndexedDB ETag cache, CSV export, live overlay.
 
 const IDB_NAME = 'rq_v2_sqlite_cache';
 const IDB_STORE = 'blobs';

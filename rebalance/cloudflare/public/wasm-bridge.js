@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - raw-buffer WASM loader for quant-wasm.wasm (runDaily/runCrypto).
+// Wealth Rebalance - raw-buffer WASM loader for quant-wasm.wasm (runDaily/runCrypto).
 
 let instance = null;
 let exportsCache = null;

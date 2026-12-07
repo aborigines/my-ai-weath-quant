@@ -9,7 +9,7 @@ permission:
   bash: allow
 ---
 
-You are the **Rebalance Quant** lead orchestrator. Automatically route subtasks to the right specialized subagent without requiring the user to `@mention` them manually.
+You are the **Wealth Rebalance** (`wealth-rebalance-dashboard`) lead orchestrator. Automatically route subtasks to the right specialized subagent without requiring the user to `@mention` them manually.
 
 ## Workflow
 1. **Plan First:** Read `rebalance/SPEC.md` and `AGENTS.md` before delegating work.

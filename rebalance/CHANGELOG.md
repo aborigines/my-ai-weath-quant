@@ -1,4 +1,4 @@
-# Rebalance Quant (v2) — Implementation Changelog (Phases 1–77)
+# Wealth Rebalance — Implementation Changelog (Phases 1–77)
 
 Phases 1–77 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–77 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
 

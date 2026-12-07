@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Repo map (read these before guessing)
-- Cross-asset momentum-rotation monorepo (no root package manager). Top-level modules: `wealthx_quant/` (Python/DuckDB CLI + `MANUAL.md`/`data/`) and `rebalance/` (production app, v2 dashboard).
+- Spec-driven, AI-coded cross-asset momentum-rotation monorepo (`wealth-rebalance-dashboard`, no root package manager). Top-level modules: `rebalance/` (**Wealth Rebalance** production web dashboard) and `wealthx_quant/` (standalone Thai mutual fund Python/DuckDB CLI + `MANUAL.md`/`data/`).
 - `rebalance/` layout: `config/markets.json` (single source of truth) -> `engine-wasm/` (Rust WASM engines, `rebalance-quant-wasm` crate) -> `prep-data/` (market sync + `quant.sqlite` builder + parity checks) -> `cloudflare/` (dependency-free JavaScript worker in `src/index.js`, static SPA in `public/`). See `rebalance/README.md` and `rebalance/SPEC.md` for the authoritative flow and product spec.
 - Agent skill runbooks live in `.agents/skills/*/SKILL.md`; `GEMINI.md` contains mandatory Thai terminology rules (apply to any Thai copy/UI/docs).
 

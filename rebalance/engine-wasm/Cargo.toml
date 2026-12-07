@@ -3,7 +3,7 @@ name = "rebalance-quant-wasm"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Config-driven spot momentum rotation engine for Rebalance Quant v2"
+description = "Config-driven spot momentum rotation engine for Wealth Rebalance (wealth-rebalance-dashboard)"
 
 [lib]
 name = "rebalance_quant_wasm"

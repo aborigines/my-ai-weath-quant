@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - lazy locale loader and [[@@key|k=v]] token decoder.
+// Wealth Rebalance - lazy locale loader and [[@@key|k=v]] token decoder.
 
 let dict = {};
 let currentLang = 'en';

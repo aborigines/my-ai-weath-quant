@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - decision banner, KPIs, SVG curve, tables, monthly timeline.
+// Wealth Rebalance - decision banner, KPIs, Apache ECharts curve, tables, monthly timeline.
 
 function escapeHtml(s) {
   return String(s ?? '')

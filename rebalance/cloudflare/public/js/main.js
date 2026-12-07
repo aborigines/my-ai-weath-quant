@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - bootstrap, tabs, header controls, run pipeline, dev auto-reload.
+// Wealth Rebalance - bootstrap, tabs, header controls, run pipeline, dev auto-reload.
 
 import {
   THEMES, DEFAULT_FX, getCookie, setCookie, getTheme, applyTheme, getLang,

@@ -2,14 +2,15 @@
 name: rebalance-quant
 description: >-
   Runbook, architecture guide, build/verify commands, and UI/UX ground rules for
-  Rebalance Quant v2 (rebalance/ — config-driven multi-market Dual Momentum
-  dashboard on Cloudflare Workers JS + R2 quant.sqlite + Rust WASM + sql.js +
-  DaisyUI v5 + Apache ECharts). Use when working on rebalance/, adding or tuning
-  markets/assets in config/markets.json, modifying the Rust WASM engines, syncing
-  quant.sqlite/R2, or updating the Cloudflare Worker or frontend SPA.
+  Wealth Rebalance (wealth-rebalance-dashboard / rebalance/ — spec-driven,
+  AI-coded multi-market Dual Momentum dashboard on Cloudflare Workers JS + R2
+  quant.sqlite + Rust WASM + sql.js + DaisyUI v5 + Apache ECharts). Use when
+  working on rebalance/, adding or tuning markets/assets in config/markets.json,
+  modifying the Rust WASM engines, syncing quant.sqlite/R2, or updating the
+  Cloudflare Worker or frontend SPA.
 ---
 
-# Rebalance Quant (v2) Skill Guide
+# Wealth Rebalance Skill Guide (`wealth-rebalance-dashboard`)
 
 Authoritative references:
 - Product & technical specification: [SPEC.md](../../../rebalance/SPEC.md)

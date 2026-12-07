@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - cookie-backed UI state (rq_v2_sim) and defaults.
+// Wealth Rebalance - cookie-backed UI state (rq_v2_sim) and defaults.
 
 export const THEMES = [
   'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate',

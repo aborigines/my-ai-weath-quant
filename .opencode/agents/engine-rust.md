@@ -24,6 +24,6 @@ You are the Rust WASM engine and Cloudflare Worker (JavaScript) specialist for `
 - **Worker constraints:** Keep `rebalance/cloudflare/src/index.js` dependency-free JavaScript (no npm dependencies, no Cargo/Rust worker); strip `W/` and quotes on R2 `If-None-Match`; `/api/live` reads symbols dynamically from imported `markets.json` with `Cache-Control: no-store`.
 
 ## Required Verification Before Finishing
-1. `cd rebalance/engine-wasm; cargo check --target wasm32-unknown-unknown` and `cargo test`
+1. `cd rebalance/engine-wasm; cargo check --target wasm32-unknown-unknown` (optional `cargo test` if host MSVC/Linux linker is installed)
 2. `node --check rebalance/cloudflare/src/index.js`
 3. `cd rebalance; .\engine-wasm\build-wasm.ps1`

@@ -1,38 +1,58 @@
-# My AI Wealth Quant Suite
+# Wealth Rebalance
 
-A cross-asset **Dual Momentum Rotation** suite featuring the **Rebalance Dashboard (`rebalance/`)** powered by **Cloudflare Workers (JavaScript) + R2 (`quant.sqlite`) + Rust WebAssembly (`quant-wasm.wasm`) + SQLite WASM (`sql.js`)**, alongside standalone **Python DuckDB CLIs** backed by Monthly Hive CSV storage (zero `pandas` or `pyarrow` dependencies required).
+[![Spec-Driven](https://img.shields.io/badge/workflow-Spec--Driven-blue)](rebalance/SPEC.md)
+[![AI-Coded](https://img.shields.io/badge/built%20with-AI--Coded-purple)](AGENTS.md)
+[![Spot Only](https://img.shields.io/badge/mode-100%25%20Spot%20%7C%20Dashboard%20Only-green)](rebalance/SPEC.md)
+[![License](https://img.shields.io/badge/license-Apache%202.0-lightgrey)](LICENSE)
+
+> **Repo:** `wealth-rebalance-dashboard` · **Spec-driven, AI-coded** multi-market Dual Momentum Rebalance Dashboard (Manual Execution — 100% Spot-Only).
+
+Covers **Thai Mutual Funds**, **US ETFs**, and **Crypto 4H** in one unified offline-first web app powered by **Cloudflare Workers (JavaScript) + R2 (`quant.sqlite`) + Rust WebAssembly (`rebalance-quant-wasm`) + SQLite WASM (`sql.js`) + Tailwind v4 / DaisyUI v5 + Apache ECharts**, plus a standalone Thai mutual fund Python DuckDB CLI (`wealthx_quant/`).
+
+---
+
+## Architecture
+
+```text
+rebalance/config/markets.json (Single Source of Truth)
+        │
+        ├──▶ prep-data/sync-sqlite.py  ──▶ quant.sqlite (R2, schema v2)
+        ├──▶ engine-wasm/ (Rust WASM)  ──▶ quant-wasm.wasm (Daily + Crypto 4H Spot)
+        ├──▶ cloudflare/src/index.js   ──▶ /api/db (R2+ETag) · /api/live · Auth · ASSETS
+        └──▶ cloudflare/public/        ──▶ Vanilla ESM + DaisyUI v5 + ECharts + EN/TH i18n
+```
 
 ---
 
 ## Project Structure
 
-| Directory / File | Description | Docs |
+| Path | Role | Docs |
 |---|---|---|
-| `rebalance/` | Client-side **Rebalance Dashboard v2** (`Dashboard Only / Manual Execution`): config-driven `config/markets.json` + 3-module layout (`engine-wasm/`, `prep-data/`, `cloudflare/` dependency-free JS worker + Tailwind CSS v4 + DaisyUI v5 + EN/TH i18n, **Offline-First** default + `/api/live` **Online** mode, **Signal-Driven** & **Calendar** modes). Covers Crypto 4H, Thai Funds (`TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE`, `SCBSEMI(A)`, `TLUSHD-UH`, `TUSTREASURY`, `KT-ENERGY`, `TLUSGOV`, `TLMMF-A`), and US ETFs | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) |
-| `wealthx_quant/` | Thai mutual fund WealthX CLI (`TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE`, `SCBSEMI(A)`, cash park `TLUSGOV`/`TLMMF-A`) modeled in THB with real fund fees and `THB=X` FX | [wealthx_quant/MANUAL.md](wealthx_quant/MANUAL.md) |
-| `.agents/skills/` | Agent Skills across modules | — |
-| `AGENTS.md` | Repository map, build/verify commands, and project gotchas | [AGENTS.md](AGENTS.md) |
-| `GEMINI.md` | Thai financial terminology rules | [GEMINI.md](GEMINI.md) |
+| `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
+| `wealthx_quant/` | Standalone Thai mutual fund Python DuckDB CLI modeled in THB with real fund fees and `THB=X` FX | [MANUAL](wealthx_quant/MANUAL.md) |
+| `.agents/skills/` | Agent skill runbooks (`rebalance-quant`, `wealthx-dual-momentum`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
+| `.opencode/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) | [orchestrator](.opencode/agents/orchestrator.md) |
+| `AGENTS.md` / `GEMINI.md` | Agent ground rules, verification gates, and Thai financial terminology rules | [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md) |
 
 ---
 
-## Quickstart
+## Quickstart (Windows PowerShell)
 
-### 1. Build, Sync & Run the Rebalance Dashboard (`rebalance/`)
+### 1. Wealth Rebalance Dashboard (`rebalance/`)
 ```powershell
 cd rebalance
 
-# 1) Build + seed the local SQLite lake (Yahoo daily + Binance 4H)
-.\prep-data\sync-r2.ps1            # add -Fresh to re-download, -NoNet for cache-only
+# 1) Sync Yahoo/Binance bars into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
+.\prep-data\sync-r2.ps1
 
-# 2) Build the WASM engine -> cloudflare/public/quant-wasm.wasm
+# 2) Build the Rust WASM engine -> cloudflare/public/quant-wasm.wasm
 .\engine-wasm\build-wasm.ps1
 
-# 3) Verify everything (Node.js required for the WASM step)
+# 3) Run verification gates (Node.js required for WASM parity & JS checks)
 python .\prep-data\scripts\verify-sqlite-to-wasm.py
 python .\prep-data\scripts\check-ui-i18n.py
 
-# 4) Local worker dev (first time: seed local R2 with the built DB)
+# 4) Local dev server at http://127.0.0.1:8787/ (first time: seed local R2)
 cd cloudflare
 npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
 npx wrangler dev
@@ -42,10 +62,19 @@ npx wrangler deploy
 ```
 *(Optional private mode: set a `QUANT_PASS` / `AUTH_SECRET` secret — `/api/*` and static assets then require the `quant_auth` HMAC cookie in `rebalance/cloudflare/src/index.js`.)*
 
-### 2. Run via Python CLI (requires `duckdb`: `python -m pip install duckdb`)
+### 2. Standalone Thai Fund CLI (`wealthx_quant/`, requires `duckdb`)
 ```powershell
 python wealthx_quant/wealthx_signal.py --fresh --capital 35000 --cash-fund TLUSGOV
 ```
+
+---
+
+## Spec-Driven & AI-Coded Workflow
+
+This repository is engineered to be developed and maintained directly with AI coding agents:
+1. **[rebalance/SPEC.md](rebalance/SPEC.md)** — Compact, agent-first source of truth with top-level `MUST / MUST NOT` invariants mapped 1:1 to agent domains.
+2. **[AGENTS.md](AGENTS.md) & [.agents/skills/](.agents/skills/rebalance-quant/SKILL.md)** — Repository commands, UI/UX ground rules (DaisyUI-first, Apache ECharts, Flowbite SVG, mobile-first), and strict verification gates.
+3. **Script-Enforced Quality Gates** — `cargo check --target wasm32-unknown-unknown`, `node --check`, `verify-sqlite-to-wasm.py`, and `check-ui-i18n.py` guarantee parity, zero hardcoded colors, SRI integrity, and 1:1 EN/TH localization before every commit.
 
 ---
 

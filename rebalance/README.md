@@ -1,25 +1,24 @@
-# Rebalance Quant (v2)
+# Wealth Rebalance (`rebalance/`)
 
-Data-driven multi-market **Rebalance Dashboard with Quant**: generates rebalance
-recommendations, momentum signals, target allocations, and fee-adjusted simulations
-for Thai funds, US ETFs, and crypto — **dashboard only (manual execution)**, 100% spot.
+> Part of **`wealth-rebalance-dashboard`** — a spec-driven, AI-coded multi-market **Dual Momentum Rebalance Dashboard** for Thai mutual funds, US ETFs, and crypto (**Dashboard Only / Manual Execution**, 100% Spot-Only).
 
-The legacy Python DuckDB CLI (`wealthx_quant/`) is not part of v2.
+For the compact technical specification and hard invariants, see [SPEC.md](./SPEC.md). For full phase history, see [CHANGELOG.md](./CHANGELOG.md).
+
+---
 
 ## Architecture
 
 | Layer | Path | Notes |
 |---|---|---|
-| Config (single source of truth) | `config/markets.json` | Markets, assets, cash options, fees, FX, presets. Adding a market = entry here + i18n keys + data sync. |
-| Data pipeline | `prep-data/` | `scripts/sync-sqlite.py` (stdlib only) builds a deduplicated `quant.sqlite` (`schema_version = 2`, no `lake` column). `sync-r2.ps1` / `.sh` wrap the build and optional R2 upload. |
-| Rust WASM engine | `engine-wasm/` | Unified config-driven `engine-daily.rs` (TH fund + US ETF) and spot-only `engine-crypto.rs` (4H, no leverage/liquidation). Raw-buffer ABI: `runDaily` / `runCrypto`. |
-| Worker | `cloudflare/` | dependency-free JavaScript (`src/index.js`): `/api/db` (R2 stream + ETag), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes), optional HMAC cookie auth, static assets. |
-| Frontend | `cloudflare/public/` | Vanilla ESM modules (`js/`), Tailwind v4 + DaisyUI v5, EN/TH i18n (1:1 keys). One unified `Rebalance` workspace covering all `daily_markets[]` + `crypto_markets[]`, plus `SQLite Search`. No RMF/alt-code mode. Offline-first (IndexedDB-cached DB), Online live overlay on demand. |
+| **Config (Single Source of Truth)** | `config/markets.json` (+ mirror `cloudflare/public/config/markets.json`) | Markets, assets, fees, FX, regime & lookbacks. Adding a market = edit config + i18n keys + sync data. |
+| **Data Pipeline** | `prep-data/` | `scripts/sync-sqlite.py` (Python stdlib only) builds deduplicated `quant.sqlite` (`schema_version = 2`, shared tickers stored once). `sync-r2.{ps1,sh}` wraps sync + optional R2 upload. |
+| **Rust WASM Engine** | `engine-wasm/` | Crate `rebalance-quant-wasm`: unified config-driven `engine-daily.rs` (TH Fund + US ETF) and spot-only `engine-crypto.rs` (4H). Raw-buffer ABI: `runDaily` / `runCrypto`. |
+| **Cloudflare Worker** | `cloudflare/src/index.js` | Dependency-free JavaScript Worker: `/api/db` (R2 stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes), optional HMAC cookie auth, static `ASSETS`. |
+| **Frontend SPA** | `cloudflare/public/` | Vanilla ESM (`js/*.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned, token-themed), Flowbite outline SVG icons, 1:1 EN/TH i18n. Unified `Rebalance` workspace + `SQLite Search`, Offline-First (IndexedDB) + on-demand Online live overlay. |
 
-Currency symbols are stored once: shared tickers (`SGOV`, `SHLD`, `XLE`, `THB=X`, …)
-live in a single `daily_bars` table and are reused by every market.
+---
 
-## Quickstart (Windows)
+## Quickstart (Windows PowerShell)
 
 ```powershell
 cd rebalance
@@ -27,33 +26,28 @@ cd rebalance
 # 1. Build + seed the local SQLite lake (Yahoo daily + Binance 4H)
 .\prep-data\sync-r2.ps1            # add -Fresh to re-download, -NoNet for cache-only
 
-# 2. Build the WASM engine -> cloudflare/public/quant-wasm.wasm
+# 2. Build the Rust WASM engine -> cloudflare/public/quant-wasm.wasm
 .\engine-wasm\build-wasm.ps1
 
-# 3. Verify everything (Node.js required for the WASM step)
+# 3. Run parity & UI/i18n gates (Node.js required for WASM & JS syntax checks)
 python .\prep-data\scripts\verify-sqlite-to-wasm.py
 python .\prep-data\scripts\check-ui-i18n.py
 
-# 4. Local worker dev (first time: seed local R2 with the built DB)
+# 4. Local dev server at http://127.0.0.1:8787/ (first time: seed local R2)
 cd cloudflare
 npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
 npx wrangler dev
 ```
 
 Notes:
+- Boots in **Offline** mode from IndexedDB-cached `quant.sqlite`; switch to **Online** to overlay live Binance/Yahoo quotes via `/api/live`.
+- `verify-sqlite-to-wasm.py` verifies every market in `config/markets.json` in both **Calendar** and **Signal** modes.
+- On Windows, if `node` is installed via fnm (`%APPDATA%\fnm\node-versions\*\installation\node.exe`), `check-ui-i18n.py` detects it automatically.
+- Localhost dev auto-reloads when `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, or `quant-wasm.wasm` change.
 
-- The dashboard boots in **Offline** mode from the IndexedDB-cached `quant.sqlite`;
-  switch to **Online** to overlay Binance/Yahoo quotes via `/api/live`.
-- `verify-sqlite-to-wasm.py` covers every market in `markets.json` in both
-  Calendar and Signal modes. It prints a clear `BLOCKED` message (and still runs
-  the SQLite structural checks) when Node.js is not on PATH.
-- On Windows, `node` may only exist via fnm
-  (`%APPDATA%\fnm\node-versions\*\installation\node.exe`); prepend it to `PATH`
-  or use `check-ui-i18n.py`'s built-in fnm detection.
-- Localhost dev auto-reloads when `index.html`, `js/*.js`, `i18n/*.json`,
-  `config/markets.json`, or `quant-wasm.wasm` change.
+---
 
-## Deploy
+## Deploy to Cloudflare
 
 ```powershell
 cd rebalance\cloudflare
@@ -62,22 +56,24 @@ npx wrangler r2 bucket create quant-rotation-data   # once
 npx wrangler deploy
 ```
 
-Optional private mode: set a `QUANT_PASS` (or `AUTH_SECRET`) secret; `/api/*`
-and static assets then require the `quant_auth` HMAC cookie.
+Optional private mode: set a `QUANT_PASS` (or `AUTH_SECRET`) secret; `/api/*` and static assets then require the `quant_auth` HMAC cookie.
 
-## Data notes
+---
 
-- `daily_bars` history starts 2021-01-01; crypto 4H history spans ~4 years.
-- `SHLD` only lists from 2023-09-14 (ETF inception); the engine warmup/alignment
-  tolerates short histories.
-- `sync-r2.ps1 -Upload` needs `wrangler` authenticated (`npx wrangler login`).
+## Data Notes
 
-## Verification gates (before any commit)
+- `daily_bars` history starts `2021-01-01`; crypto 4H history spans ~4 years.
+- `SHLD` lists from `2023-09-14` (ETF inception); the engine aligns on `core_alignment_symbols` and lets shorter histories join once warmup completes.
+- `TLMMF-A` uses a synthetic fixed-yield series (`fixed_yield_yr`) generated inside the engine and is skipped by Yahoo sync.
+- `sync-r2.ps1 -Upload` requires Wrangler authentication (`npx wrangler login`).
+
+---
+
+## Verification Gates (Before Any Commit)
 
 ```powershell
 cd rebalance\engine-wasm
 cargo check --target wasm32-unknown-unknown
-cargo test
 node --check ..\cloudflare\src\index.js
 cd ..
 .\engine-wasm\build-wasm.ps1

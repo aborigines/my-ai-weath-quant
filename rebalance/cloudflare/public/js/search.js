@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - SQLite Search explorer and read-only SQL console.
+// Wealth Rebalance - SQLite Search explorer and read-only SQL console.
 
 function escapeHtml(s) {
   return String(s ?? '')

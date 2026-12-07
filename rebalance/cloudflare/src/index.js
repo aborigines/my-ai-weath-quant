@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - dependency-free JavaScript Cloudflare Worker.
+// Wealth Rebalance (wealth-rebalance-dashboard) - dependency-free JavaScript Cloudflare Worker.
 // Routes: GET|HEAD /api/db (R2 quant.sqlite), GET /api/live?market=<id>
 // (config-driven Binance/Yahoo quotes), static assets via the ASSETS
 // binding, optional HMAC cookie auth (QUANT_PASS / AUTH_SECRET).
@@ -85,7 +85,7 @@ function loginHtml(errMsg) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rebalance Quant - Private Login</title>
+  <title>Wealth Rebalance - Private Login</title>
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"><\/script>
@@ -93,7 +93,7 @@ function loginHtml(errMsg) {
 <body class="min-h-screen bg-base-200 flex items-center justify-center p-4">
   <form class="card bg-base-100 border border-base-300 shadow-xl w-[min(390px,92vw)]" method="POST" action="/_auth/login">
     <div class="card-body">
-      <h1 class="text-xl font-bold">Rebalance Quant</h1>
+      <h1 class="text-xl font-bold">Wealth Rebalance</h1>
       <p class="text-sm text-base-content/70">Private Mode - enter the password to continue.</p>
       ${errBlock}
       <input type="password" name="password" placeholder="Password" required autofocus class="input input-bordered w-full" />
