@@ -917,7 +917,6 @@ pub fn run_crypto_bars(
         top_k,
         rebal_days,
         cash_fund,
-        use_alt_codes: false,
         start_date: timestamp_date(first_timestamp),
         end_date: timestamp_date(last_timestamp),
         available_start_ym,

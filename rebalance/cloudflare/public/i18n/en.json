@@ -1,8 +1,6 @@
 {
   "brand.name": "Rebalance Quant",
   "brand.wasm": "WASM",
-  "tab.fund": "Fund",
-  "tab.crypto": "Crypto",
   "tab.search": "SQLite Search",
   "aria.tabs": "Strategies and tools",
   "nav.theme": "Theme",
@@ -62,7 +60,6 @@
   "ctrl.buyFee": "Buy Fee",
   "ctrl.sellFee": "Sell Fee",
   "ctrl.mgmtFee": "Mgmt Fee /yr",
-  "ctrl.rmfMode": "RMF Mode",
   "ctrl.emptyBasket": "Select at least one asset in the basket.",
   "ctrl.run": "Run Simulation",
   "data.decision": "Decision",
@@ -167,5 +164,8 @@
   "eng.etf.roleXle": "US energy sector",
   "eng.etf.noteRot": "Monthly rotation candidate",
   "eng.etf.noteSgov": "T-Bill parking (SGOV)",
-  "eng.etf.noteUsd": "USD cash parking (no yield)"
+  "eng.etf.noteUsd": "USD cash parking (no yield)",
+  "tab.rebalance": "Rebalance",
+  "fund.group": "Fund",
+  "crypto.group": "Crypto"
 }

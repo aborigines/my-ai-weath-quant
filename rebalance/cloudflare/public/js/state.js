@@ -61,7 +61,6 @@ export function defaultSettingsForMarket(market) {
     signal_buffer_pct: market.default_signal_buffer_pct ?? 3.0,
     order_mode: market.default_order_mode ?? 'momentum',
     cash_fund: market.cash_options?.[0]?.id ?? null,
-    use_alt_codes: false,
     buy_fee: isThFund ? 0.001 : isCrypto ? 0.001 : 0.0005,
     sell_fee: isThFund ? 0.003 : isCrypto ? 0.001 : 0.0005,
     mgmt_fee_yr: isThFund ? 0.0015 : 0,
@@ -74,7 +73,7 @@ export function defaultSettingsForMarket(market) {
 }
 
 const EMPTY_SIM = {
-  activeMarket: { fund: null, crypto: null },
+  activeMarket: { rebalance: null },
   markets: {}
 };
 
@@ -92,7 +91,6 @@ function sanitizeSettings(market, raw) {
   if (['momentum', 'startfirst', 'sequence'].includes(raw.order_mode)) base.order_mode = raw.order_mode;
   const cashIds = new Set((market.cash_options || []).map((c) => c.id));
   if (cashIds.has(raw.cash_fund)) base.cash_fund = raw.cash_fund;
-  base.use_alt_codes = Boolean(raw.use_alt_codes);
   base.buy_fee = Math.max(0, num(raw.buy_fee, base.buy_fee));
   base.sell_fee = Math.max(0, num(raw.sell_fee, base.sell_fee));
   base.mgmt_fee_yr = Math.max(0, num(raw.mgmt_fee_yr, base.mgmt_fee_yr));
@@ -121,8 +119,8 @@ export function loadSim(marketsById) {
   }
   const sim = {
     activeMarket: {
-      fund: parsed.activeMarket?.fund || null,
-      crypto: parsed.activeMarket?.crypto || null
+      // Migrate pre-v2 cookies that stored separate Fund/Crypto tabs.
+      rebalance: parsed.activeMarket?.rebalance || parsed.activeMarket?.fund || parsed.activeMarket?.crypto || null
     },
     markets: {}
   };

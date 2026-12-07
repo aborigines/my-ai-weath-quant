@@ -679,7 +679,6 @@ pub struct EngineResponse {
     pub top_k: usize,
     pub rebal_days: usize,
     pub cash_fund: String,
-    pub use_alt_codes: bool,
     pub start_date: String,
     pub end_date: String,
     pub available_start_ym: String,

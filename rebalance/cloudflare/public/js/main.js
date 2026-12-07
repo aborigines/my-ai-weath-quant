@@ -10,14 +10,14 @@ import {
   searchBars, runReadonlySql, fetchLiveQuotes, appendLiveDaily, appendLiveCrypto
 } from './db.js';
 import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
-import { renderControls, marketsForType } from './controls.js';
+import { renderControls } from './controls.js';
 import { renderResults } from './charts.js';
 import { renderSearch } from './search.js';
 
 let markets = [];
 let marketsById = {};
 let sim = null;
-let currentTab = 'fund';
+let currentTab = 'rebalance';
 let lastResponse = null;
 let lastMarketId = null;
 let lastTriggerMode = 'signal';
@@ -111,7 +111,6 @@ function buildQuery(market, settings) {
     signal_buffer_pct: settings.signal_buffer_pct,
     order_mode: settings.order_mode,
     cash_fund: settings.cash_fund || undefined,
-    use_alt_codes: Boolean(settings.use_alt_codes),
     buy_fee: settings.buy_fee,
     sell_fee: settings.sell_fee,
     mgmt_fee_yr: settings.mgmt_fee_yr,
@@ -126,8 +125,8 @@ function buildQuery(market, settings) {
 }
 
 function activeMarket() {
-  const id = sim?.activeMarket?.[currentTab];
-  return marketsById[id] || marketsForType(markets, currentTab)[0] || null;
+  const id = sim?.activeMarket?.rebalance;
+  return marketsById[id] || markets[0] || null;
 }
 
 function renderControlsNow() {
@@ -136,7 +135,6 @@ function renderControlsNow() {
   renderControls(controlsEl(), {
     t,
     markets,
-    tabType: currentTab,
     activeMarketId: market.id,
     settings: sim.markets[market.id],
     onChange: (marketId, next, opts) => {
@@ -145,8 +143,8 @@ function renderControlsNow() {
       if (opts?.rerender) renderControlsNow();
       runActive();
     },
-    onMarketChange: (type, marketId) => {
-      sim.activeMarket[type] = marketId;
+    onMarketChange: (_type, marketId) => {
+      sim.activeMarket.rebalance = marketId;
       saveSim(sim);
       renderControlsNow();
       runActive();
@@ -397,10 +395,8 @@ async function bootstrap() {
   marketsById = Object.fromEntries(markets.map((m) => [m.id, m]));
 
   sim = loadSim(marketsById);
-  for (const type of ['fund', 'crypto']) {
-    if (!marketsById[sim.activeMarket[type]]) {
-      sim.activeMarket[type] = marketsForType(markets, type)[0]?.id || null;
-    }
+  if (!marketsById[sim.activeMarket.rebalance]) {
+    sim.activeMarket.rebalance = markets[0]?.id || null;
   }
   saveSim(sim);
 

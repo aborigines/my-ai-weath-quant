@@ -1,8 +1,6 @@
 {
   "brand.name": "Rebalance Quant",
   "brand.wasm": "WASM",
-  "tab.fund": "Fund",
-  "tab.crypto": "Crypto",
   "tab.search": "ค้นหา SQLite",
   "aria.tabs": "กลยุทธ์และเครื่องมือ",
   "nav.theme": "ธีม",
@@ -62,7 +60,6 @@
   "ctrl.buyFee": "ค่าธรรมเนียมซื้อ",
   "ctrl.sellFee": "ค่าธรรมเนียมขาย",
   "ctrl.mgmtFee": "ค่าธรรมเนียมจัดการ/ปี",
-  "ctrl.rmfMode": "โหมด RMF",
   "ctrl.emptyBasket": "เลือกสินทรัพย์ในตะกร้าอย่างน้อยหนึ่งรายการ",
   "ctrl.run": "รันการจำลอง",
   "data.decision": "การตัดสินใจ",
@@ -167,5 +164,8 @@
   "eng.etf.roleXle": "กลุ่มพลังงานสหรัฐฯ",
   "eng.etf.noteRot": "ตัวเลือกหมุนพอร์ตรายเดือน",
   "eng.etf.noteSgov": "พักเงิน T-Bill (SGOV)",
-  "eng.etf.noteUsd": "พักเงินสด USD (ไม่มีผลตอบแทน)"
+  "eng.etf.noteUsd": "พักเงินสด USD (ไม่มีผลตอบแทน)",
+  "tab.rebalance": "ปรับพอร์ต",
+  "fund.group": "กองทุน",
+  "crypto.group": "คริปโต"
 }

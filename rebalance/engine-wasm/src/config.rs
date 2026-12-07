@@ -17,7 +17,6 @@ pub struct RegimeConfig {
 #[derive(Clone, Debug, Deserialize)]
 pub struct AssetConfig {
     pub id: String,
-    pub alt_id: Option<String>,
     pub data_symbol: String,
     pub role_key: String,
     pub buy_fee: Option<f64>,
@@ -31,7 +30,6 @@ pub struct AssetConfig {
 #[derive(Clone, Debug, Deserialize)]
 pub struct CashOptionConfig {
     pub id: String,
-    pub alt_id: Option<String>,
     pub data_symbol: Option<String>,
     pub drag_yr: Option<f64>,
     pub fixed_yield_yr: Option<f64>,
@@ -58,9 +56,6 @@ pub struct DailyMarketConfig {
     pub default_trigger_mode: String,
     pub default_signal_buffer_pct: f64,
     pub default_order_mode: String,
-    #[serde(default)]
-    pub allow_alt_code_toggle: bool,
-    pub alt_code_label_key: Option<String>,
     pub allow_fee_override: bool,
     pub regime: RegimeConfig,
     pub lookbacks_days: Vec<usize>,
@@ -112,44 +107,16 @@ impl DailyMarketConfig {
         self.cash_options.iter().find(|cash| cash.id == code)
     }
 
-    pub fn display_code(&self, code: &str, use_alt_codes: bool) -> String {
-        if use_alt_codes {
-            if let Some(asset) = self.asset(code) {
-                if let Some(alt) = &asset.alt_id {
-                    return alt.clone();
-                }
-            }
-            if let Some(cash) = self.cash_option(code) {
-                if let Some(alt) = &cash.alt_id {
-                    return alt.clone();
-                }
-            }
-        }
-        code.to_string()
-    }
-
     pub fn canonical_code(&self, raw: &str) -> Option<String> {
         let text = raw.trim();
         self.assets
             .iter()
-            .find(|asset| {
-                asset.id.eq_ignore_ascii_case(text)
-                    || asset
-                        .alt_id
-                        .as_deref()
-                        .map_or(false, |alt| alt.eq_ignore_ascii_case(text))
-            })
+            .find(|asset| asset.id.eq_ignore_ascii_case(text))
             .map(|asset| asset.id.clone())
             .or_else(|| {
                 self.cash_options
                     .iter()
-                    .find(|cash| {
-                        cash.id.eq_ignore_ascii_case(text)
-                            || cash
-                                .alt_id
-                                .as_deref()
-                                .map_or(false, |alt| alt.eq_ignore_ascii_case(text))
-                    })
+                    .find(|cash| cash.id.eq_ignore_ascii_case(text))
                     .map(|cash| cash.id.clone())
             })
     }
@@ -164,13 +131,7 @@ impl CryptoMarketConfig {
         let text = raw.trim();
         self.assets
             .iter()
-            .find(|asset| {
-                asset.id.eq_ignore_ascii_case(text)
-                    || asset
-                        .alt_id
-                        .as_deref()
-                        .map_or(false, |alt| alt.eq_ignore_ascii_case(text))
-            })
+            .find(|asset| asset.id.eq_ignore_ascii_case(text))
             .map(|asset| asset.id.clone())
             .or_else(|| {
                 self.cash_options

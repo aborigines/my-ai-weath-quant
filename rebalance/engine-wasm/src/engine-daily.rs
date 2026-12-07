@@ -25,7 +25,6 @@ pub struct DailyQuery {
     pub sell_fee: Option<f64>,
     pub mgmt_fee_yr: Option<f64>,
     pub cash_fund: Option<String>,
-    pub use_alt_codes: Option<bool>,
     pub start_date: Option<String>,
     pub start_ym: Option<String>,
     pub end_ym: Option<String>,
@@ -278,7 +277,7 @@ pub fn run_daily_bars(
         return Err(i18n("eng.daily.errLookbacks", &[("market", cfg.id.clone())]));
     }
 
-    let th_fund_defaults = cfg.allow_alt_code_toggle;
+    let th_fund_defaults = cfg.currency == "THB";
     let capital = nonnegative(query.capital, cfg.default_capital)
         .max(if th_fund_defaults { 100.0 } else { 10.0 });
     let default_buy = if th_fund_defaults { 0.001 } else { 0.0005 };
@@ -288,7 +287,6 @@ pub fn run_daily_bars(
     let sell_fee = nonnegative(query.sell_fee, default_sell);
     let mgmt_fee_yr = nonnegative(query.mgmt_fee_yr, default_mgmt);
     let target_daily = nonnegative(query.target_daily, cfg.default_target_daily).max(1.0);
-    let use_alt_codes = query.use_alt_codes.unwrap_or(false) && cfg.allow_alt_code_toggle;
     let active_assets = active_asset_codes(cfg, query.assets.as_deref());
     if active_assets.is_empty() {
         return Err(i18n("eng.daily.errNoAssets", &[]));
@@ -879,7 +877,7 @@ pub fn run_daily_bars(
         ) {
             let note = asset_note(asset);
             benchmarks.push(BenchmarkRow {
-                name: format!("Buy & Hold {}", cfg.display_code(code, use_alt_codes)),
+                name: format!("Buy & Hold {}", code.to_string()),
                 final_eq: finite_or(metrics.final_eq, 0.0),
                 roi_pct: finite_or(metrics.roi_pct, 0.0),
                 cagr_pct: finite_or(metrics.cagr_pct, -100.0),
@@ -902,7 +900,7 @@ pub fn run_daily_bars(
             &extra_deposits,
         ) {
             benchmarks.push(BenchmarkRow {
-                name: format!("Buy & Hold {}", cfg.display_code(&cash_option.id, use_alt_codes)),
+                name: format!("Buy & Hold {}", cash_option.id.clone()),
                 final_eq: finite_or(metrics.final_eq, 0.0),
                 roi_pct: finite_or(metrics.roi_pct, 0.0),
                 cagr_pct: finite_or(metrics.cagr_pct, -100.0),
@@ -934,7 +932,7 @@ pub fn run_daily_bars(
             continue;
         };
         score_rows.push(ScoreRow {
-            code: cfg.display_code(&asset.id, use_alt_codes),
+            code: asset.id.clone(),
             raw_code: asset.id.clone(),
             master: asset.data_symbol.clone(),
             role: i18n(&asset.role_key, &[]),
@@ -995,7 +993,7 @@ pub fn run_daily_bars(
                 None
             };
             TargetAllocation {
-                code: cfg.display_code(code, use_alt_codes),
+                code: code.to_string(),
                 pct: weight * 100.0,
                 amount,
                 qty,
@@ -1038,7 +1036,6 @@ pub fn run_daily_bars(
         top_k,
         rebal_days,
         cash_fund,
-        use_alt_codes,
         start_date: eval_dates[0].clone(),
         end_date: eval_dates.last().unwrap().clone(),
         available_start_ym,

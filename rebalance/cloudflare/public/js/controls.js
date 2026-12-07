@@ -1,4 +1,4 @@
-// Rebalance Quant v2 - symmetric Fund/Crypto controls driven by config/markets.json.
+// Rebalance Quant v2 - unified multi-market controls driven by config/markets.json.
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -14,16 +14,6 @@ function numValue(el, fallback) {
   return Number.isFinite(v) ? v : fallback;
 }
 
-export function marketsForType(markets, type) {
-  return markets.filter((m) => m.type === type);
-}
-
-export function regionsForMarkets(markets) {
-  const seen = [];
-  for (const m of markets) if (m.region && !seen.includes(m.region)) seen.push(m.region);
-  return seen;
-}
-
 export function collectSettings(container, market, settings) {
   const get = (id) => container.querySelector(`#${id}`);
   const next = { ...settings };
@@ -36,8 +26,6 @@ export function collectSettings(container, market, settings) {
   if (cashEl?.value) next.cash_fund = cashEl.value;
   const orderEl = get('rq-order');
   if (orderEl?.value) next.order_mode = orderEl.value;
-  const altEl = get('rq-alt');
-  if (altEl) next.use_alt_codes = altEl.checked;
   next.start_ym = get('rq-start')?.value?.trim() || '';
   next.end_ym = get('rq-end')?.value?.trim() || '';
   next.monthly_dca = Math.max(0, numValue(get('rq-dca'), next.monthly_dca));
@@ -63,15 +51,29 @@ function applyPreset(settings, preset) {
 }
 
 export function renderControls(container, ctx) {
-  const { t, markets, tabType, activeMarketId, settings, onChange, onMarketChange } = ctx;
-  const typed = marketsForType(markets, tabType);
-  const market = typed.find((m) => m.id === activeMarketId) || typed[0];
+  const { t, markets, activeMarketId, settings, onChange, onMarketChange } = ctx;
+  const market = markets.find((m) => m.id === activeMarketId) || markets[0];
   if (!market) {
     container.innerHTML = `<p class="text-sm text-error">${escapeHtml(t('ctrl.emptyBasket'))}</p>`;
     return null;
   }
-  const regions = regionsForMarkets(typed);
-  const inRegion = typed.filter((m) => m.region === market.region);
+  const marketOptions = ['fund', 'crypto']
+    .map((type) => {
+      const group = t(type === 'crypto' ? 'crypto.group' : 'fund.group');
+      const items = markets.filter((m) => m.type === type);
+      const regions = [...new Set(items.map((m) => m.region))];
+      return regions
+        .map((region) => {
+          const regionLabel = t(`region.${String(region).toLowerCase()}`);
+          const options = items
+            .filter((m) => m.region === region)
+            .map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === market.id ? 'selected' : ''}>${escapeHtml(t(m.name_key))}</option>`)
+            .join('');
+          return `<optgroup label="${escapeHtml(group)} / ${escapeHtml(regionLabel)}">${options}</optgroup>`;
+        })
+        .join('');
+    })
+    .join('');
   const assetIds = (market.assets || []).map((a) => a.id);
   const selected = new Set(settings.assets || []);
   const orderedChips = [
@@ -113,20 +115,10 @@ export function renderControls(container, ctx) {
 
   container.innerHTML = `
     <div class="flex flex-col gap-3">
-      <div class="grid grid-cols-2 gap-2">
-        <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.region'))}</span>
-          <select id="rq-region" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">
-            ${regions.map((r) => `<option value="${escapeHtml(r)}" ${market.region === r ? 'selected' : ''}>${escapeHtml(t(market.region_key && inRegion.length ? `region.${String(r).toLowerCase()}` : r))}</option>`).join('')}
-          </select>
-        </label>
-        <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>
-          <select id="rq-market" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">
-            ${inRegion.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === market.id ? 'selected' : ''}>${escapeHtml(t(m.name_key))}</option>`).join('')}
-          </select>
-        </label>
-      </div>
+      <label class="flex flex-col gap-1 min-w-0">
+        <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>
+        <select id="rq-market" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${marketOptions}</select>
+      </label>
       <p class="text-[11px] text-base-content/60 -mt-1">${escapeHtml(t(market.desc_key))}</p>
 
       <div class="flex flex-col gap-1">
@@ -187,12 +179,6 @@ export function renderControls(container, ctx) {
         </label>
       </div>
 
-      ${market.allow_alt_code_toggle ? `
-      <label class="flex items-center justify-between gap-2 h-9 px-2.5 rounded-lg border border-base-300 bg-base-100 text-xs font-semibold cursor-pointer">
-        <span>${escapeHtml(t(market.alt_code_label_key || 'ctrl.rmfMode'))}</span>
-        <input id="rq-alt" type="checkbox" class="toggle toggle-sm toggle-primary" ${settings.use_alt_codes ? 'checked' : ''} />
-      </label>` : ''}
-
       <details class="rounded-lg border border-base-300 bg-base-100 px-2.5 py-2">
         <summary class="text-xs font-semibold cursor-pointer">${escapeHtml(t('ctrl.advanced'))}</summary>
         <div class="grid grid-cols-2 gap-2 mt-2">
@@ -227,12 +213,9 @@ export function renderControls(container, ctx) {
 
     const fireChange = () => onChange(market.id, collectSettings(container, market, settings));
 
-    container.querySelector('#rq-region')?.addEventListener('change', (e) => {
-      const first = typed.find((m) => m.region === e.target.value) || typed[0];
-      if (first) onMarketChange(tabType, first.id);
-    });
     container.querySelector('#rq-market')?.addEventListener('change', (e) => {
-      onMarketChange(tabType, e.target.value);
+      const next = markets.find((m) => m.id === e.target.value);
+      if (next) onMarketChange(next.type, next.id);
     });
 
     container.querySelectorAll('[data-trig]').forEach((btn) => {
@@ -259,7 +242,7 @@ export function renderControls(container, ctx) {
     });
 
     container.addEventListener('change', (e) => {
-      if (e.target.closest('#rq-region, #rq-market, [data-trig]')) return;
+      if (e.target.closest('#rq-market, [data-trig]')) return;
       fireChange();
     });
 
