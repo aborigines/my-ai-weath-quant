@@ -53,6 +53,12 @@
         height: auto;
       }
     }
+    .rq-hscroll {
+      scrollbar-width: none;
+    }
+    .rq-hscroll::-webkit-scrollbar {
+      display: none;
+    }
     @media (pointer: coarse) {
       .btn-sm,
       .select-sm,
@@ -114,29 +120,29 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="sidebar-toggle" type="button" class="btn btn-sm btn-ghost" data-i18n-aria="nav.sidebar" aria-label="Toggle settings panel">
+      <div class="rq-hscroll flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible w-full lg:w-auto pb-1 lg:pb-0">
+        <button id="sidebar-toggle" type="button" class="btn btn-sm btn-ghost flex-none" data-i18n-aria="nav.sidebar" aria-label="Toggle settings panel">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <select id="nav-theme" class="select select-sm select-bordered font-semibold max-w-[9rem]" data-i18n-aria="nav.theme" aria-label="Theme"></select>
-        <select id="nav-lang" class="select select-sm select-bordered font-semibold" data-i18n-aria="nav.language" aria-label="Language">
+        <select id="nav-theme" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.theme" aria-label="Theme"></select>
+        <select id="nav-lang" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.language" aria-label="Language">
           <option value="en">EN</option>
           <option value="th">TH</option>
         </select>
-        <label class="flex items-center gap-1 rounded-lg border border-base-300 bg-base-100 px-2 h-8">
+        <label class="flex flex-none items-center gap-1 rounded-lg border border-base-300 bg-base-100 px-2 h-8">
           <span class="text-xs font-bold text-base-content/70">1$ =</span>
           <input id="nav-fx" type="number" step="0.01" min="1" class="w-16 bg-transparent text-sm font-bold outline-none mono-num" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
           <span class="text-xs font-bold text-base-content/70">฿</span>
         </label>
-        <select id="nav-currency" class="select select-sm select-bordered font-semibold" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
+        <select id="nav-currency" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
           <option value="USD">USD</option>
           <option value="THB">THB</option>
         </select>
-        <div class="join" role="group" aria-label="Data mode">
+        <div class="join flex-none" role="group" aria-label="Data mode">
           <button id="nav-mode-offline" type="button" class="btn btn-sm join-item font-bold" data-i18n="nav.modeOffline">Offline</button>
           <button id="nav-mode-online" type="button" class="btn btn-sm join-item font-bold" data-i18n="nav.modeOnline">Online</button>
         </div>
-        <button id="sync-btn" type="button" class="btn btn-sm btn-primary font-bold" data-i18n="nav.syncDb">Sync DB</button>
+        <button id="sync-btn" type="button" class="btn btn-sm btn-primary font-bold flex-none" data-i18n="nav.syncDb">Sync DB</button>
       </div>
     </div>
   </header>

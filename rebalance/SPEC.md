@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-34 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-35 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–34)
+## 9. Implementation Roadmap (Phases 1–35)
 
-Phases 1-34 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-35 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -353,3 +353,4 @@ Phases 1-34 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 32** | Banner/KPI Readability | Solid DaisyUI badges in the decision banner (no washed-out soft variants), larger/darker KPI labels and allocation text, bolder action line, and no duplicated cash badge in the allocation heading. |
 | **Phase 33** | Mobile / Responsive Layout | Below `lg` the dashboard stacks controls above results at full width (sticky/scrolling aside only on desktop), tables keep a readable minimum width and scroll horizontally inside their cards, and the equity chart scales by width on small screens. |
 | **Phase 34** | Responsive/Mobile Ground Rule | Record the mobile-first ground rule in `AGENTS.md`, this SPEC (§8), and the `frontend-ui` agent guide; compliance sweep: label text raised to >=12px, coarse-pointer touch targets >=40px, and tap-friendly basket reorder buttons (move left/right) so ordering works without drag-and-drop. |
+| **Phase 35** | Compact Mobile Header | Below `lg` the header controls form one horizontally scrollable row (theme/language/FX/currency/mode/sync) instead of stacking full-width rows that ate half the first screen; desktop header unchanged. |
