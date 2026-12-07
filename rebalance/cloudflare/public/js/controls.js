@@ -43,10 +43,6 @@ export function collectSettings(container, market, settings) {
   return next;
 }
 
-function applyPreset(settings, preset) {
-  const cfg = preset.cfg || preset.settings || preset.config || {};
-  return { ...settings, ...cfg };
-}
 
 export function renderControls(container, ctx) {
   const { t, markets, activeMarketId, settings, onChange, onMarketChange } = ctx;
@@ -82,14 +78,6 @@ export function renderControls(container, ctx) {
   const trig = settings.trigger_mode === 'calendar' ? 'calendar' : 'signal';
   container.dataset.triggerMode = trig;
 
-  const presetButtons = (market.presets || []).length
-    ? market.presets
-        .map((p, i) => {
-          const label = p.title_key || p.name_key ? t(p.title_key || p.name_key) : p.id || `#${i + 1}`;
-          return `<button type="button" class="btn btn-xs btn-outline" data-preset-idx="${i}">${escapeHtml(label)}</button>`;
-        })
-        .join('')
-    : `<span class="text-xs text-base-content/60">${escapeHtml(t('ctrl.noPresets'))}</span>`;
 
   const CHIP_BASE = 'cursor-grab select-none rounded-lg border px-2 py-1 text-xs font-semibold';
   const CHIP_ON = 'border-primary bg-primary text-primary-content';
@@ -129,13 +117,6 @@ export function renderControls(container, ctx) {
         <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>${infoBtn('market')}</div>
         <select id="rq-market" class="select select-sm select-bordered w-full font-semibold">${marketOptions}</select>
       </label>
-      <p class="text-xs text-base-content/60 -mt-1">${escapeHtml(t(market.desc_key))}</p>
-
-      <div class="flex flex-col gap-1">
-        <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.presets'))}</span>${infoBtn('presets')}</div>
-        <div class="flex flex-wrap gap-1.5">${presetButtons}</div>
-      </div>
-
       <div class="flex flex-col gap-1">
         <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}</div>
         <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
@@ -236,7 +217,6 @@ export function renderControls(container, ctx) {
 
     const infoTopics = {
       market: () => ({ title: t('ctrl.market'), html: `<p>${escapeHtml(t(market.desc_key))} (${escapeHtml(market.currency)})</p><p>${escapeHtml(t('ctrl.marketHint'))}</p>` }),
-      presets: () => ({ title: t('ctrl.presets'), html: `<p>${escapeHtml(t('ctrl.presetsHint'))}</p>` }),
       basket: () => ({ title: t('ctrl.basket'), html: `<p>${escapeHtml(t('ctrl.basketInfo'))}</p>` }),
       trigger: () => ({ title: t('ctrl.triggerMode'), html: `<p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigSignal'))}</span>${escapeHtml(t('ctrl.trigSignalHint'))}</p><p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigCalendar'))}</span>${escapeHtml(t('ctrl.trigCalendarHint'))}</p>` }),
       capital: () => ({ title: t('ctrl.capital'), html: `<p>${escapeHtml(t('ctrl.capitalInfo'))}</p>` }),
@@ -276,14 +256,6 @@ export function renderControls(container, ctx) {
       });
     });
 
-    container.querySelectorAll('[data-preset-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const preset = (market.presets || [])[Number(btn.dataset.presetIdx)];
-        if (!preset) return;
-        const merged = applyPreset(settings, preset);
-        onChange(market.id, merged, { rerender: true });
-      });
-    });
 
     container.addEventListener('change', (e) => {
       if (e.target.closest('#rq-market, [data-trig]')) return;
