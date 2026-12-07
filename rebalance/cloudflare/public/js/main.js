@@ -61,11 +61,24 @@ function convertAmount(value, nativeCurrency) {
   return v;
 }
 
+function fmtMoneyIn(value, nativeCurrency, targetCurrency) {
+  const v = Number(value) || 0;
+  const fx = fxRate();
+  let converted = v;
+  if (nativeCurrency !== targetCurrency) {
+    if (nativeCurrency === 'USD' && targetCurrency === 'THB') converted = v * fx;
+    else if (nativeCurrency === 'THB' && targetCurrency === 'USD') converted = fx > 0 ? v / fx : v;
+  }
+  const num = new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(converted);
+  return targetCurrency === 'THB' ? `฿${num}` : `$${num}`;
+}
+
 function fmtMoney(value, nativeCurrency) {
-  const v = convertAmount(value, nativeCurrency);
-  const disp = displayCurrency();
-  const num = new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
-  return disp === 'THB' ? `฿${num}` : `$${num}`;
+  return fmtMoneyIn(value, nativeCurrency, displayCurrency());
+}
+
+function fmtOther(value, nativeCurrency) {
+  return fmtMoneyIn(value, nativeCurrency, displayCurrency() === 'THB' ? 'USD' : 'THB');
 }
 
 function fmtAxis(value, nativeCurrency) {
@@ -174,6 +187,7 @@ function renderLastResults(runMs = 0) {
     decodeTokens,
     fmtMoney,
     fmtAxis,
+    fmtOther,
     market,
     triggerMode: lastTriggerMode,
     dataMode: dataMode(),
@@ -200,7 +214,7 @@ async function runActive() {
   if (!settings.assets?.length) {
     setStatus(t('ctrl.emptyBasket'));
     renderResults(resultsEl(), null, {
-      t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode: settings.trigger_mode, dataMode: dataMode(), runMs: 0, periodLabel: ''
+      t, decodeTokens, fmtMoney, fmtAxis, fmtOther, market, triggerMode: settings.trigger_mode, dataMode: dataMode(), runMs: 0, periodLabel: ''
     });
     return;
   }

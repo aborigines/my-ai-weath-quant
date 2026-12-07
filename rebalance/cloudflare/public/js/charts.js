@@ -65,7 +65,7 @@ function curveSvg(curve, t, leadOn, fmtAxis, nativeCurrency) {
 }
 
 export function renderResults(container, response, ctx) {
-  const { t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
+  const { t, decodeTokens, fmtMoney, fmtAxis, fmtOther, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
   if (!response) {
     container.innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm text-base-content/70">${escapeHtml(t('data.noData'))}</p></div>`;
     return;
@@ -100,10 +100,11 @@ export function renderResults(container, response, ctx) {
   const modeLabel = dataMode === 'online' ? t('status.liveOverlay') : t('status.dbReady');
   const regimeText = decodeTokens(response.regime_text || '');
 
-  const kpiCard = (label, value, cls = '') =>
+  const kpiCard = (label, value, cls = '', sub = '') =>
     `<div class="card bg-base-100 border border-base-300 shadow-sm p-3">
        <div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(label)}</div>
        <div class="kpi-val text-xl font-extrabold mt-0.5 ${cls} truncate">${escapeHtml(value)}</div>
+       ${sub ? `<div class="mono-num text-[11px] text-base-content/50 truncate">= ${escapeHtml(sub)}</div>` : ''}
      </div>`;
 
   const targets = (response.targets || [])
@@ -186,7 +187,7 @@ export function renderResults(container, response, ctx) {
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-      ${kpiCard(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency))}
+      ${kpiCard(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency), '', fmtOther ? fmtOther(response.final_equity, response.currency) : '')}
       ${kpiCard(t('data.kpiRoi'), fmtPct(response.roi_pct), pctClass(response.roi_pct))}
       ${kpiCard(t('data.kpiCagr'), `${fmtPct(response.cagr_pct)}/yr`, pctClass(response.cagr_pct))}
       ${kpiCard(t('data.kpiMaxDd'), fmtPct(response.max_dd_pct), 'text-error')}
