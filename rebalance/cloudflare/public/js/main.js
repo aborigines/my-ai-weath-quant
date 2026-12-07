@@ -7,7 +7,7 @@ import {
 import { loadLocales, loadLocale, t, decodeTokens, applyI18n, localeTag, getLang as uiLang } from './i18n.js';
 import {
   ensureSqlDb, getDbMeta, exportDailyCsv, exportCryptoCsv, listSymbols,
-  searchBars, runReadonlySql, fetchLiveQuotes, appendLiveDaily, appendLiveCrypto
+  searchBars, runReadonlySql, fetchLiveQuotes, appendLiveDaily, appendLiveCrypto, getPriceSeries
 } from './db.js';
 import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
 import { renderControls } from './controls.js';
@@ -193,6 +193,7 @@ function renderLastResults(runMs = 0) {
     fmtMoney,
     fmtAxis,
     fmtOther,
+    getPriceSeries,
     market,
     triggerMode: lastTriggerMode,
     dataMode: dataMode(),

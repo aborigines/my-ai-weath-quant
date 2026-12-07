@@ -169,5 +169,6 @@
   "monthly.holdings": "สินทรัพย์ที่ถือ",
   "monthly.ret": "ผลตอบแทน",
   "monthly.hold": "ถือคงเดิม",
-  "monthly.empty": "ยังไม่มีประวัติรายเดือน"
+  "monthly.empty": "ยังไม่มีประวัติรายเดือน",
+  "chart.hoverHint": "เลื่อนเมาส์เพื่อดูค่า"
 }

@@ -163,6 +163,21 @@ export function runReadonlySql(sqlText) {
   return { columns: res[0]?.columns || [], rows: res[0]?.values || [] };
 }
 
+export function getPriceSeries(symbol) {
+  if (!sqlDb || !symbol) return [];
+  const sym = `'${String(symbol).replaceAll("'", "''")}'`;
+  const daily = sqlDb.exec(`SELECT date_utc, adj_close FROM daily_bars WHERE symbol=${sym} ORDER BY date_utc`);
+  const dailyRows = (daily[0]?.values || []).filter((r) => Number(r[1]) > 0);
+  if (dailyRows.length > 1) return dailyRows.map((r) => [String(r[0]), Number(r[1])]);
+  const res = sqlDb.exec(`SELECT dt_utc, close FROM crypto_bars WHERE symbol=${sym} ORDER BY ts_ms`);
+  const byDay = new Map();
+  for (const r of res[0]?.values || []) {
+    const px = Number(r[1]);
+    if (px > 0) byDay.set(String(r[0]).slice(0, 10), px);
+  }
+  return [...byDay.entries()];
+}
+
 export async function fetchLiveQuotes(marketId) {
   const resp = await fetch(`/api/live?market=${encodeURIComponent(marketId)}`, { cache: 'no-store' });
   const data = await resp.json().catch(() => ({}));

@@ -169,5 +169,6 @@
   "monthly.holdings": "Holdings",
   "monthly.ret": "Return",
   "monthly.hold": "Hold",
-  "monthly.empty": "No monthly history yet."
+  "monthly.empty": "No monthly history yet.",
+  "chart.hoverHint": "Hover to inspect values"
 }
