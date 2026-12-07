@@ -21,6 +21,7 @@ fn assert_finite_response(response: &EngineResponse, market_id: &str) {
     assert!(response.total_fees.is_finite() && response.total_fees >= 0.0);
     assert!(!response.curve.is_empty());
     assert!(!response.yearly.is_empty());
+    assert!(!response.benchmarks.is_empty());
     assert!(response.curve.iter().all(|point| {
         point.strategy.is_finite() && point.benchmark.is_finite() && point.invested.is_finite()
     }));
@@ -48,6 +49,7 @@ fn thai_fund_runs_in_both_trigger_modes() {
         let response = run_daily_bars(parse_daily_csv(DAILY_CSV), cfg, &query).unwrap();
         assert_finite_response(&response, "th_fund");
         assert_eq!(response.currency, "THB");
+        assert!(response.benchmarks.iter().any(|row| row.name.contains("TLUS500")));
         assert!(response.scores.iter().any(|row| row.raw_code == "TLDEFENSE"));
     }
 }
@@ -73,6 +75,8 @@ fn us_etf_runs_in_both_modes_and_supports_usd_cash() {
         assert_finite_response(&response, "us_etf");
         assert_eq!(response.cash_fund, "USD");
         assert_eq!(response.currency, "USD");
+        assert!(response.benchmarks.iter().any(|row| row.name.contains("USD")));
+        assert!(response.benchmarks.iter().any(|row| row.name.contains("VTI")));
     }
 }
 

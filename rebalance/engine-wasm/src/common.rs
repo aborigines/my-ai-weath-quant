@@ -130,6 +130,16 @@ pub struct CurvePoint {
 }
 
 #[derive(Clone, Debug, Serialize)]
+pub struct BenchmarkRow {
+    pub name: String,
+    pub final_eq: f64,
+    pub roi_pct: f64,
+    pub cagr_pct: f64,
+    pub max_dd_pct: f64,
+    pub note: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct TargetAllocation {
     pub code: String,
     pub pct: f64,
@@ -646,6 +656,7 @@ pub struct EngineResponse {
     pub max_dd_pct: f64,
     pub switches: usize,
     pub total_fees: f64,
+    pub benchmarks: Vec<BenchmarkRow>,
     pub yearly: Vec<YearlyRow>,
     pub curve: Vec<CurvePoint>,
     pub last_updated: String,
