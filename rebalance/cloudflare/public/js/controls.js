@@ -98,6 +98,13 @@ export function renderControls(container, ctx) {
     })
     .join('');
 
+  // Collapsed-state preview: first 3 chips (non-interactive spans, shown in
+  // the summary only while folded; the real chips in the body stay unique).
+  const basketPreview = orderedChips
+    .slice(0, 3)
+    .map((id) => `<span class="inline-flex items-center rounded-box border px-2 py-0.5 text-xs font-semibold ${selected.has(id) ? CHIP_ON : CHIP_OFF}">${escapeHtml(id)}</span>`)
+    .join('');
+
   const maxTopK = Math.max(1, (settings.assets || []).filter((id) => assetIds.includes(id)).length);
   const clampedTopK = Math.min(Math.max(1, settings.top_k || 1), maxTopK);
   const topKOptions = Array.from({ length: maxTopK }, (_v, i) => i + 1)
@@ -114,10 +121,13 @@ export function renderControls(container, ctx) {
         <select id="rq-market" class="select select-sm w-full font-semibold">${marketOptions}</select>
       </label>
 
-      <div class="flex flex-col gap-1.5 border-t border-base-300 pt-3">
-        <div class="flex items-center gap-1"><span class="text-xs font-bold uppercase tracking-wider text-base-content/70">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}</div>
-        <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
-        <span class="text-xs text-base-content/60">${escapeHtml(t('ctrl.basketHint'))}</span>
+      <div class="border-t border-base-300 pt-3">
+        <details id="rq-basket-details" open>
+          <summary class="text-xs font-bold uppercase tracking-wider text-base-content/70 cursor-pointer select-none flex flex-wrap items-center gap-1"><span class="truncate">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}<span class="rq-basket-preview inline-flex flex-wrap items-center gap-1 min-w-0">${basketPreview}</span><span class="btn btn-sm btn-circle btn-ghost p-0 ml-auto shrink-0 pointer-events-none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+          <div class="flex flex-col gap-1.5 mt-1.5">
+            <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
+          </div>
+        </details>
       </div>
 
       <div class="flex flex-col gap-2 border-t border-base-300 pt-3">

@@ -1,6 +1,6 @@
-# Rebalance Quant (v2) — Implementation Changelog (Phases 1–55)
+# Rebalance Quant (v2) — Implementation Changelog (Phases 1–73)
 
-Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–55 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
+Phases 1–73 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–73 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -70,3 +70,10 @@ Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 64** | Remove Period Clear Buttons | Advanced Start/End month fields drop the in-field × clear buttons (and their click handler, touch-target CSS, and `ctrl.clear` i18n key); the native month pickers remain unchanged. |
 | **Phase 65** | Signal Mode Folds Advanced | Selecting Signal-Driven folds the Advanced section (Calendar still auto-opens it), instead of leaving it open from a previous Calendar selection; folding only applies when the trigger mode actually changes, so re-tapping the active Signal keeps a manually opened Advanced open. |
 | **Phase 66** | Rename TLUSHD to TLUSHD-UH | The Thai high-dividend fund (SCHD) uses its full fund code `TLUSHD-UH` in both `markets.json` copies and SPEC; saved baskets migrate `TLUSHD` → `TLUSHD-UH` on load. Fees/drag unchanged. |
+| **Phase 67** | Collapsible Basket Section | The Basket group becomes a native `<details>` (expanded by default, same pattern as Advanced): tapping the Basket heading folds/unfolds the chips and hint; the info button still opens its modal without toggling, and basket selection state is unaffected. |
+| **Phase 68** | Basket Shows First 3 Chips | Inside Basket only the first 3 chips show initially; a full-width **Show all / Show less** toggle (`ctrl.basketShowAll`/`ctrl.basketShowLess`) reveals the rest. Display-only — selection, order, and renumbering are unchanged. |
+| **Phase 69** | Basket Collapse Chevron | A Flowbite chevron-down button-style indicator at the right edge of the Basket heading signals the section folds; it rotates 180° while open (`#rq-basket-details[open] .rq-collapse-chevron`). The whole heading row remains the tap target (indicator is `pointer-events-none`). |
+| **Phase 70** | Basket Hint Moves to Info | The visible Basket hint line is removed; its content (drag to reorder, click a chip to toggle) moves into the Basket info modal (`ctrl.basketInfo`), which also adds "click the Basket heading to show/hide this list". The now-unused `ctrl.basketHint` key is deleted from both locales. |
+| **Phase 71** | Remove Basket Show-All Toggle | The first-3-chips preview limit and its **Show all / Show less** button are removed (handler, preview constant, and `ctrl.basketShowAll`/`ctrl.basketShowLess` keys); all basket chips show again. The collapsible heading, chevron, and info-modal hint remain. |
+| **Phase 72** | Collapsed Basket Preview (First 3) | Folding Basket now previews the first 3 chips in its heading (non-interactive spans with selected-state colors, hidden while open via `#rq-basket-details[open] .rq-basket-preview`); expanded still shows all real chips. Preview spans carry no `data-basket-chip`, so selection/order logic is untouched. |
+| **Phase 73** | Static Basket Chevron | The Basket heading chevron no longer rotates — it points the same direction whether the section is folded or unfolded (rotation/transition CSS removed); the whole heading row remains the tap target. |
