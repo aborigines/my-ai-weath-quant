@@ -168,7 +168,7 @@ export function renderControls(container, ctx) {
 
       <div class="rounded-box border border-base-300 bg-base-200 px-3 py-2">
         <div class="flex items-start gap-1">
-          <details class="flex-1 min-w-0">
+          <details id="rq-advanced" class="flex-1 min-w-0"${trig === 'calendar' ? ' open' : ''}>
             <summary class="text-xs font-bold cursor-pointer select-none flex items-center gap-1">${escapeHtml(t('ctrl.advanced'))}${infoBtn('advanced')}</summary>
         <div class="grid grid-cols-2 gap-2 mt-2">
           <label class="flex flex-col gap-1 min-w-0">
@@ -249,6 +249,10 @@ export function renderControls(container, ctx) {
     container.querySelectorAll('[data-trig]').forEach((btn) => {
       btn.addEventListener('click', () => {
         container.dataset.triggerMode = btn.dataset.trig;
+        if (btn.dataset.trig === 'calendar') {
+          const adv = container.querySelector('#rq-advanced');
+          if (adv) adv.open = true;
+        }
         container.querySelector('#rq-trig-signal-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'signal');
         container.querySelector('#rq-trig-calendar-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'calendar');
         container.querySelectorAll('[data-trig]').forEach((b) => {
