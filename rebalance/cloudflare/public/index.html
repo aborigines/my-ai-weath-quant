@@ -168,17 +168,17 @@
       </div>
 
       <div id="header-controls-row" class="rq-hscroll flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible w-full lg:w-auto pb-1 lg:pb-0">
-        <select id="nav-theme" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.theme" aria-label="Theme"></select>
-        <select id="nav-lang" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.language" aria-label="Language">
+        <select id="nav-theme" class="select select-sm font-semibold w-auto flex-none" data-i18n-aria="nav.theme" aria-label="Theme"></select>
+        <select id="nav-lang" class="select select-sm font-semibold w-auto flex-none" data-i18n-aria="nav.language" aria-label="Language">
           <option value="en">EN</option>
           <option value="th">TH</option>
         </select>
-        <label class="flex flex-none items-center gap-1 rounded-box border border-base-300 bg-base-100 px-2.5 h-8">
-          <span class="text-xs font-bold text-base-content/70">1$ =</span>
-          <input id="nav-fx" type="number" step="0.01" min="1" class="w-14 bg-transparent text-sm font-bold outline-none mono-num text-right" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
-          <span class="text-xs font-bold text-base-content/70">฿</span>
+        <label class="input input-sm flex-none w-auto gap-1 font-bold">
+          <span class="text-xs text-base-content/70">1$ =</span>
+          <input id="nav-fx" type="number" step="0.01" min="1" class="grow w-14 font-bold outline-none mono-num text-right" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
+          <span class="text-xs text-base-content/70">฿</span>
         </label>
-        <select id="nav-currency" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
+        <select id="nav-currency" class="select select-sm font-semibold w-auto flex-none" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
           <option value="USD">USD</option>
           <option value="THB">THB</option>
         </select>

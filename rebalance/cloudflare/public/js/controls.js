@@ -173,28 +173,28 @@ export function renderControls(container, ctx) {
         <div class="grid grid-cols-2 gap-2 mt-2">
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.startYm'))}</span>
-            <input id="rq-start" type="month" value="${escapeHtml(settings.start_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-start" type="month" value="${escapeHtml(settings.start_ym || '')}" class="input input-sm w-full font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.endYm'))}</span>
-            <input id="rq-end" type="month" value="${escapeHtml(settings.end_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-end" type="month" value="${escapeHtml(settings.end_ym || '')}" class="input input-sm w-full font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.monthlyDca'))}</span>
-            <input id="rq-dca" type="number" step="any" min="0" value="${Math.round(Number(settings.monthly_dca) * 100) / 100}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-dca" type="number" step="any" min="0" value="${Math.round(Number(settings.monthly_dca) * 100) / 100}" class="input input-sm w-full font-semibold" />
           </label>
           ${market.allow_fee_override === false ? '' : `
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.buyFee'))}</span>
-            <input id="rq-buyfee" type="number" step="0.0005" min="0" value="${settings.buy_fee}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-buyfee" type="number" step="0.0005" min="0" value="${settings.buy_fee}" class="input input-sm w-full font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.sellFee'))}</span>
-            <input id="rq-sellfee" type="number" step="0.0005" min="0" value="${settings.sell_fee}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-sellfee" type="number" step="0.0005" min="0" value="${settings.sell_fee}" class="input input-sm w-full font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.mgmtFee'))}</span>
-            <input id="rq-mgmtfee" type="number" step="0.0005" min="0" value="${settings.mgmt_fee_yr}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-mgmtfee" type="number" step="0.0005" min="0" value="${settings.mgmt_fee_yr}" class="input input-sm w-full font-semibold" />
           </label>`}
         </div>
           </details>

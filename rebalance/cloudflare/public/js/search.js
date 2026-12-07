@@ -47,19 +47,19 @@ export function renderSearch(container, ctx) {
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 items-end">
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.symbol'))}</span>
-          <select id="sq-symbol" class="select select-sm select-bordered w-full font-semibold">${options}</select>
+          <select id="sq-symbol" class="select select-sm w-full font-semibold">${options}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.from'))}</span>
-          <input id="sq-from" type="date" value="${escapeHtml(state.from)}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+          <input id="sq-from" type="date" value="${escapeHtml(state.from)}" class="input input-sm w-full font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.to'))}</span>
-          <input id="sq-to" type="date" value="${escapeHtml(state.to)}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+          <input id="sq-to" type="date" value="${escapeHtml(state.to)}" class="input input-sm w-full font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.limit'))}</span>
-          <select id="sq-limit" class="select select-sm select-bordered w-full font-semibold">
+          <select id="sq-limit" class="select select-sm w-full font-semibold">
             ${[50, 100, 200, 500].map((n) => `<option value="${n}" ${state.limit === n ? 'selected' : ''}>${n}</option>`).join('')}
           </select>
         </label>
@@ -70,7 +70,7 @@ export function renderSearch(container, ctx) {
     </div>
     <div class="card bg-base-100 border border-base-300 shadow-sm p-4 flex flex-col gap-2">
       <h3 class="text-sm font-extrabold">${escapeHtml(t('search.sqlTitle'))} <span class="badge badge-xs badge-outline">${escapeHtml(t('search.sqlHint'))}</span></h3>
-      <textarea id="sq-sql" rows="3" spellcheck="false" class="textarea textarea-bordered w-full bg-base-100 font-mono text-xs">${escapeHtml(state.sql)}</textarea>
+      <textarea id="sq-sql" rows="3" spellcheck="false" class="textarea w-full font-mono text-xs">${escapeHtml(state.sql)}</textarea>
       <div><button id="sq-sql-run" type="button" class="btn btn-sm btn-outline">${escapeHtml(t('search.sqlRun'))}</button></div>
       <div id="sq-sql-result"></div>
     </div>

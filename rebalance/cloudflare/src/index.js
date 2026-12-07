@@ -96,7 +96,7 @@ function loginHtml(errMsg) {
       <h1 class="text-xl font-bold">Wealth Rebalance</h1>
       <p class="text-sm text-base-content/70">Private Mode - enter the password to continue.</p>
       ${errBlock}
-      <input type="password" name="password" placeholder="Password" required autofocus class="input input-bordered w-full" />
+      <input type="password" name="password" placeholder="Password" required autofocus class="input w-full" />
       <button type="submit" class="btn btn-primary w-full">Sign in</button>
     </div>
   </form>
