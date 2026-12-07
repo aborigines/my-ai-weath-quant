@@ -9,6 +9,7 @@ quant_app/cloudflare/build/
 
 # Cached market data lakes & SQLite snapshots (generated locally or synced to R2)
 quant_app/prep-data/data/
+rebalance/prep-data/data/
 crypto_quant/data/
 wealthx_quant/data/
 etf_quant/data/

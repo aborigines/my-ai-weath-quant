@@ -1,0 +1,122 @@
+{
+  "schema_version": 2,
+  "crypto_markets": [
+    {
+      "id": "crypto_global_4h",
+      "type": "crypto",
+      "region": "GLOBAL",
+      "region_key": "region.global",
+      "name_key": "market.cryptoGlobal.name",
+      "desc_key": "market.cryptoGlobal.desc",
+      "interval": "4h",
+      "provider": "binance",
+      "currency": "USD",
+      "fx_symbol": null,
+      "default_capital": 1000,
+      "default_top_k": 2,
+      "default_target_daily": 30,
+      "default_rebal_days": 7,
+      "default_trigger_mode": "signal",
+      "default_signal_buffer_pct": 3.0,
+      "default_order_mode": "momentum",
+      "allow_fee_override": true,
+      "regime": { "symbol": "BTCUSDT", "ma_type": "EMA", "period": 200 },
+      "lookbacks_days": [20, 30, 45],
+      "cash_options": [
+        { "id": "USDT", "label_key": "ctrl.cashUsdt", "note_key": "eng.crypto.noteUsdt" }
+      ],
+      "assets": [
+        { "id": "BTCUSDT", "data_symbol": "BTCUSDT", "role_key": "eng.crypto.roleBtc", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": false },
+        { "id": "ETHUSDT", "data_symbol": "ETHUSDT", "role_key": "eng.crypto.roleEth", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": false },
+        { "id": "SOLUSDT", "data_symbol": "SOLUSDT", "role_key": "eng.crypto.roleSol", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": false },
+        { "id": "BNBUSDT", "data_symbol": "BNBUSDT", "role_key": "eng.crypto.roleBnb", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": false },
+        { "id": "XRPUSDT", "data_symbol": "XRPUSDT", "role_key": "eng.crypto.roleXrp", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": false },
+        { "id": "PAXGUSDT", "data_symbol": "PAXGUSDT", "role_key": "eng.crypto.rolePaxg", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": true }
+      ],
+      "benchmark_primary_id": "BTCUSDT",
+      "presets": []
+    }
+  ],
+  "daily_markets": [
+    {
+      "id": "th_fund",
+      "type": "fund",
+      "region": "TH",
+      "region_key": "region.th",
+      "name_key": "market.thFund.name",
+      "desc_key": "market.thFund.desc",
+      "currency": "THB",
+      "fx_symbol": "THB=X",
+      "price_field": "adj_close",
+      "default_capital": 35000,
+      "default_top_k": 1,
+      "default_target_daily": 1000,
+      "default_rebal_days": 30,
+      "default_trigger_mode": "signal",
+      "default_signal_buffer_pct": 3.0,
+      "default_order_mode": "momentum",
+      "allow_alt_code_toggle": true,
+      "alt_code_label_key": "ctrl.rmfMode",
+      "allow_fee_override": true,
+      "regime": { "symbol": "IVV", "ma_type": "SMA", "period": 200 },
+      "lookbacks_days": [21, 63, 126],
+      "core_alignment_symbols": ["IVV", "QQQM", "VT", "GLDM", "SMH", "SGOV"],
+      "hurdle_symbol": "SGOV",
+      "cash_options": [
+        { "id": "TLUSGOV", "data_symbol": "SGOV", "drag_yr": 0.0015, "fixed_yield_yr": null, "alt_id": "TLUSGOV", "label_key": "ctrl.cashUsgov", "note_key": "eng.daily.noteUsgov" },
+        { "id": "TLMMF-A", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "alt_id": "TLMMRMF", "label_key": "ctrl.cashMmf", "note_key": "eng.daily.noteMmf" }
+      ],
+      "assets": [
+        { "id": "TLUS500-UH-X", "alt_id": "TLUS500RMF", "data_symbol": "IVV", "role_key": "eng.wx.roleSp500", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLUSNDQ-UH-X", "alt_id": "TLUSNDQRMF", "data_symbol": "QQQM", "role_key": "eng.wx.roleNdx", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLWORLD-X", "alt_id": "TLWORLDRMF", "data_symbol": "VT", "role_key": "eng.wx.roleWorld", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "ONE-GOLD-X-UH", "alt_id": "ONE-GOLD-X-UH", "data_symbol": "GLDM", "role_key": "eng.wx.roleGold", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": true, "note_key": "eng.wx.noteOneam" },
+        { "id": "TLDEFENSE", "alt_id": "TLDEFENSERMF", "data_symbol": "SHLD", "role_key": "eng.wx.roleDefense", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "SCBSEMI(A)", "alt_id": "SCBSEMI(RMF)", "data_symbol": "SMH", "role_key": "eng.wx.roleSemi", "buy_fee": 0.0107, "sell_fee": 0.0, "drag_yr": 0.0116, "defensive": false, "note_key": "eng.wx.noteScbam" },
+        { "id": "TLUSHD", "alt_id": "TLUSHD", "data_symbol": "SCHD", "role_key": "eng.wx.roleHighDiv", "buy_fee": 0.01, "sell_fee": 0.0, "drag_yr": 0.0148, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TUSTREASURY", "alt_id": "TUSTREASURY", "data_symbol": "GOVT", "role_key": "eng.wx.roleTreasury", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.wx.noteTisco" },
+        { "id": "KT-ENERGY", "alt_id": "KT-ENERGY", "data_symbol": "XLE", "role_key": "eng.wx.roleEnergy", "buy_fee": 0.015, "sell_fee": 0.0, "drag_yr": 0.0156, "defensive": true, "note_key": "eng.wx.noteKtam" }
+      ],
+      "benchmark_primary_id": "TLUS500-UH-X",
+      "presets": []
+    },
+    {
+      "id": "us_etf",
+      "type": "fund",
+      "region": "US",
+      "region_key": "region.us",
+      "name_key": "market.usEtf.name",
+      "desc_key": "market.usEtf.desc",
+      "currency": "USD",
+      "fx_symbol": null,
+      "price_field": "adj_close",
+      "default_capital": 1000,
+      "default_top_k": 2,
+      "default_target_daily": 30,
+      "default_rebal_days": 30,
+      "default_trigger_mode": "signal",
+      "default_signal_buffer_pct": 3.0,
+      "default_order_mode": "momentum",
+      "allow_alt_code_toggle": false,
+      "allow_fee_override": true,
+      "regime": { "symbol": "VTI", "ma_type": "SMA", "period": 200 },
+      "lookbacks_days": [21, 63, 126],
+      "core_alignment_symbols": ["VTI", "QQQ", "GLD", "TLT", "XLE", "SGOV"],
+      "hurdle_symbol": "SGOV",
+      "cash_options": [
+        { "id": "SGOV", "data_symbol": "SGOV", "drag_yr": 0.0, "fixed_yield_yr": null, "label_key": "ctrl.cashSgov", "note_key": "eng.etf.noteSgov" },
+        { "id": "USD", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cashUsd", "note_key": "eng.etf.noteUsd" }
+      ],
+      "assets": [
+        { "id": "VTI", "data_symbol": "VTI", "role_key": "eng.etf.roleVti", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": false, "note_key": "eng.etf.noteRot" },
+        { "id": "QQQ", "data_symbol": "QQQ", "role_key": "eng.etf.roleQqq", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": false, "note_key": "eng.etf.noteRot" },
+        { "id": "GLD", "data_symbol": "GLD", "role_key": "eng.etf.roleGld", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
+        { "id": "TLT", "data_symbol": "TLT", "role_key": "eng.etf.roleTlt", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
+        { "id": "SHLD", "data_symbol": "SHLD", "role_key": "eng.etf.roleShld", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
+        { "id": "XLE", "data_symbol": "XLE", "role_key": "eng.etf.roleXle", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" }
+      ],
+      "benchmark_primary_id": "VTI",
+      "presets": []
+    }
+  ]
+}
