@@ -1,8 +1,7 @@
 ---
 description: Modular ESM frontend, Tailwind/DaisyUI UX, and EN/TH i18n engineer for rebalance/
 mode: subagent
-# Optional: uncomment and set exact model ID from `/models` (e.g. Muse or DeepSeek)
-# model: opencode-go/muse-spark-1.2-contributor
+model: opencode-go/glm-5.3-flash
 temperature: 0.2
 permission:
   edit: allow

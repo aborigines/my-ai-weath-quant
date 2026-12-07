@@ -1,8 +1,7 @@
 ---
 description: Market config, SQLite builder, R2 sync, and WASM parity test engineer for rebalance/
 mode: subagent
-# Optional: uncomment and set exact model ID from `/models` (e.g. DeepSeek)
-# model: opencode/deepseek-v4.1-flash-free
+model: opencode-go/deepseek-v4.1-flash
 temperature: 0.1
 permission:
   edit: allow

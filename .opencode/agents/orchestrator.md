@@ -1,8 +1,7 @@
 ---
 description: Primary multi-agent orchestrator that automatically delegates rebalance/ tasks by domain and enforces spec-reviewer audits
 mode: primary
-# Optional: uncomment and set exact model ID from `/models` (e.g. DeepSeek)
-# model: opencode/deepseek-v4.1-flash-free
+# Inherit active /models selection (avoid harness/rate-limit lock-in)
 temperature: 0.2
 permission:
   edit: allow

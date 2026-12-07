@@ -1,8 +1,7 @@
 ---
 description: Read-only code and spec reviewer auditing changes against rebalance/SPEC.md, AGENTS.md, and GEMINI.md
 mode: subagent
-# Optional: uncomment and set exact model ID from `/models` (use a different model like Muse for cross-checking)
-# model: opencode-go/muse-spark-1.2-contributor
+model: opencode-go/glm-5.3-flash
 temperature: 0.1
 permission:
   edit: deny
