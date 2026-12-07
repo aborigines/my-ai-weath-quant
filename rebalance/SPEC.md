@@ -3,7 +3,7 @@
 > **Project:** `wealth-rebalance-dashboard` (`rebalance/`, Spec-Driven & AI-Coded)  
 > **Boundary:** Dashboard Only — Manual Execution, **100% Spot-Only**  
 > **Stack:** `config/markets.json` -> `quant.sqlite` (`schema_version = 2`) -> Rust WASM (`rebalance-quant-wasm`) -> Cloudflare JS Worker (`src/index.js`) -> Vanilla ESM + Tailwind v4 + DaisyUI v5 + Apache ECharts  
-> **Runbook:** [README.md](./README.md) · **History (Phases 1–80):** [CHANGELOG.md](./CHANGELOG.md)
+> **Runbook:** [README.md](./README.md) · **History:** [CHANGELOG.md](./CHANGELOG.md)
 
 ---
 
@@ -83,9 +83,9 @@
   - Header controls: Sidebar toggle, `EN`/`TH` (default `en`), 35 DaisyUI themes (default `light`), editable FX chip (`1$=XX.XX฿`), `USD`/`THB` display switcher, **`Offline`/`Online`** toggle (**default `Offline`**), and **`Sync DB`/`Refresh Live`** button. Below `lg`, header controls sit in one horizontally scrollable row.
 - **Controls Sidebar (exact order, no footer status block):**
   1. **Type / Region / Market Selector** (localized via `region_key`, `name_key`; `desc_key` shown in Market info modal).
-  2. **Basket (`<details>`, expanded by default):** Draggable + tap-reorderable (`←`/`→`) single-line pills with circular sequence numbers (`1 2 3`); top-right Flowbite `chevron-down` rotates 180° when open; folded state previews the first 3 chips.
+  2. **Basket (`<details>`, expanded by default; fold state `basket_open` persisted per market in `rq_v2_sim` via recompute-free `onBasketToggle`):** Draggable + tap-reorderable (`←`/`→`) single-line pills with circular sequence numbers (`1 2 3`); top-right Flowbite `chevron-down` rotates 180° when open; folded state previews the first 3 chips.
   3. **Trigger Mode:** `Signal-Driven` (`Switch Buffer %`) or `Calendar` (`Rebalance Days`). Switching to `Calendar` opens **Advanced** and switching to `Signal-Driven` folds it — only when `modeChanged` is true.
-  4. **Core Inputs (`grid-cols-2`):** `Initial Capital` (entered in active display currency `$`/`฿`, converted via FX rate) and `Top-K` (capped to selected basket size). Uninvested slots stay in fiat `Cash` (no Cash Park dropdown).
+  4. **Core Inputs (`grid-cols-2`):** `Initial Capital` (entered in active display currency `$`/`฿`, min `10`, converted via FX rate) and `Top-K` (capped to selected basket size). Uninvested slots stay in fiat `Cash` (no Cash Park dropdown).
   5. **Advanced (`<details>`):** Period (`type="month"` Start/End), `Monthly DCA` (display currency), and Fee Overrides.
   - Every labeled control group places a proportional `(i)` Flowbite info button (`ghost`, `text-base-content`, desktop `w-5 h-5`, mobile >=40px) beside its label (`gap-1`) opening one shared DaisyUI info modal.
 - **Results Panel (keep mounted on recompute/empty basket — zero flicker):**

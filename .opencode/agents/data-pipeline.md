@@ -25,3 +25,4 @@ You own the data pipeline, market configuration, and parity verification for `re
 ## Required Verification Before Finishing
 1. `cd rebalance; python .\prep-data\scripts\sync-sqlite.py --sync --vacuum`
 2. `cd rebalance; python .\prep-data\scripts\verify-sqlite-to-wasm.py` (must verify all markets in `Calendar` and `Signal` modes)
+3. Report any market, asset, schema, or script changes to `orchestrator` so `SPEC.md`, `CHANGELOG.md`, `SKILL.md`, and `README.md` are updated before commit.

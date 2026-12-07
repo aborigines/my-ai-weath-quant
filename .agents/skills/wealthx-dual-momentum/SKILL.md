@@ -15,7 +15,7 @@ Reference implementation & Thai user manual:
 - Comprehensive Thai user manual: [MANUAL.md](../../../wealthx_quant/MANUAL.md)
 - Yahoo Finance downloader (Master ETFs + `THB=X`): [fetch_wealthx_data.py](../../../wealthx_quant/fetch_wealthx_data.py)
 - DuckDB + Monthly Hive CSV lake manager: [duckdb_store.py](../../../wealthx_quant/duckdb_store.py)
-- Rebalance Dashboard v2 (Web GUI): [README.md](../../../rebalance/README.md) · [SPEC.md](../../../rebalance/SPEC.md)
+- Wealth Rebalance (Web GUI): [README.md](../../../rebalance/README.md) · [SPEC.md](../../../rebalance/SPEC.md)
 
 ---
 

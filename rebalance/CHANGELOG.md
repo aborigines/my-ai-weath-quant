@@ -1,6 +1,6 @@
-# Wealth Rebalance — Implementation Changelog (Phases 1–80)
+# Wealth Rebalance — Implementation Changelog
 
-Phases 1–80 are implemented on `main`. For the current authoritative specification, see [SPEC.md](./SPEC.md).
+Implemented chronologically on `main` (append a new Phase row for every feature, UI, engine, config, or workflow change). For the current authoritative specification, see [SPEC.md](./SPEC.md).
 
 | Phase | Scope | Deliverable |
 |---|---|---|

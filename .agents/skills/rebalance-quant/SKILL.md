@@ -15,7 +15,7 @@ description: >-
 Authoritative references:
 - Product & technical specification: [SPEC.md](../../../rebalance/SPEC.md)
 - Quickstart & deploy guide: [README.md](../../../rebalance/README.md)
-- Phase history (Phases 1–77): [CHANGELOG.md](../../../rebalance/CHANGELOG.md)
+- Phase history: [CHANGELOG.md](../../../rebalance/CHANGELOG.md)
 - Single source of truth config: [markets.json](../../../rebalance/config/markets.json)
 - Repo rules & Thai terminology: [AGENTS.md](../../../AGENTS.md) · [GEMINI.md](../../../GEMINI.md)
 
@@ -70,7 +70,7 @@ Run all 4 gates from `rebalance/` whenever engine, config, worker, or UI files c
 
 ```powershell
 # 1) Rust WASM + Worker syntax check
-cd rebalance\engine-wasm; cargo check --target wasm32-unknown-unknown
+cd engine-wasm; cargo check --target wasm32-unknown-unknown
 node --check ..\cloudflare\src\index.js
 
 # 2) Rebuild WASM artifact (if engine-wasm/ changed)
@@ -99,3 +99,4 @@ Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` a
    - **Trigger Mode ↔ Advanced:** Switching to `Calendar` auto-opens Advanced and switching to `Signal-Driven` folds it only when the mode actually changes (`modeChanged`).
    - **Asset-id Renames:** Update both `rebalance/config/markets.json` and `rebalance/cloudflare/public/config/markets.json`, and add a legacy alias in `sanitizeSettings()` (`js/state.js`).
    - **Security:** Zero inline `onclick=`; preserve `sql-wasm.js` and `echarts` SRI `integrity="sha384-..."` hashes.
+8. **Doc Sync (Mandatory Before Commit):** Whenever behavior, UI controls, state/cookies, markets, engine/worker, commands, or gates change, update `rebalance/CHANGELOG.md` (append Phase row), `rebalance/SPEC.md`, this `SKILL.md`, and `rebalance/README.md` / root `README.md` as applicable.

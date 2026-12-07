@@ -27,3 +27,4 @@ You are the Rust WASM engine and Cloudflare Worker (JavaScript) specialist for `
 1. `cd rebalance/engine-wasm; cargo check --target wasm32-unknown-unknown` (optional `cargo test` if host MSVC/Linux linker is installed)
 2. `node --check rebalance/cloudflare/src/index.js`
 3. `cd rebalance; .\engine-wasm\build-wasm.ps1`
+4. Report any engine, API, or worker changes to `orchestrator` so `SPEC.md`, `CHANGELOG.md`, `SKILL.md`, and `README.md` are updated before commit.
