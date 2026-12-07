@@ -1,21 +1,18 @@
 # AGENTS.md
 
 ## Repo map (read these before guessing)
-- Spec-driven, AI-coded cross-asset momentum-rotation monorepo (`wealth-rebalance-dashboard`, no root package manager). Top-level modules: `rebalance/` (**Wealth Rebalance** production web dashboard) and `wealthx_quant/` (standalone Thai mutual fund Python/DuckDB CLI + `MANUAL.md`/`data/`).
+- Spec-driven, AI-coded cross-asset momentum-rotation repo (`wealth-rebalance-dashboard`, no root package manager). Primary app: `rebalance/` (**Wealth Rebalance** production web dashboard).
 - `rebalance/` layout: `config/markets.json` (single source of truth) -> `engine-wasm/` (Rust WASM engines, `rebalance-quant-wasm` crate) -> `prep-data/` (market sync + `quant.sqlite` builder + parity checks) -> `cloudflare/` (dependency-free JavaScript worker in `src/index.js`, static SPA in `public/`). See `rebalance/README.md` and `rebalance/SPEC.md` for the authoritative flow and product spec.
 - Agent skill runbooks live in `.agents/skills/*/SKILL.md`; `GEMINI.md` contains mandatory Thai terminology rules (apply to any Thai copy/UI/docs).
 
 ## Commands (run from repo root unless noted)
-- Python CLIs (stdlib + `duckdb` only; install once: `python -m pip install duckdb`). Always run from repo root; use `--fresh` when you need live data (otherwise scripts read cached local Hive CSVs under each module's `data/`).
-  - `python wealthx_quant/wealthx_signal.py --fresh --capital 35000 --cash-fund TLUSGOV`
-  - Data inspection: `python <module>/duckdb_store.py --info` (or module-specific SQL flags per manual).
 - `rebalance` WASM engine (from `rebalance/`): `.\engine-wasm\build-wasm.ps1` (Windows) / `./engine-wasm/build-wasm.sh` (bash). Builds `wasm32-unknown-unknown --release` and copies `quant-wasm.wasm` to `cloudflare/public/quant-wasm.wasm`.
 - Data/parity (from `rebalance/`): `.\prep-data\sync-r2.ps1` (syncs/builds `prep-data/data/quant.sqlite`; add `-Upload -Bucket quant-rotation-data` to push R2). Verify: `python .\prep-data\scripts\verify-sqlite-to-wasm.py` (SQLite -> WASM parity for every market in both Calendar and Signal modes) and `python .\prep-data\scripts\check-ui-i18n.py` (must end with `ALL UI & I18N CHECKS PASSED`).
 - Cloudflare worker (from `rebalance/cloudflare`): `npx wrangler dev` (local; first time seed local R2: `npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local`). Deploy: `npx wrangler deploy`.
 - Rust check (when changing WASM engines): `cd rebalance/engine-wasm && cargo check --target wasm32-unknown-unknown`.
 
 ## Project-specific gotchas
-- Generated/cached artifacts are gitignored and should not be committed: `*/data/`, `rebalance/prep-data/data/`, `*.sqlite*`, Rust `target/`, `__pycache__/`, `.wrangler/`, `node_modules/`.
+- Generated/cached artifacts are gitignored and should not be committed: `rebalance/prep-data/data/`, `*.sqlite*`, Rust `target/`, `__pycache__/`, `.wrangler/`, `node_modules/`.
 - `rebalance` behavior is parity-sensitive across the Python data pipeline/manual expectations, Rust WASM engines (`engine-wasm/src/engine-daily.rs` + `engine-crypto.rs` + `common.rs`), `config/markets.json`, and the Cloudflare SPA/worker. For engine/strategy changes, rebuild WASM and run `verify-sqlite-to-wasm.py` plus `check-ui-i18n.py`; keep default Signal-Driven/Momentum behavior backward-compatible unless intentionally changing verified outputs.
 - Frontend (`rebalance/cloudflare/public/index.html`, `js/*.js`, `i18n/*.json`): no inline `onclick`; keep `sql-wasm.js`/`echarts` SRI `integrity` intact; keep locale JSON keys 1:1 (`en`/`th`); Rust engines emit i18n tokens (`[[@@key|...]]`) decoded in JS - don't hardcode Thai in Rust.
 - Worker/R2/Live (`rebalance/cloudflare/src/index.js`, dependency-free JavaScript): `/api/db` serves `quant.sqlite` from R2 (stream + ETag), `/api/live?market=<id>` fetches config-driven Binance/Yahoo quotes (`Cache-Control: no-store`) while UI defaults to `Offline` mode; optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth guards `/api/*` and static assets.

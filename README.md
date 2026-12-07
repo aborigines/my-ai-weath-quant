@@ -7,7 +7,7 @@
 
 > **Repo:** `wealth-rebalance-dashboard` · **Spec-driven, AI-coded** multi-market Dual Momentum Rebalance Dashboard (Manual Execution — 100% Spot-Only).
 
-Covers **Thai Mutual Funds**, **US ETFs**, and **Crypto 4H** in one unified offline-first web app powered by **Cloudflare Workers (JavaScript) + R2 (`quant.sqlite`) + Rust WebAssembly (`rebalance-quant-wasm`) + SQLite WASM (`sql.js`) + Tailwind v4 / DaisyUI v5 + Apache ECharts**, plus a standalone Thai mutual fund Python DuckDB CLI (`wealthx_quant/`).
+Covers **Thai Mutual Funds**, **US ETFs**, and **Crypto 4H** in one unified offline-first web app powered by **Cloudflare Workers (JavaScript) + R2 (`quant.sqlite`) + Rust WebAssembly (`rebalance-quant-wasm`) + SQLite WASM (`sql.js`) + Tailwind v4 / DaisyUI v5 + Apache ECharts**.
 
 ---
 
@@ -29,8 +29,7 @@ rebalance/config/markets.json (Single Source of Truth)
 | Path | Role | Docs |
 |---|---|---|
 | `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
-| `wealthx_quant/` | Standalone Thai mutual fund Python DuckDB CLI modeled in THB with real fund fees and `THB=X` FX | [MANUAL](wealthx_quant/MANUAL.md) |
-| `.agents/skills/` | Agent skill runbooks (`rebalance-quant`, `wealthx-dual-momentum`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
+| `.agents/skills/` | Agent skill runbook (`rebalance-quant`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
 | `.opencode/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) | [orchestrator](.opencode/agents/orchestrator.md) |
 | `AGENTS.md` / `GEMINI.md` | Agent ground rules, verification gates, and Thai financial terminology rules | [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md) |
 
@@ -38,7 +37,6 @@ rebalance/config/markets.json (Single Source of Truth)
 
 ## Quickstart (Windows PowerShell)
 
-### 1. Wealth Rebalance Dashboard (`rebalance/`)
 ```powershell
 cd rebalance
 
@@ -61,11 +59,6 @@ npx wrangler dev
 npx wrangler deploy
 ```
 *(Optional private mode: set a `QUANT_PASS` / `AUTH_SECRET` secret — `/api/*` and static assets then require the `quant_auth` HMAC cookie in `rebalance/cloudflare/src/index.js`.)*
-
-### 2. Standalone Thai Fund CLI (`wealthx_quant/`, requires `duckdb`)
-```powershell
-python wealthx_quant/wealthx_signal.py --fresh --capital 35000 --cash-fund TLUSGOV
-```
 
 ---
 

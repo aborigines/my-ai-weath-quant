@@ -1,10 +1,9 @@
-# === Project-Specific Rules (my-ai-weath-quant) ===
+# === Project-Specific Rules (wealth-rebalance-dashboard) ===
 # Rust build artifacts & binaries
 rebalance/engine-wasm/target/
 
 # Cached market data lakes & SQLite snapshots (generated locally or synced to R2)
 rebalance/prep-data/data/
-wealthx_quant/data/
 *.sqlite
 *.sqlite3
 *.db

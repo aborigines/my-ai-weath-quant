@@ -102,16 +102,17 @@
 ## 6. Verification Gates (Required Before Commit)
 
 ```powershell
-# 1. Rust WASM check + JS Worker syntax (cargo test optional when host MSVC/Linux linker is installed)
-cd rebalance/engine-wasm; cargo check --target wasm32-unknown-unknown
+# Run from the repo root. Steps 3-4 need Python (stdlib) + Node (parity runner + JS syntax check).
+# 1) Rust WASM check + JS Worker syntax (cargo test optional when host MSVC/Linux linker is installed)
+cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
 node --check rebalance/cloudflare/src/index.js
 
-# 2. Rebuild WASM artifact (whenever engine-wasm/ changes)
-cd rebalance; .\engine-wasm\build-wasm.ps1
+# 2) Rebuild WASM artifact (whenever engine-wasm/ changes)
+cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..
 
-# 3. SQLite -> WASM parity (all markets, Calendar + Signal)
-cd rebalance; python .\prep-data\scripts\verify-sqlite-to-wasm.py
+# 3) SQLite -> WASM parity (all markets, Calendar + Signal)
+python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py
 
-# 4. UI, JS syntax, i18n 1:1 parity, DaisyUI color & SRI gate
-cd rebalance; python .\prep-data\scripts\check-ui-i18n.py
+# 4) UI, JS syntax, i18n 1:1 parity, DaisyUI color & SRI gate
+python rebalance\prep-data\scripts\check-ui-i18n.py
 ```
