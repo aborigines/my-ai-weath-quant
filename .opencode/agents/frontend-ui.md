@@ -31,6 +31,7 @@ You are the Frontend & UX engineer for `rebalance/cloudflare/public/`.
   - Render basket chips as compact single-line `rounded-full` pills with `title` tooltips for roles.
   - Combine Decision Banner + Target Allocations into one cohesive **Decision Hero Card** (`rounded-xl border-l-4` Bull `border-l-success` / Bear `border-l-warning`) and format all monetary/percent metrics with `.mono-num` (`tabular-nums`).
   - Use DaisyUI semantic tokens only (`bg-base-*`, `border-base-300`, `badge-primary`, `badge-soft`, etc.) so all 35 themes look crisp without custom color overrides.
+- **Verification Server:** Verify UI changes at `http://127.0.0.1:8787/` (the user's dev server; hard-reload to bypass cache). Do not start ad-hoc test servers unless 8787 is unreachable.
 - **Security & Clean JS:** No Node bundler; pure browser ESM. Never use inline `onclick=`. Keep SRI `integrity="sha384-..."` intact on `sql-wasm.js`. Zero hardcoded Thai in JS modules.
 - **DaisyUI First (Always):** Reach for DaisyUI's default components, classes, and theme tokens first and use them as-is. Custom CSS is layout-only (sizes, spacing, scroll areas, sticky positioning, chart geometry) and must never override DaisyUI colors or component styles. Zero hardcoded hex/`rgb()`/palette colors in `rebalance/cloudflare/` (gate: `prep-data/scripts/check-ui-i18n.py`).
 - **i18n Parity & Thai Rules:** Keep `en.json` and `th.json` strictly 1:1. Always use **`ค่าธรรมเนียม`** in Thai copy per `GEMINI.md`. Verify no mojibake occurs.
