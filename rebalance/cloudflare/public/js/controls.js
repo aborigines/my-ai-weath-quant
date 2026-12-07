@@ -41,6 +41,7 @@ export function collectSettings(container, market, settings) {
     ordered.push(chip.dataset.basketChip);
   });
   if (ordered.length > 0 || container.querySelector('[data-basket-chip]')) next.assets = ordered;
+  next.top_k = Math.min(Math.max(1, next.top_k), Math.max(1, ordered.length));
   return next;
 }
 
@@ -114,8 +115,10 @@ export function renderControls(container, ctx) {
     .map((c) => `<option value="${escapeHtml(c.id)}" ${settings.cash_fund === c.id ? 'selected' : ''}>${escapeHtml(t(c.label_key || 'ctrl.cashFund'))}</option>`)
     .join('');
 
-  const topKOptions = Array.from({ length: Math.max(1, assetIds.length) }, (_v, i) => i + 1)
-    .map((n) => `<option value="${n}" ${settings.top_k === n ? 'selected' : ''}>${n === 1 ? 'Top-1' : `Top-${n}`}</option>`)
+  const maxTopK = Math.max(1, (settings.assets || []).filter((id) => assetIds.includes(id)).length);
+  const clampedTopK = Math.min(Math.max(1, settings.top_k || 1), maxTopK);
+  const topKOptions = Array.from({ length: maxTopK }, (_v, i) => i + 1)
+    .map((n) => `<option value="${n}" ${clampedTopK === n ? 'selected' : ''}>${n === 1 ? 'Top-1' : `Top-${n}`}</option>`)
     .join('');
 
   container.innerHTML = `
@@ -262,6 +265,14 @@ export function renderControls(container, ctx) {
           numEl.classList.toggle('hidden', !isSel);
         }
       });
+      const topkSel = container.querySelector('#rq-topk');
+      if (topkSel) {
+        const maxK = Math.max(1, n);
+        const cur = Math.min(Math.max(1, parseInt(topkSel.value || '1', 10)), maxK);
+        topkSel.innerHTML = Array.from({ length: maxK }, (_v, i) => i + 1)
+          .map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${k === 1 ? 'Top-1' : `Top-${k}`}</option>`)
+          .join('');
+      }
     };
     let dragId = null;
     basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {

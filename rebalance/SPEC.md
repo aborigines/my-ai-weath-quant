@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-27 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-28 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–27)
+## 9. Implementation Roadmap (Phases 1–28)
 
-Phases 1-27 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-28 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -346,3 +346,4 @@ Phases 1-27 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 25** | Complete Daisy-Default Color Sweep | No hardcoded colors anywhere in the UI or worker (login page rebuilt with DaisyUI utilities); `check-ui-i18n.py` now fails on hex/rgb()/palette-class colors so custom colors cannot creep back. |
 | **Phase 26** | Basket Number Contrasts With Circle | Sequence numbers use DaisyUI `text-base-content` on the `bg-base-100` circle (dark on light themes, light on dark themes) so the digit always contrasts with its circle fill instead of blending via the primary color. |
 | **Phase 27** | Equity Chart Rebuilt Like v1 | Gradient area fill under the strategy line, left axis labels, first/middle/last date labels, hover crosshair with readout, and the `#1` lead-asset series (first basket asset from SQLite prices) with legend; colors remain DaisyUI default tokens. |
+| **Phase 28** | Top-K Capped to Basket Size | The Holdings (Top-K) selector only offers up to the number of selected basket assets and the value is clamped to match, so Top-3 with a 2-asset basket can no longer silently behave like Top-2. |
