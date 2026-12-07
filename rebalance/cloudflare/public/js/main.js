@@ -218,11 +218,50 @@ async function runActive() {
   const settings = sim.markets[market.id];
   if (!settings.assets?.length) {
     setStatus(t('ctrl.emptyBasket'));
-    lastResponse = null;
-    lastMarketId = null;
-    if (resultsEl()) {
-      resultsEl().innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm font-semibold text-warning">${escapeHtml(t('ctrl.emptyBasket'))}</p></div>`;
-    }
+    // Keep the exact same results layout mounted, with every value zeroed,
+    // instead of collapsing to a lone message card.
+    lastResponse = {
+      schema_version: 2,
+      market_id: market.id,
+      strategy_name: t(market.name_key),
+      currency: market.currency,
+      capital: settings.capital,
+      total_invested: 0,
+      net_profit: 0,
+      contrib_count: 0,
+      monthly_dca: settings.monthly_dca || 0,
+      active_assets: [],
+      top_k: settings.top_k,
+      rebal_days: settings.rebal_days,
+      cash_fund: settings.cash_fund || '',
+      start_date: '—',
+      end_date: '—',
+      available_start_ym: '',
+      available_end_ym: '',
+      days: 0,
+      final_equity: 0,
+      roi_pct: 0,
+      cagr_pct: 0,
+      max_dd_pct: 0,
+      switches: 0,
+      total_fees: 0,
+      benchmarks: [],
+      yearly: [],
+      curve: [],
+      last_updated: '—',
+      regime_symbol: market.regime?.symbol || '',
+      regime_price: 0,
+      regime_ma: 0,
+      regime_bull: false,
+      regime_text: '[[@@ctrl.emptyBasket]]',
+      action_summary: '',
+      scores: [],
+      targets: [],
+      monthly_switches: []
+    };
+    lastMarketId = market.id;
+    lastTriggerMode = settings.trigger_mode;
+    renderLastResults(0);
     return;
   }
   const syncBtn = el('sync-btn');
