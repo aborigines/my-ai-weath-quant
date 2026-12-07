@@ -66,3 +66,4 @@ Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 60** | Remove Cash Park Control | With only the fiat Cash option remaining, the Cash Park Fund dropdown is removed from the UI (engine still parks uninvested money in fiat cash by default). |
 | **Phase 61** | Calendar Month Pickers for Period | Advanced Start/End use native month-picker inputs (`type="month"`, still `YYYY-MM` values) instead of free-text fields. |
 | **Phase 62** | Clear Buttons for Period Fields | Advanced Start/End month pickers gain a Flowbite close-icon clear button (shown only when a value is set) that empties the field and re-runs. |
+| **Phase 63** | In-Field Clear Buttons | Period clear buttons sit inside the month fields (right-aligned, input padded) instead of beside them, so fields never shift width when the button appears. |
