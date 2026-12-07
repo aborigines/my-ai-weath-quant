@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Draft v2 Specification (Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2)  
+> **Status:** Implemented v2, Phases 1-9 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -15,9 +15,9 @@
 3. **One Unified Multi-Market Workspace:** Replace separate hardcoded tabs with a single **`Rebalance`** workspace plus **`SQLite Search`**. The workspace selects any market from `daily_markets[]` **or** `crypto_markets[]` through one localized Type / Region / Market selector (`Fund`/`TH`, `Fund`/`US`, `Crypto`/`Global`, etc.) driven completely by `config/markets.json` + `i18n/{en,th}.json`; Fund markets run `engine-daily.rs`, crypto markets run `engine-crypto.rs`, behind identical Core Settings, KPI cards, and charts. No RMF / alt-code mode exists in v2.
 4. **One Unified Daily Quant Engine:** Merge v1's duplicated `engine_wealthx.rs` and `engine_etf.rs` into a single **data-driven `engine-daily.rs`** parameterized by market configuration and SQLite price series, alongside `engine-crypto.rs` (4H Spot rotation).
 5. **Single Source of Truth (`config/markets.json`):** Adding a new fund, ETF, coin, region, or market requires **editing `markets.json` + `i18n/*.json` + syncing data only** — zero Rust recompilation or multi-file manual plumbing.
-5. **Deduplicated SQLite Lake:** Drop the redundant `lake` partition column from `daily_bars` so shared tickers (`SGOV`, `SHLD`, `XLE`, `IVV`, `THB=X`, etc.) are stored once and reusable by any market.
-6. **Offline-First + On-Demand Live Overlay:** Always boot in **`Offline`** mode from IndexedDB-cached `quant.sqlite`; switch to **`Online`** on demand to overlay real-time Binance/Yahoo quotes via `/api/live`.
-7. **Modular Frontend (`public/js/*.js`):** Split the monolithic v1 `index.html` script (~2,500 lines) into focused vanilla ESM modules under `cloudflare/public/js/` without introducing a Node build step/bundler.
+6. **Deduplicated SQLite Lake:** Drop the redundant `lake` partition column from `daily_bars` so shared tickers (`SGOV`, `SHLD`, `XLE`, `IVV`, `THB=X`, etc.) are stored once and reusable by any market.
+7. **Offline-First + On-Demand Live Overlay:** Always boot in **`Offline`** mode from IndexedDB-cached `quant.sqlite`; switch to **`Online`** on demand to overlay real-time Binance/Yahoo quotes via `/api/live`.
+8. **Modular Frontend (`public/js/*.js`):** Split the monolithic v1 `index.html` script (~2,500 lines) into focused vanilla ESM modules under `cloudflare/public/js/` without introducing a Node build step/bundler.
 
 ---
 
@@ -46,6 +46,7 @@ rebalance/
 │   ├── data/                        # Gitignored local cache (`quant.sqlite`)
 │   └── scripts/
 │       ├── sync-sqlite.py           # Zero-dep Python stdlib builder reading config/markets.json
+│       ├── check-ui-i18n.py         # UI & i18n gate (JS syntax, locale parity, encoding hygiene)
 │       └── verify-sqlite-to-wasm.py # End-to-end SQLite -> WASM verification across all markets & modes
 └── cloudflare/
     ├── Cargo.toml                   # workers-rs (worker = "0.9"), no extra HTTP/date crates
@@ -56,6 +57,8 @@ rebalance/
         ├── index.html               # Clean Tailwind v4 + DaisyUI v5 HTML shell (zero inline onclick)
         ├── quant-wasm.wasm          # Built output from engine-wasm/
         ├── wasm-bridge.js           # WASM loader & JSON boundary
+        ├── config/
+        │   └── markets.json          # Distribution copy of ../../config/markets.json (served to the browser)
         ├── i18n/
         │   ├── locales.json
         │   ├── en.json              # Strict 1:1 keys with th.json
@@ -278,18 +281,18 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 7. Frontend UX (Symmetric `Fund` & `Crypto` + i18n Regions + `SQLite Search`)
+## 7. Frontend UX (Unified `Rebalance` Workspace + i18n Regions + `SQLite Search`)
 
 1. **Top Navigation Bar:**
    - Brand: **`Rebalance Quant`** (`WASM` badge).
    - 2 Primary Tabs: **`Rebalance`** (one workspace covering every market type) · **`SQLite Search`**.
    - Global Controls: Sidebar toggle, Language toggle (`EN`/`TH`, default `en`), Theme selector (`35` DaisyUI themes, default `light`), editable `1$=XX.XX฿` FX chip (`fxRate`), `USD`/`THB` display switcher, **`Offline / Online`** toggle (**default `Offline`**), and **`Sync DB` / `Refresh Live`** button.
-2. **Symmetric Controls & Localized Region/Market Selector (Both `Fund` & `Crypto`):**
-   - All markets share the exact same UI pipeline and Core Settings layout: **Region / Market Selector** → **Strategy Presets** → **Top-K Basket (Draggable + Order Mode)** → **Trigger Mode (`Signal-Driven` + `Switch Buffer %` or `Calendar` + `Rebalance Days`)** → **`Initial Capital`, `Top-K`, `Cash Park`, `Target Daily`**, plus Advanced **Period / DCA / Fee Overrides** (no Margin/Leverage dropdown, no RMF/alt-code toggle).
+2. **Unified Controls & Localized Type/Region/Market Selector:**
+   - All markets share the exact same UI pipeline and Core Settings layout: **Type / Region / Market Selector** → **Strategy Presets** → **Top-K Basket (Draggable + Order Mode)** → **Trigger Mode (`Signal-Driven` + `Switch Buffer %` or `Calendar` + `Rebalance Days`)** → **`Initial Capital`, `Top-K`, `Cash Park`**, plus Advanced **Period / DCA / Fee Overrides** (no Margin/Leverage dropdown, no RMF/alt-code toggle).
    - Regions and markets (`TH`, `US`, `Global`, etc.) are grouped and labeled dynamically from `config/markets.json` (`region_key`, `name_key`, `desc_key`) via `i18n/{en,th}.json` — switching `EN ↔ TH` immediately updates all region and market names (e.g., `TH • Thai Fund`, `US • US ETF`, `Global • Crypto 4H`, localized via `name_key` / `region_key`).
    - Persists one active market ID (`activeMarket.rebalance`) and per-market settings inside the `rq_v2_sim` cookie (`markets[marketId]`); old `activeMarket.fund`/`.crypto` cookies are migrated to `activeMarket.rebalance`.
-3. **Symmetric Decision & Analytics Panels:**
-   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), allocation progress cards, unified Spot KPIs (including `Switches / Fees`), interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Sortable Momentum Scores (`By Score` / `By Basket`), Year-by-Year Returns, Benchmark Comparison, and Monthly Rotation Timeline (scrollable with a 5-row viewport, all months newest-first, `From → To` transfers + MoM return %).
+3. **Decision & Analytics Panels:**
+   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), allocation progress cards, unified Spot KPIs (including `Switches / Fees`), interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Sortable Momentum Scores (`By Score` / `By Basket`), Year-by-Year Returns, Benchmark Comparison, and Monthly Rotation Timeline (Benchmarks/Scores/Yearly tables and the timeline scroll with a 5-row viewport and sticky headers; all months newest-first, `From → To` transfers + MoM return %).
 4. **Local Development DX:**
    - Keep `watch_dir = "src"` in `wrangler.toml` for Rust Worker hot rebuilds.
    - Keep `startDevAutoReload()` in `js/main.js` (active strictly on `localhost` / `127.0.0.1`) polling `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, and `quant-wasm.wasm`.
@@ -305,19 +308,22 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
   1. `cd rebalance/cloudflare; cargo check --target wasm32-unknown-unknown` → `0` errors.
   2. `cd rebalance; .\engine-wasm\build-wasm.ps1` → builds `cloudflare/public/quant-wasm.wasm`.
   3. `cd rebalance; python .\prep-data\scripts\verify-sqlite-to-wasm.py` → verifies `schema_version = 2` SQLite counts + Calendar & Signal WASM parity for every market in `config/markets.json`.
-  4. UI & i18n check script → verifies valid JS syntax across `public/js/*.js`, `LF` endings, zero BOM, zero mojibake, SRI hash, zero `onclick=`, 1:1 `en.json`/`th.json` keys, and zero Thai in Rust/EN outputs.
+  4. `cd rebalance; python .\prep-data\scripts\check-ui-i18n.py` → verifies valid JS syntax across `public/js/*.js`, `LF` endings, zero BOM, zero mojibake, SRI hash, zero `onclick=`, 1:1 `en.json`/`th.json` keys, and zero Thai in Rust/EN outputs.
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–5)
+## 9. Implementation Roadmap (Phases 1–9)
+
+Phases 1-9 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
 | **Phase 1** | Config & Data Pipeline | `rebalance/config/markets.json`, v2 `sync-sqlite.py` (deduplicated `daily_bars` without `lake`), `sync-r2.{ps1,sh}`, seeded local `quant.sqlite` (`schema_version = 2`). |
 | **Phase 2** | Unified Rust WASM Engine | `engine-wasm/` with `config.rs`, unified `engine-daily.rs`, Spot-only `engine-crypto.rs`, `wasm-api.rs` (`runDaily`, `runCrypto`) mapped in `lib.rs` via `#[path = "..."]`, plus `verify-sqlite-to-wasm.py` passing for `th_fund`, `us_etf`, `crypto_global_4h`. |
 | **Phase 3** | Data-Driven Worker | `rebalance/cloudflare/` (`workers-rs` embedding `config/markets.json` for `/api/live`, R2 `/api/db`, auth gate, `wrangler.toml`). |
-| **Phase 4** | Modular Multi-Market UI | Split `public/index.html` + `public/js/*.js` + `public/i18n/{locales,en,th}.json`, featuring symmetric `Fund` & `Crypto` tabs, i18n Region/Market selectors (`TH`, `US`, `Global`), `Offline/Online` toggle, `Signal-Driven`/`Calendar` modes, and dev auto-reload. |
+| **Phase 4** | Modular Multi-Market UI | Split `public/index.html` + `public/js/*.js` + `public/i18n/{locales,en,th}.json`, featuring the unified `Rebalance` workspace, i18n Type/Region/Market selectors (`Fund`/`TH`, `Fund`/`US`, `Crypto`/`Global`), `Offline/Online` toggle, `Signal-Driven`/`Calendar` modes, and dev auto-reload. |
 | **Phase 5** | Docs, Verification & Cutover | `rebalance/README.md`, full verification pass, R2 `--remote` & `wrangler deploy` testing before retiring v1 `quant_app/` and legacy CLIs. |
 | **Phase 6** | Unify Workspace & Drop RMF | Single `Rebalance` workspace covering both `daily_markets[]` and `crypto_markets[]`; remove RMF/alt-code (`alt_id`, `use_alt_codes`, `allow_alt_code_toggle`) from `markets.json`, Rust engine, UI and i18n; update this SPEC and re-run all four verification gates. |
 | **Phase 7** | Remove Daily Target | Drop `default_target_daily` / `target_daily` and the capital sizing calculator from config, Rust engines, UI, i18n and this SPEC; re-run all four verification gates. |
+| **Phase 8** | Remove Benchmark Comparison (superseded by Phase 9) | Drop the `benchmarks` response array and panel. Superseded the same day by Phase 9, which restores them. |
 | **Phase 9** | Restore Benchmark Comparison (Scrollable) | Bring back the `benchmarks` response array and Benchmark Comparison panel (reverting Phase 8); long tables (Benchmarks, Scores, Yearly) and the monthly timeline scroll with a 5-row viewport (`.rq-scroll5`, sticky headers). Re-run all four verification gates. |
