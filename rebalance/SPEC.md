@@ -27,6 +27,7 @@
 rebalance/
 ├── SPEC.md                          # Authoritative v2 project specification (this document)
 ├── README.md                        # v2 build, sync, dev & deployment guide
+├── CHANGELOG.md                     # Phase-by-phase implementation history
 ├── config/
 │   └── markets.json                 # Single source of truth for markets, assets, fees, FX & presets
 ├── engine-wasm/
@@ -39,7 +40,7 @@ rebalance/
 │       ├── config.rs                # Serde structs deserializing MarketConfig passed from JS/JSON
 │       ├── engine-daily.rs          # Unified daily Spot rotation engine (TH Fund, US ETF, any future region/market)
 │       ├── engine-crypto.rs         # 4H Spot crypto rotation engine (1x Spot only; no leverage/liquidation)
-│       └── wasm-api.rs              # wasm-bindgen entrypoints: runDaily & runCrypto
+│       └── wasm-api.rs              # Raw-buffer entrypoints (runDaily & runCrypto), no wasm-bindgen
 ├── prep-data/
 │   ├── sync-r2.ps1
 │   ├── sync-r2.sh
@@ -47,7 +48,8 @@ rebalance/
 │   └── scripts/
 │       ├── sync-sqlite.py           # Zero-dep Python stdlib builder reading config/markets.json
 │       ├── check-ui-i18n.py         # UI & i18n gate (JS syntax, locale parity, encoding hygiene)
-│       └── verify-sqlite-to-wasm.py # End-to-end SQLite -> WASM verification across all markets & modes
+│       ├── verify-sqlite-to-wasm.py # End-to-end SQLite -> WASM verification across all markets & modes
+│       └── verify-wasm-runner.mjs   # Node runner invoked by verify-sqlite-to-wasm.py
 └── cloudflare/
     ├── package.json                 # Dependency-free JS worker (wrangler dev/deploy scripts only)
     ├── wrangler.toml                # R2 QUANT_R2, ASSETS binding (run_worker_first), main = src/index.js
@@ -254,17 +256,17 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
   1. `csv_text: &str` — rows filtered/queried from `daily_bars` for the selected market's required symbols.
   2. `market_cfg_json: &str` — `DailyMarketConfig` from `config/markets.json`.
   3. `query_json: &str` — `DailyQuery`:
-     `capital`, `top_k`, `buy_fee`, `sell_fee`, `mgmt_fee_yr`, `cash_fund`, `start_ym`, `end_ym`, `monthly_dca`, `deposits`, `assets`, `trigger_mode`, `signal_buffer_pct`, `rebal_days`.
+     `capital`, `top_k`, `buy_fee`, `sell_fee`, `mgmt_fee_yr`, `cash_fund`, `start_date`, `start_ym`, `end_ym`, `monthly_dca`, `deposits`, `assets`, `trigger_mode`, `signal_buffer_pct`, `rebal_days`.
 - **Execution Behavior:**
   - Converts prices to market currency (`price * fx` if `fx_symbol` is set, else `price`) and applies annualized drag `(1.0 - drag_yr).powf(yrs)`.
   - Aligns calendar dates on `core_alignment_symbols`; assets with shorter histories (`SHLD`, newer funds) join cleanly once their warmup lookback completes.
   - Supports **`TriggerMode::Signal`** (daily check, instant exit on regime/hurdle failure, `signal_buffer_pct` hysteresis on risk-to-risk rotation) and **`TriggerMode::Calendar`** (`rebal_days` 1–365).
   - Momentum selection only: the first rebalance always buys basket[0] at 100%; later rebalances follow dual-momentum scores (no Order Mode).
-  - Produces unified `DailyResponse` (equity curve, KPIs, yearly table, benchmark buy-and-hold rows, live momentum scores, target allocations, monthly timeline) using `[[@@key|k=v]]` i18n tokens.
+  - Produces the unified `EngineResponse` (common.rs; equity curve, KPIs, yearly table, benchmark buy-and-hold rows, live momentum scores, target allocations, monthly timeline) using `[[@@key|k=v]]` i18n tokens.
 
 ### `engine-crypto.rs` (Spot-Only)
 - Keeps 4H bar handling, USD Spot valuation, and fee accounting using `CryptoMarketConfig` JSON from `config/markets.json` and `cash_options` (`USDT`), supporting the same `TriggerMode`, `Monthly DCA`, and `Extra Rounds` as `engine-daily.rs`.
-- **Removed in v2:** No `leverage`, `borrow_apr`, `total_interest`, `liq_count`, `liq_dates`, or `low_maps` liquidation — outputs align symmetrically with `DailyResponse` KPIs (`Switches / Fees`).
+- **Removed in v2:** No `leverage`, `borrow_apr`, `total_interest`, `liq_count`, `liq_dates`, or `low_maps` liquidation — outputs align symmetrically with `EngineResponse` KPIs (`Switches / Fees`).
 
 ---
 
@@ -291,11 +293,11 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
    - `Initial Capital` and `Monthly DCA` are entered in the active display currency (`$` / `฿`) and converted to the market's native currency using the header FX rate before invoking the WASM engine.
    - Selecting **`Calendar`** trigger mode automatically expands the **Advanced** section (and renders it expanded when loading a saved Calendar configuration).
    - Every labeled control group places a proportional `(i)` info button (`ghost`, `text-base-content`) immediately beside its label (`gap-1`) that opens one shared DaisyUI modal with localized help text from `i18n/{en,th}.json` (including option notes for `Cash Park` and descriptions for each market).
-   - Regions and markets (`TH`, `US`, `Global`, etc.) are grouped and labeled dynamically from `config/markets.json` (`region_key`, `name_key`, `desc_key`) via `i18n/{en,th}.json` — switching `EN ↔ TH` immediately updates all region and market names (e.g., `TH • Thai Fund`, `US • US ETF`, `Global • Crypto 4H`, localized via `name_key` / `region_key`).
+   - Regions and markets (`TH`, `US`, `Global`, etc.) are grouped and labeled dynamically from `config/markets.json` (`region_key`, `name_key`; `desc_key` text appears in the Market info modal) via `i18n/{en,th}.json` — switching `EN ↔ TH` immediately updates all region and market names (e.g., `TH • Thai Fund`, `US • US ETF`, `Global • Crypto 4H`, localized via `name_key` / `region_key`).
    - Persists one active market ID (`activeMarket.rebalance`) and per-market settings inside the `rq_v2_sim` cookie (`markets[marketId]`); old `activeMarket.fund`/`.crypto` cookies are migrated to `activeMarket.rebalance`.
    - Below `lg`, header controls form one horizontally scrollable row and controls stack above results at full width.
 3. **Decision & Analytics Panels:**
-   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), allocation progress cards, unified Spot KPIs (including `Switches / Fees`), interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Sortable Momentum Scores (`By Score` / `By Basket`), Year-by-Year Returns, Benchmark Comparison, and Monthly Rotation Timeline (Benchmarks/Scores/Yearly tables and the timeline scroll with a 5-row viewport and sticky headers; all months newest-first, `From → To` transfers + MoM return %).
+   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), unified Spot KPIs (including `Switches / Fees`), allocation progress cards, interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Momentum Scores beside Benchmark Comparison, and Year-by-Year Returns beside Monthly Rotation Timeline (Benchmarks/Scores/Yearly tables and the timeline scroll with a 5-row viewport and sticky headers; all months newest-first, `From → To` transfers + MoM return %).
 4. **Local Development DX:**
    - `wrangler dev` watches `src/index.js` and reloads automatically (no build step).
    - Keep `startDevAutoReload()` in `js/main.js` (active strictly on `localhost` / `127.0.0.1`) polling `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, and `quant-wasm.wasm`.
@@ -314,13 +316,13 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
   1. `cd rebalance/engine-wasm; cargo check --target wasm32-unknown-unknown` → `0` errors (and `node --check rebalance/cloudflare/src/index.js`).
   2. `cd rebalance; .\engine-wasm\build-wasm.ps1` → builds `cloudflare/public/quant-wasm.wasm`.
   3. `cd rebalance; python .\prep-data\scripts\verify-sqlite-to-wasm.py` → verifies `schema_version = 2` SQLite counts + Calendar & Signal WASM parity for every market in `config/markets.json`.
-  4. `cd rebalance; python .\prep-data\scripts\check-ui-i18n.py` → verifies valid JS syntax across `public/js/*.js`, `LF` endings, zero BOM, zero mojibake, SRI hash, zero `onclick=`, 1:1 `en.json`/`th.json` keys, and zero Thai in Rust/EN outputs.
+  4. `cd rebalance; python .\prep-data\scripts\check-ui-i18n.py` → verifies valid JS syntax across `public/js/*.js`, `LF` endings, zero BOM, zero mojibake, SRI hash, zero `onclick=`, 1:1 `en.json`/`th.json` keys, and zero Thai in Rust/worker sources.
 
 ---
 
 ## 9. Implementation Status & Changelog
 
-Phases 1–54 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–54 committed incrementally on `feat/rebalance-build`, not yet pushed or merged to `main`).
+Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–55 committed incrementally on `feat/rebalance-build`, not yet pushed or merged to `main`).
 
 - **Current Scope:** Unified `Rebalance` workspace + `SQLite Search`, config-driven `config/markets.json`, deduplicated `quant.sqlite` (`schema_version = 2`), unified Rust WASM `engine-daily.rs` + Spot-only `engine-crypto.rs`, dependency-free JS Cloudflare Worker (`cloudflare/src/index.js`), and DaisyUI v5 / Flowbite / mobile-first frontend UI.
 - **Full Phase History (Phases 1–54):** See [CHANGELOG.md](./CHANGELOG.md).

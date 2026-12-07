@@ -1,6 +1,6 @@
-# Rebalance Quant (v2) — Implementation Changelog (Phases 1–54)
+# Rebalance Quant (v2) — Implementation Changelog (Phases 1–55)
 
-Phases 1–54 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–54 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
+Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–55 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -58,3 +58,4 @@ Phases 1–54 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 52** | Info Icons Beside Their Labels | Label rows place the info button immediately after the label text (`gap-1`, proportional 20px desktop button with 14px glyph; 40px on coarse pointers) instead of spreading it to the far edge with `justify-between`. |
 | **Phase 53** | Remove Aside Status Block | Drop the run-status/sys-info footer under the controls (status text and DB size/ETag line) — the panel ends with the last control group. |
 | **Phase 54** | Calendar Auto-Opens Advanced | Selecting Calendar trigger mode always expands the Advanced section (and it renders expanded when a saved Calendar setup loads). |
+| **Phase 55** | SPEC Audit Fixes | Correct SPEC drift found on review: wasm-api described as raw-buffer ABI (not wasm-bindgen), §2 tree gains `CHANGELOG.md` + `verify-wasm-runner.mjs`, DailyQuery list gains `start_date`, §7 panel order/pairing aligned with the UI, response type named `EngineResponse`. |
