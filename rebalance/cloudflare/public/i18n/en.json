@@ -41,11 +41,6 @@
   "ctrl.capital": "Initial Capital",
   "ctrl.topK": "Holdings (Top-K)",
   "ctrl.cashFund": "Cash Park Fund",
-  "ctrl.cashMmf": "THB (TLMMF-A Money Market)",
-  "ctrl.cashUsgov": "USD (TLUSGOV T-Bill, Unhedged)",
-  "ctrl.cashUsdt": "USDT (Cash)",
-  "ctrl.cashSgov": "USD (SGOV T-Bill)",
-  "ctrl.cashUsd": "USD (Cash)",
   "ctrl.advanced": "Advanced",
   "ctrl.startYm": "Start (YYYY-MM)",
   "ctrl.endYm": "End (YYYY-MM)",
@@ -165,7 +160,6 @@
   "monthly.hold": "Hold",
   "monthly.empty": "No monthly history yet.",
   "chart.hoverHint": "Hover to inspect values",
-  "ctrl.cashThb": "THB (Cash)",
   "eng.daily.noteThb": "THB cash park (no yield)",
   "ctrl.trigSignalHint": "Checks momentum daily; switches only past the buffer (new DCA cash waits for the next switch).",
   "ctrl.trigCalendarHint": "Rebalances every N days (30 = first trading day of the month); that month's DCA is invested in the same rebalance.",
@@ -175,5 +169,8 @@
   "ctrl.capitalInfo": "Entered in the currency shown at the top ($ or THB). The amount is converted to the market currency at the header FX rate before the simulation runs.",
   "ctrl.topKInfo": "Maximum positions held at the same time, capped by the number of selected basket assets. Any empty slots stay in the Cash Park fund.",
   "ctrl.cashParkHint": "Where uninvested money rests when no asset passes the momentum hurdle. Each option behaves differently (yield and currency exposure).",
-  "ctrl.advancedInfo": "Period restricts the backtest range. Monthly DCA adds cash every month (invested at the next rebalance or signal switch). Fee overrides replace the engine fallbacks for assets without their own fee."
+  "ctrl.advancedInfo": "Period restricts the backtest range. Monthly DCA adds cash every month (invested at the next rebalance or signal switch). Fee overrides replace the engine fallbacks for assets without their own fee.",
+  "ctrl.cash": "Cash",
+  "eng.wx.roleMmf": "THB Money Market",
+  "eng.etf.roleSgov": "T-Bill (SGOV)"
 }

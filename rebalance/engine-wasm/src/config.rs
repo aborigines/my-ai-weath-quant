@@ -23,6 +23,8 @@ pub struct AssetConfig {
     pub sell_fee: Option<f64>,
     pub drag_yr: Option<f64>,
     #[serde(default)]
+    pub fixed_yield_yr: Option<f64>,
+    #[serde(default)]
     pub defensive: bool,
     pub note_key: Option<String>,
 }

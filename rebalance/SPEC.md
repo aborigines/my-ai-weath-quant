@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-58 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-59 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -107,7 +107,7 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/index.js` via static JSON impo
       "regime": { "symbol": "BTCUSDT", "ma_type": "EMA", "period": 200 },
       "lookbacks_days": [20, 30, 45],
       "cash_options": [
-        { "id": "USDT", "label_key": "ctrl.cashUsdt", "note_key": "eng.crypto.noteUsdt" }
+        { "id": "USDT", "label_key": "ctrl.cash", "note_key": "eng.crypto.noteUsdt" }
       ],
       "assets": [
         { "id": "BTCUSDT", "data_symbol": "BTCUSDT", "role_key": "eng.crypto.roleBtc", "buy_fee": 0.001, "sell_fee": 0.001, "defensive": false },
@@ -143,9 +143,7 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/index.js` via static JSON impo
       "core_alignment_symbols": ["IVV", "QQQM", "VT", "GLDM", "SMH", "SGOV"],
       "hurdle_symbol": "SGOV",
       "cash_options": [
-        { "id": "TLUSGOV", "data_symbol": "SGOV", "drag_yr": 0.0015, "fixed_yield_yr": null, "label_key": "ctrl.cashUsgov", "note_key": "eng.daily.noteUsgov" },
-        { "id": "TLMMF-A", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "label_key": "ctrl.cashMmf", "note_key": "eng.daily.noteMmf" },
-        { "id": "THB", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cashThb", "note_key": "eng.daily.noteThb" }
+        { "id": "THB", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cash", "note_key": "eng.daily.noteThb" }
       ],
       "assets": [
         { "id": "TLUS500-UH-X", "data_symbol": "IVV", "role_key": "eng.wx.roleSp500", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
@@ -156,7 +154,9 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/index.js` via static JSON impo
         { "id": "SCBSEMI(A)", "data_symbol": "SMH", "role_key": "eng.wx.roleSemi", "buy_fee": 0.0107, "sell_fee": 0.0, "drag_yr": 0.0116, "defensive": false, "note_key": "eng.wx.noteScbam" },
         { "id": "TLUSHD", "data_symbol": "SCHD", "role_key": "eng.wx.roleHighDiv", "buy_fee": 0.01, "sell_fee": 0.0, "drag_yr": 0.0148, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
         { "id": "TUSTREASURY", "data_symbol": "GOVT", "role_key": "eng.wx.roleTreasury", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.wx.noteTisco" },
-        { "id": "KT-ENERGY", "data_symbol": "XLE", "role_key": "eng.wx.roleEnergy", "buy_fee": 0.015, "sell_fee": 0.0, "drag_yr": 0.0156, "defensive": true, "note_key": "eng.wx.noteKtam" }
+        { "id": "KT-ENERGY", "data_symbol": "XLE", "role_key": "eng.wx.roleEnergy", "buy_fee": 0.015, "sell_fee": 0.0, "drag_yr": 0.0156, "defensive": true, "note_key": "eng.wx.noteKtam" },
+        { "id": "TLUSGOV", "data_symbol": "SGOV", "role_key": "eng.daily.hurdleRole", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0015, "defensive": true, "note_key": "eng.daily.noteUsgov" },
+        { "id": "TLMMF-A", "data_symbol": "TLMMF-A", "role_key": "eng.wx.roleMmf", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "defensive": true, "note_key": "eng.daily.noteMmf" }
       ],
       "benchmark_primary_id": "TLUS500-UH-X",
       "presets": []
@@ -182,8 +182,7 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/index.js` via static JSON impo
       "core_alignment_symbols": ["VTI", "QQQ", "GLD", "TLT", "XLE", "SGOV"],
       "hurdle_symbol": "SGOV",
       "cash_options": [
-        { "id": "SGOV", "data_symbol": "SGOV", "drag_yr": 0.0, "fixed_yield_yr": null, "label_key": "ctrl.cashSgov", "note_key": "eng.etf.noteSgov" },
-        { "id": "USD", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cashUsd", "note_key": "eng.etf.noteUsd" }
+        { "id": "USD", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cash", "note_key": "eng.etf.noteUsd" }
       ],
       "assets": [
         { "id": "VTI", "data_symbol": "VTI", "role_key": "eng.etf.roleVti", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": false, "note_key": "eng.etf.noteRot" },
@@ -191,7 +190,8 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/index.js` via static JSON impo
         { "id": "GLD", "data_symbol": "GLD", "role_key": "eng.etf.roleGld", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
         { "id": "TLT", "data_symbol": "TLT", "role_key": "eng.etf.roleTlt", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
         { "id": "SHLD", "data_symbol": "SHLD", "role_key": "eng.etf.roleShld", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
-        { "id": "XLE", "data_symbol": "XLE", "role_key": "eng.etf.roleXle", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" }
+        { "id": "XLE", "data_symbol": "XLE", "role_key": "eng.etf.roleXle", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteRot" },
+        { "id": "SGOV", "data_symbol": "SGOV", "role_key": "eng.etf.roleSgov", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.etf.noteSgov" }
       ],
       "benchmark_primary_id": "VTI",
       "presets": []

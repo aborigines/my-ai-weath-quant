@@ -40,6 +40,8 @@ def expected_symbols(config: dict) -> tuple[set[str], set[str]]:
     for market in config.get("daily_markets") or []:
         daily.update(market.get("core_alignment_symbols") or [])
         for asset in market.get("assets") or []:
+            if asset.get("fixed_yield_yr") is not None:
+                continue  # synthetic fixed-yield asset (e.g. TLMMF-A): generated in-engine, not stored
             if asset.get("data_symbol"):
                 daily.add(str(asset["data_symbol"]))
         regime = market.get("regime") or {}

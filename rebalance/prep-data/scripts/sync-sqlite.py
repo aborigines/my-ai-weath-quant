@@ -142,6 +142,8 @@ def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
     daily: set[str] = set()
     for market in config.get("daily_markets") or []:
         for asset in market.get("assets") or []:
+            if asset.get("fixed_yield_yr") is not None:
+                continue  # synthetic fixed-yield asset (e.g. TLMMF-A): generated in-engine, not fetched
             symbol = asset.get("data_symbol")
             if symbol:
                 daily.add(str(symbol))

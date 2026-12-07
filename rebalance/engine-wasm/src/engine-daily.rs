@@ -422,6 +422,21 @@ pub fn run_daily_bars(
 
     let first_dt = NaiveDate::parse_from_str(&dates[0], "%Y-%m-%d")
         .map_err(|error| format!("date parse: {error}"))?;
+    // Synthetic fixed-yield assets (e.g. TLMMF-A) have no fetched series:
+    // generate a smooth yield series over the core dates so scores work.
+    for asset in &cfg.assets {
+        if let Some(yld) = asset.fixed_yield_yr {
+            let series = master_maps.entry(asset.data_symbol.clone()).or_default();
+            if series.is_empty() {
+                let y = yld.max(0.0);
+                for date in &dates {
+                    let dt = NaiveDate::parse_from_str(date, "%Y-%m-%d").unwrap_or(first_dt);
+                    let yrs = (dt - first_dt).num_days().max(0) as f64 / 365.25;
+                    series.insert(date.clone(), 10.0 * (1.0 + y).powf(yrs));
+                }
+            }
+        }
+    }
     let mut nav_maps: PriceMaps = HashMap::new();
     for asset in &cfg.assets {
         nav_maps.insert(asset.id.clone(), HashMap::new());
@@ -437,6 +452,15 @@ pub fn run_daily_bars(
         let years = (dt - first_dt).num_days().max(0) as f64 / 365.25;
         let fx = fx_map.get(date).copied().unwrap_or(1.0);
         for asset in &cfg.assets {
+            if let Some(yld) = asset.fixed_yield_yr {
+                // Synthetic fixed-yield asset: NAV grows at the fixed yield
+                // with no FX conversion (already denominated in market currency).
+                let nav = 10.0 * (1.0 + yld.max(0.0)).powf(years);
+                if nav.is_finite() && nav > 0.0 {
+                    nav_maps.get_mut(&asset.id).unwrap().insert(date.clone(), nav);
+                }
+                continue;
+            }
             if let Some(price) = master_maps
                 .get(&asset.data_symbol)
                 .and_then(|map| map.get(date))
