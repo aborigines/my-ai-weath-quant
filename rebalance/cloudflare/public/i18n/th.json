@@ -170,5 +170,7 @@
   "monthly.ret": "ผลตอบแทน",
   "monthly.hold": "ถือคงเดิม",
   "monthly.empty": "ยังไม่มีประวัติรายเดือน",
-  "chart.hoverHint": "เลื่อนเมาส์เพื่อดูค่า"
+  "chart.hoverHint": "เลื่อนเมาส์เพื่อดูค่า",
+  "ctrl.cashThb": "เงินบาท (เงินสด)",
+  "eng.daily.noteThb": "พักเงินสดบาท (ไม่มีผลตอบแทน)"
 }

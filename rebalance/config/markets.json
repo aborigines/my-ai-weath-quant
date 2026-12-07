@@ -60,7 +60,8 @@
       "hurdle_symbol": "SGOV",
       "cash_options": [
         { "id": "TLUSGOV", "data_symbol": "SGOV", "drag_yr": 0.0015, "fixed_yield_yr": null, "label_key": "ctrl.cashUsgov", "note_key": "eng.daily.noteUsgov" },
-        { "id": "TLMMF-A", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "label_key": "ctrl.cashMmf", "note_key": "eng.daily.noteMmf" }
+        { "id": "TLMMF-A", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "label_key": "ctrl.cashMmf", "note_key": "eng.daily.noteMmf" },
+        { "id": "THB", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cashThb", "note_key": "eng.daily.noteThb" }
       ],
       "assets": [
         { "id": "TLUS500-UH-X", "data_symbol": "IVV", "role_key": "eng.wx.roleSp500", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },

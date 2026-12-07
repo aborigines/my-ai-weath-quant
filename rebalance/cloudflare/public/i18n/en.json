@@ -170,5 +170,7 @@
   "monthly.ret": "Return",
   "monthly.hold": "Hold",
   "monthly.empty": "No monthly history yet.",
-  "chart.hoverHint": "Hover to inspect values"
+  "chart.hoverHint": "Hover to inspect values",
+  "ctrl.cashThb": "THB (Cash)",
+  "eng.daily.noteThb": "THB cash park (no yield)"
 }

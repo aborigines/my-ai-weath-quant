@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-39 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-40 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -144,7 +144,8 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "hurdle_symbol": "SGOV",
       "cash_options": [
         { "id": "TLUSGOV", "data_symbol": "SGOV", "drag_yr": 0.0015, "fixed_yield_yr": null, "label_key": "ctrl.cashUsgov", "note_key": "eng.daily.noteUsgov" },
-        { "id": "TLMMF-A", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "label_key": "ctrl.cashMmf", "note_key": "eng.daily.noteMmf" }
+        { "id": "TLMMF-A", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "label_key": "ctrl.cashMmf", "note_key": "eng.daily.noteMmf" },
+        { "id": "THB", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cashThb", "note_key": "eng.daily.noteThb" }
       ],
       "assets": [
         { "id": "TLUS500-UH-X", "data_symbol": "IVV", "role_key": "eng.wx.roleSp500", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
@@ -313,9 +314,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–39)
+## 9. Implementation Roadmap (Phases 1–40)
 
-Phases 1-39 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-40 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -358,3 +359,4 @@ Phases 1-39 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 37** | Monthly Timeline Starts With Capital | The oldest monthly row opens with the starting capital amount in the display currency (`Start ฿35,000.00 → …` / USD equivalent) before the first holdings, instead of the START badge alone. |
 | **Phase 38** | Monthly Start Is Fiat Only | The oldest monthly row opens with the fiat starting amount alone (`Start ฿35,000.00`) — no arrow into a fund badge; the first position bought stays in the Holdings column. |
 | **Phase 39** | First Buy Is Basket[0] | The first momentum rebalance always buys the first selected basket asset at 100% (starting fiat goes into basket[0] before hurdle/regime rules apply; Sequence/StartFirst already start there), so the monthly timeline opens `Start <capital> -> basket[0]` (the START row always shows basket[0] as the first buy, even when signal-mode trading changes holdings later in the first month). |
+| **Phase 40** | Fiat Cash Park Option (TH Fund) | Thai-fund Cash Park gains a pure fiat THB option (`THB`, no yield) alongside TLUSGOV/TLMMF-A, mirroring the USD cash option already available for US ETF. |
