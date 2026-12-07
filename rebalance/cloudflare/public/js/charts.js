@@ -13,55 +13,6 @@ function pctClass(v) {
   return v >= 0 ? 'text-success' : 'text-error';
 }
 
-function curveSvg(curve, t, lead, fmtAxis, nativeCurrency) {
-  if (!curve || curve.length < 2) return '';
-  const showInvested = curve.some((p) => p.invested && Math.abs(p.invested - curve[0].invested) > 0.01);
-  const W = 720;
-  const H = 242;
-  const PL = 58;
-  const PR = 16;
-  const PT = 14;
-  const PB = 22;
-  const allVals = curve.flatMap((p, i) => {
-    const arr = [p.strategy, p.benchmark];
-    if (showInvested) arr.push(p.invested);
-    if (lead) arr.push(lead.values[i]);
-    return arr;
-  });
-  const minV = Math.min(...allVals) * 0.96;
-  const maxV = Math.max(...allVals) * 1.04;
-  const span = Math.max(1e-6, maxV - minV);
-  const sx = (i) => PL + (i / (curve.length - 1)) * (W - PL - PR);
-  const sy = (v) => (H - PB) - ((v - minV) / span) * (H - PT - PB);
-  const path = (vals) => vals.map((v, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-  const pathStrat = path(curve.map((p) => p.strategy));
-  const areaStrat = `${pathStrat} L${sx(curve.length - 1).toFixed(1)},${H - PB} L${sx(0).toFixed(1)},${H - PB} Z`;
-  const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
-    const y = PT + f * (H - PT - PB);
-    const val = maxV - f * span;
-    return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" style="stroke:color-mix(in srgb, var(--color-base-content) 14%, transparent)" stroke-width="1"/><text x="${PL - 7}" y="${(y + 4).toFixed(1)}" style="fill:color-mix(in srgb, var(--color-base-content) 62%, transparent)" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="end">${fmtAxis ? escapeHtml(fmtAxis(val, nativeCurrency)) : val.toFixed(0)}</text>`;
-  }).join('');
-  return `<svg class="eq-svg" viewBox="0 0 ${W} ${H}" id="eq-svg">
-    <defs>
-      <linearGradient id="eq-area-grad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" style="stop-color:var(--color-success)" stop-opacity="0.28"/>
-        <stop offset="100%" style="stop-color:var(--color-success)" stop-opacity="0.02"/>
-      </linearGradient>
-    </defs>
-    ${grid}
-    <path d="${areaStrat}" fill="url(#eq-area-grad)"/>
-    ${showInvested ? `<path d="${path(curve.map((p) => p.invested))}" fill="none" style="stroke:var(--color-primary)" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.85"/>` : ''}
-    <path d="${path(curve.map((p) => p.benchmark))}" fill="none" style="stroke:color-mix(in srgb, var(--color-base-content) 45%, transparent)" stroke-width="1.7" stroke-dasharray="5,4"/>
-    ${lead ? `<path d="${path(lead.values)}" fill="none" style="stroke:var(--color-warning)" stroke-width="2" stroke-dasharray="6,3" opacity="0.92"/>` : ''}
-    <path d="${pathStrat}" fill="none" style="stroke:var(--color-success)" stroke-width="2.5" stroke-linecap="round"/>
-    <line id="hover-line" x1="0" y1="${PT}" x2="0" y2="${H - PB}" style="stroke:var(--color-primary)" stroke-width="1.2" opacity="0.7" visibility="hidden"/>
-    <circle id="hover-dot" cx="0" cy="0" r="4.2" style="fill:var(--color-success); stroke:var(--color-base-100)" stroke-width="2" visibility="hidden"/>
-  </svg>
-  <div class="mono-num flex justify-between text-xs text-base-content/60" style="padding-left:8%">
-    <span>${escapeHtml(curve[0].label || '')}</span><span>${escapeHtml(curve[Math.floor(curve.length / 2)].label || '')}</span><span>${escapeHtml(curve[curve.length - 1].label || '')}</span>
-  </div>`;
-}
-
 export function renderResults(container, response, ctx) {
   const { t, decodeTokens, fmtMoney, fmtAxis, fmtOther, getPriceSeries, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
   if (!response) {
@@ -263,8 +214,7 @@ export function renderResults(container, response, ctx) {
         </label>
       </div>
       <div id="rq-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70 mb-1.5">${legendHtml(true)}</div>
-      <div id="rq-curve">${curveSvg(response.curve, t, lead, fmtAxis, response.currency)}</div>
-      <div id="hover-readout" class="mono-num text-xs text-base-content/60 h-4 mt-1">${escapeHtml(t('chart.hoverHint'))}</div>
+      <div id="rq-curve" class="w-full h-[245px]"></div>
     </div>
 
     <div class="grid lg:grid-cols-2 gap-3 items-start">
@@ -309,59 +259,111 @@ export function renderResults(container, response, ctx) {
     </div>
   `;
 
-  const curveBox = container.querySelector('#rq-curve');
-  const legendBox = container.querySelector('#rq-legend');
-  const attachHover = (leadVisible) => {
-    const svg = container.querySelector('#eq-svg');
-    const hLine = container.querySelector('#hover-line');
-    const hDot = container.querySelector('#hover-dot');
-    const ro = container.querySelector('#hover-readout');
-    if (!svg || !hLine || !hDot || !ro || !response.curve?.length) return;
-    const W = 720;
-    const PL = 58;
-    const PR = 16;
-    const PT = 14;
-    const PB = 22;
-    const H = 242;
-    const allVals = response.curve.flatMap((p, i) => {
-      const arr = [p.strategy, p.benchmark];
-      if (showInvested) arr.push(p.invested);
-      if (leadVisible && lead) arr.push(lead.values[i]);
-      return arr;
-    });
-    const minV = Math.min(...allVals) * 0.96;
-    const maxV = Math.max(...allVals) * 1.04;
-    const span = Math.max(1e-6, maxV - minV);
-    const sy = (v) => (H - PB) - ((v - minV) / span) * (H - PT - PB);
-    svg.addEventListener('mousemove', (e) => {
-      const rect = svg.getBoundingClientRect();
-      const xNorm = ((e.clientX - rect.left) / rect.width) * W;
-      const frac = Math.max(0, Math.min(1, (xNorm - PL) / (W - PL - PR)));
-      const idx = Math.round(frac * (response.curve.length - 1));
-      const pt = response.curve[idx];
-      const cx = PL + (idx / (response.curve.length - 1)) * (W - PL - PR);
-      const cy = sy(pt.strategy);
-      hLine.setAttribute('x1', cx);
-      hLine.setAttribute('x2', cx);
-      hLine.setAttribute('visibility', 'visible');
-      hDot.setAttribute('cx', cx);
-      hDot.setAttribute('cy', cy);
-      hDot.setAttribute('visibility', 'visible');
-      ro.textContent = `${pt.label} · ${fmtMoney(pt.strategy, response.currency)} · ${fmtMoney(pt.benchmark, response.currency)}${showInvested ? ' · ' + fmtMoney(pt.invested, response.currency) : ''}${leadVisible && lead ? ' | #1 ' + lead.label + ': ' + fmtMoney(lead.values[idx], response.currency) : ''}`;
-    });
-    svg.addEventListener('mouseleave', () => {
-      hLine.setAttribute('visibility', 'hidden');
-      hDot.setAttribute('visibility', 'hidden');
-      ro.textContent = t('chart.hoverHint');
-    });
-  };
-  const drawCurve = (leadVisible) => {
-    if (curveBox) curveBox.innerHTML = curveSvg(response.curve, t, leadVisible ? lead : null, fmtAxis, response.currency);
+  const renderChart = (leadVisible) => {
+    const el = container.querySelector('#rq-curve');
+    const legendBox = container.querySelector('#rq-legend');
     if (legendBox) legendBox.innerHTML = legendHtml(leadVisible);
-    attachHover(leadVisible);
+    if (!el || typeof window.echarts === 'undefined') return;
+    let chart = echarts.getInstanceByDom(el);
+    if (!chart) chart = echarts.init(el);
+    if (!response.curve?.length || response.curve.length < 2) {
+      chart.clear();
+      return;
+    }
+    const cs = getComputedStyle(document.documentElement);
+    const tok = (name) => cs.getPropertyValue(name).trim();
+    const stratColor = tok('--color-success');
+    const toRgba = (color, alpha) => {
+      try {
+        const probe = document.createElement('canvas');
+        probe.width = 1;
+        probe.height = 1;
+        const pctx = probe.getContext('2d', { willReadFrequently: true });
+        pctx.fillStyle = color;
+        pctx.fillRect(0, 0, 1, 1);
+        const px = pctx.getImageData(0, 0, 1, 1).data;
+        return `rgba(${px[0]}, ${px[1]}, ${px[2]}, ${alpha})`;
+      } catch (_) {
+        return color;
+      }
+    };
+    const benchColor = `color-mix(in srgb, ${tok('--color-base-content')} 45%, transparent)`;
+    const invColor = tok('--color-primary');
+    const leadColor = tok('--color-warning');
+    const axisColor = `color-mix(in srgb, ${tok('--color-base-content')} 62%, transparent)`;
+    const gridColor = `color-mix(in srgb, ${tok('--color-base-content')} 14%, transparent)`;
+    const dates = response.curve.map((p) => p.label || '');
+    const series = [];
+    if (leadVisible && lead) {
+      series.push({ name: '#1 ' + lead.label, type: 'line', data: lead.values, showSymbol: false, lineStyle: { color: leadColor, width: 2, type: [6, 3], opacity: 0.92 }, color: leadColor, z: 3 });
+    }
+    series.push({ name: t('chart.benchmark'), type: 'line', data: response.curve.map((p) => p.benchmark), showSymbol: false, lineStyle: { color: benchColor, width: 1.7, type: [5, 4] }, color: benchColor, z: 2 });
+    if (showInvested) {
+      series.push({ name: t('chart.invested'), type: 'line', data: response.curve.map((p) => p.invested), showSymbol: false, lineStyle: { color: invColor, width: 1.6, type: [3, 3], opacity: 0.85 }, color: invColor, z: 2 });
+    }
+    series.push({
+      name: t('chart.strategy'),
+      type: 'line',
+      data: response.curve.map((p) => p.strategy),
+      showSymbol: false,
+      lineStyle: { color: stratColor, width: 2.5 },
+      color: stratColor,
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: toRgba(stratColor, 0.28) },
+          { offset: 1, color: toRgba(stratColor, 0.02) }
+        ])
+      },
+      z: 4
+    });
+    try { chart.setOption({
+      animation: false,
+      grid: { left: 58, right: 16, top: 14, bottom: 22, containLabel: false },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: invColor, width: 1.2, opacity: 0.7 } },
+        formatter: (params) => {
+          const list = Array.isArray(params) ? params : [params];
+          if (!list.length) return '';
+          const lines = list.map((pr) => {
+            const marker = pr.marker || '';
+            const val = Array.isArray(pr.value) ? pr.value[1] : pr.value;
+            return `${marker}${escapeHtml(pr.seriesName)}: <span class="mono-num font-bold">${escapeHtml(fmtMoney(val, response.currency))}</span>`;
+          });
+          return `${escapeHtml(list[0].axisValueLabel || list[0].name || '')}<br/>${lines.join('<br/>')}`;
+        }
+      },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        boundaryGap: false,
+        axisLine: { lineStyle: { color: gridColor } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: axisColor,
+          fontSize: 10,
+          fontFamily: 'JetBrains Mono, monospace',
+          interval: (i) => i === 0 || i === dates.length - 1 || i === Math.floor(dates.length / 2)
+        }
+      },
+      yAxis: {
+        type: 'value',
+        splitLine: { lineStyle: { color: gridColor } },
+        axisLabel: {
+          color: axisColor,
+          fontSize: 10,
+          fontFamily: 'JetBrains Mono, monospace',
+          formatter: (v) => (fmtAxis ? fmtAxis(v, response.currency) : String(v))
+        }
+      },
+      series
+    }, { notMerge: true }); } catch (_) { /* chart failed to paint; KPIs/tables below still render */ }
+    if (el._rqRo) el._rqRo.disconnect();
+    el._rqRo = new ResizeObserver(() => chart.resize());
+    el._rqRo.observe(el);
   };
-  container.querySelector('#rq-lead')?.addEventListener('change', (e) => drawCurve(e.target.checked));
-  attachHover(true);
+  container.querySelector('#rq-lead')?.addEventListener('change', (e) => renderChart(e.target.checked));
+  renderChart(true);
   const setSort = (mode) => {
     scoreSort = mode;
     const body = container.querySelector('#rq-scores-body');

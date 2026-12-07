@@ -380,7 +380,7 @@ function wireHeader() {
   const themeSel = el('nav-theme');
   if (themeSel) {
     themeSel.innerHTML = THEMES.map((name) => `<option value="${name}" ${name === getTheme() ? 'selected' : ''}>${name}</option>`).join('');
-    themeSel.addEventListener('change', () => applyTheme(themeSel.value));
+    themeSel.addEventListener('change', () => { applyTheme(themeSel.value); renderLastResults(0); });
   }
   const langSel = el('nav-lang');
   if (langSel) {

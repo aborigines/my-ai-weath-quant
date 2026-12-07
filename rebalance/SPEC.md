@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-54 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-56 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -70,7 +70,7 @@ rebalance/
             ├── db.js                # sql.js WASM, IndexedDB ETag cache, /api/live overlay & CSV export
             ├── i18n.js              # Lazy locale loader & [[@@key|k=v]] token decoder
             ├── controls.js          # Market selector, draggable Top-K basket, trigger/DCA inputs
-            ├── charts.js            # Interactive SVG equity curve, lead-asset overlay, KPIs & tables
+            ├── charts.js            # Apache ECharts equity curve (DaisyUI-token themed), lead-asset overlay, KPIs & tables
             ├── search.js            # SQLite Search explorer & read-only SQL console
             └── main.js              # Bootstrap, Online/Offline switch, localhost dev auto-reload
 ```
@@ -297,7 +297,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
    - Persists one active market ID (`activeMarket.rebalance`) and per-market settings inside the `rq_v2_sim` cookie (`markets[marketId]`); old `activeMarket.fund`/`.crypto` cookies are migrated to `activeMarket.rebalance`.
    - Below `lg`, header controls form one horizontally scrollable row and controls stack above results at full width.
 3. **Decision & Analytics Panels:**
-   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), unified Spot KPIs (including `Switches / Fees`), allocation progress cards, interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Momentum Scores beside Benchmark Comparison, and Year-by-Year Returns beside Monthly Rotation Timeline (Benchmarks/Scores/Yearly tables and the timeline scroll with a 5-row viewport and sticky headers; all months newest-first, `From → To` transfers + MoM return %).
+   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), unified Spot KPIs (including `Switches / Fees`), allocation progress cards, Apache ECharts equity curve with Lead Asset (`#1`) toggle/overlay, Momentum Scores beside Benchmark Comparison, and Year-by-Year Returns beside Monthly Rotation Timeline (Benchmarks/Scores/Yearly tables and the timeline scroll with a 5-row viewport and sticky headers; all months newest-first, `From → To` transfers + MoM return %).
 4. **Local Development DX:**
    - `wrangler dev` watches `src/index.js` and reloads automatically (no build step).
    - Keep `startDevAutoReload()` in `js/main.js` (active strictly on `localhost` / `127.0.0.1`) polling `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, and `quant-wasm.wasm`.
@@ -306,7 +306,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ## 8. Non-Functional Requirements & Verification Gates
 
-- **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js CDN (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
+- **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js/ECharts CDNs (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
 - **Naming Convention (`kebab-case`):** Use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, Cargo package names, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs` mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` inside Rust only for module/symbol identifiers (`mod engine_daily;`) or existing legacy v1 paths.
 - **Hygiene, Encoding & i18n:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`.
 - **DaisyUI-First Styling:** Always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`).

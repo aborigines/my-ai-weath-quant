@@ -106,7 +106,7 @@ def main():
 
     # Zero hardcoded colors: DaisyUI default tokens/utilities only
     pat_hex = re.compile(r"#[0-9a-fA-F]{3,8}\b")
-    pat_fn = re.compile(r"\b(?:rgb|rgba|hsl|hsla)\(")
+    pat_fn = re.compile(r"\b(?:rgb|rgba|hsl|hsla)\(\s*-?[\d.]")  # numeric color literals only (dynamic token conversion is allowed)
     pat_cls = re.compile(
         r"\b(?:text|bg|border|ring)-(?:white|black)\b"
         r"|\b(?:bg|text|border|ring)-(?:blue|red|green|amber|gray|grey|slate|zinc|neutral|stone|orange|yellow|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b"
