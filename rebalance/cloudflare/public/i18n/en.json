@@ -168,5 +168,7 @@
   "monthly.empty": "No monthly history yet.",
   "chart.hoverHint": "Hover to inspect values",
   "ctrl.cashThb": "THB (Cash)",
-  "eng.daily.noteThb": "THB cash park (no yield)"
+  "eng.daily.noteThb": "THB cash park (no yield)",
+  "ctrl.trigSignalHint": "Checks momentum daily; switches only past the buffer (new DCA cash waits for the next switch).",
+  "ctrl.trigCalendarHint": "Rebalances every N days (30 = first trading day of the month); that month's DCA is invested in the same rebalance."
 }

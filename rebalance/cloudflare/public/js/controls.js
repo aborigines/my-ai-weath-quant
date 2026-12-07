@@ -145,6 +145,7 @@ export function renderControls(container, ctx) {
           <button type="button" data-trig="signal" class="btn btn-sm join-item flex-1 ${trig === 'signal' ? 'btn-primary' : 'btn-outline'}">${escapeHtml(t('ctrl.trigSignal'))}</button>
           <button type="button" data-trig="calendar" class="btn btn-sm join-item flex-1 ${trig === 'calendar' ? 'btn-primary' : 'btn-outline'}">${escapeHtml(t('ctrl.trigCalendar'))}</button>
         </div>
+        <p id="rq-trig-hint" class="text-xs text-base-content/60">${escapeHtml(t(trig === 'signal' ? 'ctrl.trigSignalHint' : 'ctrl.trigCalendarHint'))}</p>
         <div id="rq-trig-signal-fields" class="${trig === 'signal' ? '' : 'hidden'}">
           <label class="flex flex-col gap-1 min-w-0 mt-1">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.signalBuffer'))}</span>
@@ -218,6 +219,8 @@ export function renderControls(container, ctx) {
         container.dataset.triggerMode = btn.dataset.trig;
         container.querySelector('#rq-trig-signal-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'signal');
         container.querySelector('#rq-trig-calendar-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'calendar');
+        const hintEl = container.querySelector('#rq-trig-hint');
+        if (hintEl) hintEl.textContent = t(btn.dataset.trig === 'signal' ? 'ctrl.trigSignalHint' : 'ctrl.trigCalendarHint');
         container.querySelectorAll('[data-trig]').forEach((b) => {
           const active = b === btn;
           b.classList.toggle('btn-primary', active);

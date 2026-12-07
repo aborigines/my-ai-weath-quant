@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-42 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-43 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -311,9 +311,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–42)
+## 9. Implementation Roadmap (Phases 1–43)
 
-Phases 1-42 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-43 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -359,3 +359,4 @@ Phases 1-42 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 40** | Fiat Cash Park Option (TH Fund) | Thai-fund Cash Park gains a pure fiat THB option (`THB`, no yield) alongside TLUSGOV/TLMMF-A, mirroring the USD cash option already available for US ETF. |
 | **Phase 41** | Capital Entered in Display Currency | Initial Capital (and Monthly DCA) are entered in the displayed currency (default USD: entering `100` means $100) and converted to the market's native currency at the FX rate before running the engine; the label shows the active symbol ($/฿). |
 | **Phase 42** | Remove Order Mode | Delete the Order Mode dropdown and all `order_mode` plumbing (config, UI state, engine query/branches, i18n): Momentum is the only selection mode, with the Phase 39 first-buy-basket[0] rule. Sequence/StartFirst were redundant (all markets defaulted to Momentum; StartFirst duplicated the first-buy rule). |
+| **Phase 43** | Clarify Trigger Modes | Label semantics made explicit in the UI: Signal checks daily with hysteresis (new DCA cash waits for the next switch), Calendar rebalances every N days (30 = first trading day of month) and invests that month's DCA in the same rebalance — engine order already injects DCA before execution. |
