@@ -140,12 +140,29 @@ export function renderControls(container, ctx) {
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.triggerMode'))}</span>
+        <div class="flex items-center gap-1">
+          <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.triggerMode'))}</span>
+          <button id="rq-trig-info-btn" type="button" class="btn btn-xs btn-ghost btn-circle p-0" aria-label="${escapeHtml(t('ctrl.trigInfoAria'))}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+          </button>
+        </div>
+        <dialog id="rq-trig-info" class="modal">
+          <div class="modal-box">
+            <h3 class="font-bold text-base">${escapeHtml(t('ctrl.triggerMode'))}</h3>
+            <div class="py-2 flex flex-col gap-3 text-sm">
+              <p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigSignal'))}</span>${escapeHtml(t('ctrl.trigSignalHint'))}</p>
+              <p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigCalendar'))}</span>${escapeHtml(t('ctrl.trigCalendarHint'))}</p>
+            </div>
+            <div class="modal-action">
+              <form method="dialog"><button class="btn btn-sm">OK</button></form>
+            </div>
+          </div>
+          <form method="dialog" class="modal-backdrop"><button aria-label="close">close</button></form>
+        </dialog>
         <div class="join w-full" role="group">
           <button type="button" data-trig="signal" class="btn btn-sm join-item flex-1 ${trig === 'signal' ? 'btn-primary' : 'btn-outline'}">${escapeHtml(t('ctrl.trigSignal'))}</button>
           <button type="button" data-trig="calendar" class="btn btn-sm join-item flex-1 ${trig === 'calendar' ? 'btn-primary' : 'btn-outline'}">${escapeHtml(t('ctrl.trigCalendar'))}</button>
         </div>
-        <p id="rq-trig-hint" class="text-xs text-base-content/60">${escapeHtml(t(trig === 'signal' ? 'ctrl.trigSignalHint' : 'ctrl.trigCalendarHint'))}</p>
         <div id="rq-trig-signal-fields" class="${trig === 'signal' ? '' : 'hidden'}">
           <label class="flex flex-col gap-1 min-w-0 mt-1">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.signalBuffer'))}</span>
@@ -214,13 +231,14 @@ export function renderControls(container, ctx) {
       if (next) onMarketChange(next.type, next.id);
     });
 
+    container.querySelector('#rq-trig-info-btn')?.addEventListener('click', () => {
+      container.querySelector('#rq-trig-info')?.showModal();
+    });
     container.querySelectorAll('[data-trig]').forEach((btn) => {
       btn.addEventListener('click', () => {
         container.dataset.triggerMode = btn.dataset.trig;
         container.querySelector('#rq-trig-signal-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'signal');
         container.querySelector('#rq-trig-calendar-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'calendar');
-        const hintEl = container.querySelector('#rq-trig-hint');
-        if (hintEl) hintEl.textContent = t(btn.dataset.trig === 'signal' ? 'ctrl.trigSignalHint' : 'ctrl.trigCalendarHint');
         container.querySelectorAll('[data-trig]').forEach((b) => {
           const active = b === btn;
           b.classList.toggle('btn-primary', active);
