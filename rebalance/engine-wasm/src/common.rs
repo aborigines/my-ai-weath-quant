@@ -130,16 +130,6 @@ pub struct CurvePoint {
 }
 
 #[derive(Clone, Debug, Serialize)]
-pub struct CapitalCalc {
-    pub target_daily: f64,
-    pub cagr_raw_pct: f64,
-    pub cagr_cons_pct: f64,
-    pub cap_raw_365: f64,
-    pub cap_cons_250: f64,
-    pub cap_cons_365: f64,
-}
-
-#[derive(Clone, Debug, Serialize)]
 pub struct BenchmarkRow {
     pub name: String,
     pub final_eq: f64,
@@ -385,30 +375,6 @@ pub fn calc_yearly_rows_cf(series: &[(i32, f64, f64)], initial_capital: f64) -> 
         prev_end_nav = end_nav;
     }
     out
-}
-
-pub fn calc_capital_plan(cagr_pct: f64, target_daily: f64) -> CapitalCalc {
-    let cagr = cagr_pct / 100.0;
-    let cons_cagr = cagr * 0.70;
-    let annual_365 = target_daily * 365.0;
-    let annual_250 = target_daily * 250.0;
-    let (cap_raw_365, cap_cons_250, cap_cons_365) = if cagr > 0.0 && cons_cagr > 0.0 {
-        (
-            annual_365 / cagr,
-            annual_250 / cons_cagr,
-            annual_365 / cons_cagr,
-        )
-    } else {
-        (0.0, 0.0, 0.0)
-    };
-    CapitalCalc {
-        target_daily,
-        cagr_raw_pct: cagr_pct,
-        cagr_cons_pct: cons_cagr * 100.0,
-        cap_raw_365,
-        cap_cons_250,
-        cap_cons_365,
-    }
 }
 
 pub fn downsample_curve(points: Vec<CurvePoint>, max_points: usize) -> Vec<CurvePoint> {
@@ -693,7 +659,6 @@ pub struct EngineResponse {
     pub benchmarks: Vec<BenchmarkRow>,
     pub yearly: Vec<YearlyRow>,
     pub curve: Vec<CurvePoint>,
-    pub capital_calc: CapitalCalc,
     pub last_updated: String,
     pub regime_symbol: String,
     pub regime_price: f64,

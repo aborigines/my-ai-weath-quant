@@ -70,7 +70,6 @@ for (const market of config.daily_markets) {
     const query = {
       capital: market.default_capital,
       top_k: market.default_top_k,
-      target_daily: market.default_target_daily,
       rebal_days: market.default_rebal_days,
       trigger_mode: mode,
       signal_buffer_pct: market.default_signal_buffer_pct,
@@ -88,7 +87,6 @@ for (const market of config.crypto_markets) {
     const query = {
       capital: market.default_capital,
       top_k: market.default_top_k,
-      target_daily: market.default_target_daily,
       rebal_days: market.default_rebal_days,
       trigger_mode: mode,
       signal_buffer_pct: market.default_signal_buffer_pct,

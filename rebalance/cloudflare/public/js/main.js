@@ -105,7 +105,6 @@ function buildQuery(market, settings) {
   const q = {
     capital: settings.capital,
     top_k: settings.top_k,
-    target_daily: settings.target_daily,
     rebal_days: settings.rebal_days,
     trigger_mode: settings.trigger_mode,
     signal_buffer_pct: settings.signal_buffer_pct,

@@ -130,7 +130,6 @@ export function renderResults(container, response, ctx) {
     .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-[11px] font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
     .join('');
 
-  const cc = response.capital_calc || {};
   const monthlyRows = [...(response.monthly_switches || [])].reverse();
   const monthlyHtml = monthlyRows
     .map((m, idx) => {
@@ -226,15 +225,6 @@ export function renderResults(container, response, ctx) {
           <thead><tr><th>Name</th><th class="text-right">Final</th><th class="text-right">ROI</th><th class="text-right">CAGR</th><th class="text-right">MaxDD</th></tr></thead>
           <tbody>${benchRows}</tbody>
         </table>
-      </div>
-    </div>
-
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4">
-      <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.capitalCalc'))} <span class="badge badge-xs badge-outline">${escapeHtml(t('calc.targetDaily', { amt: fmtMoney(cc.target_daily, response.currency) }))}</span></h3>
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div><div class="text-[11px] text-base-content/60">${escapeHtml(t('calc.raw365'))}</div><div class="mono-num font-extrabold">${escapeHtml(fmtMoney(cc.cap_raw_365, response.currency))}</div></div>
-        <div><div class="text-[11px] text-base-content/60">${escapeHtml(t('calc.cons250'))}</div><div class="mono-num font-extrabold">${escapeHtml(fmtMoney(cc.cap_cons_250, response.currency))}</div></div>
-        <div><div class="text-[11px] text-base-content/60">${escapeHtml(t('calc.cons365'))}</div><div class="mono-num font-extrabold">${escapeHtml(fmtMoney(cc.cap_cons_365, response.currency))}</div></div>
       </div>
     </div>
 

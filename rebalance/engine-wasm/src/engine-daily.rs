@@ -4,8 +4,8 @@ use chrono::NaiveDate;
 use serde::Deserialize;
 
 use crate::common::{
-    build_daily_rebal_dates, build_ordered_weights, calc_cagr, calc_capital_plan,
-    calc_yearly_rows_cf, collect_held_assets, compute_ema, compute_sma, downsample_curve,
+    build_daily_rebal_dates, build_ordered_weights, calc_cagr, calc_yearly_rows_cf,
+    collect_held_assets, compute_ema, compute_sma, downsample_curve,
     finalize_monthly_switches, finite_or, i18n, normalize_ym, parse_deposit_events,
     parse_order_mode, parse_trigger_mode, should_signal_switch_map, sum_deposit_cash,
     BenchmarkRow, CurvePoint, DailyBar, DepositAction, EngineResponse, OrderMode,
@@ -35,7 +35,6 @@ pub struct DailyQuery {
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
     pub rebal_days: Option<usize>,
-    pub target_daily: Option<f64>,
 }
 
 #[derive(Debug)]
@@ -286,7 +285,6 @@ pub fn run_daily_bars(
     let buy_fee = nonnegative(query.buy_fee, default_buy);
     let sell_fee = nonnegative(query.sell_fee, default_sell);
     let mgmt_fee_yr = nonnegative(query.mgmt_fee_yr, default_mgmt);
-    let target_daily = nonnegative(query.target_daily, cfg.default_target_daily).max(1.0);
     let active_assets = active_asset_codes(cfg, query.assets.as_deref());
     if active_assets.is_empty() {
         return Err(i18n("eng.daily.errNoAssets", &[]));
@@ -1050,7 +1048,6 @@ pub fn run_daily_bars(
         benchmarks,
         yearly,
         curve,
-        capital_calc: calc_capital_plan(cagr_pct, target_daily),
         last_updated: last_date.clone(),
         regime_symbol: cfg.regime.symbol.clone(),
         regime_price,

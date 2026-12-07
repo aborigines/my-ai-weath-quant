@@ -19,7 +19,6 @@ export function collectSettings(container, market, settings) {
   const next = { ...settings };
   next.capital = Math.max(10, numValue(get('rq-capital'), next.capital));
   next.top_k = Math.max(1, Math.round(numValue(get('rq-topk'), next.top_k)));
-  next.target_daily = Math.max(1, numValue(get('rq-target'), next.target_daily));
   next.rebal_days = Math.min(365, Math.max(1, Math.round(numValue(get('rq-rebal'), next.rebal_days))));
   next.signal_buffer_pct = Math.min(25, Math.max(0, numValue(get('rq-buffer'), next.signal_buffer_pct)));
   const cashEl = get('rq-cash');
@@ -164,10 +163,6 @@ export function renderControls(container, ctx) {
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>
           <select id="rq-cash" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${cashOptions}</select>
-        </label>
-        <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.targetDaily'))}</span>
-          <input id="rq-target" type="number" step="any" min="1" value="${settings.target_daily}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0 col-span-2">
           <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.orderMode'))}</span>

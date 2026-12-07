@@ -95,7 +95,6 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "fx_symbol": null,
       "default_capital": 1000,
       "default_top_k": 2,
-      "default_target_daily": 30,
       "default_rebal_days": 7,
       "default_trigger_mode": "signal",
       "default_signal_buffer_pct": 3.0,
@@ -131,7 +130,6 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "price_field": "adj_close",
       "default_capital": 35000,
       "default_top_k": 1,
-      "default_target_daily": 1000,
       "default_rebal_days": 30,
       "default_trigger_mode": "signal",
       "default_signal_buffer_pct": 3.0,
@@ -171,7 +169,6 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "price_field": "adj_close",
       "default_capital": 1000,
       "default_top_k": 2,
-      "default_target_daily": 30,
       "default_rebal_days": 30,
       "default_trigger_mode": "signal",
       "default_signal_buffer_pct": 3.0,
@@ -256,13 +253,13 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
   1. `csv_text: &str` — rows filtered/queried from `daily_bars` for the selected market's required symbols.
   2. `market_cfg_json: &str` — `DailyMarketConfig` from `config/markets.json`.
   3. `query_json: &str` — `DailyQuery`:
-     `capital`, `top_k`, `buy_fee`, `sell_fee`, `mgmt_fee_yr`, `cash_fund`, `start_ym`, `end_ym`, `monthly_dca`, `deposits`, `assets`, `order_mode`, `trigger_mode`, `signal_buffer_pct`, `rebal_days`, `target_daily`.
+     `capital`, `top_k`, `buy_fee`, `sell_fee`, `mgmt_fee_yr`, `cash_fund`, `start_ym`, `end_ym`, `monthly_dca`, `deposits`, `assets`, `order_mode`, `trigger_mode`, `signal_buffer_pct`, `rebal_days`.
 - **Execution Behavior:**
   - Converts prices to market currency (`price * fx` if `fx_symbol` is set, else `price`) and applies annualized drag `(1.0 - drag_yr).powf(yrs)`.
   - Aligns calendar dates on `core_alignment_symbols`; assets with shorter histories (`SHLD`, newer funds) join cleanly once their warmup lookback completes.
   - Supports **`TriggerMode::Signal`** (daily check, instant exit on regime/hurdle failure, `signal_buffer_pct` hysteresis on risk-to-risk rotation) and **`TriggerMode::Calendar`** (`rebal_days` 1–365).
   - Supports **`OrderMode::Momentum`** (default), `StartFirst`, and `Sequence`.
-  - Produces unified `DailyResponse` (equity curve, KPIs, yearly table, benchmark buy-and-hold rows, live momentum scores, target allocations, monthly timeline, capital sizing calculator) using `[[@@key|k=v]]` i18n tokens.
+  - Produces unified `DailyResponse` (equity curve, KPIs, yearly table, benchmark buy-and-hold rows, live momentum scores, target allocations, monthly timeline) using `[[@@key|k=v]]` i18n tokens.
 
 ### `engine-crypto.rs` (Spot-Only)
 - Keeps 4H bar handling, USD Spot valuation, and fee accounting using `CryptoMarketConfig` JSON from `config/markets.json` and `cash_options` (`USDT`), supporting the same `TriggerMode`, `OrderMode`, `Monthly DCA`, and `Extra Rounds` as `engine-daily.rs`.
@@ -292,7 +289,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
    - Regions and markets (`TH`, `US`, `Global`, etc.) are grouped and labeled dynamically from `config/markets.json` (`region_key`, `name_key`, `desc_key`) via `i18n/{en,th}.json` — switching `EN ↔ TH` immediately updates all region and market names (e.g., `TH • Thai Fund`, `US • US ETF`, `Global • Crypto 4H`, localized via `name_key` / `region_key`).
    - Persists one active market ID (`activeMarket.rebalance`) and per-market settings inside the `rq_v2_sim` cookie (`markets[marketId]`); old `activeMarket.fund`/`.crypto` cookies are migrated to `activeMarket.rebalance`.
 3. **Symmetric Decision & Analytics Panels:**
-   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), allocation progress cards, unified Spot KPIs (including `Switches / Fees`), interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Sortable Momentum Scores (`By Score` / `By Basket`), Year-by-Year Returns, Benchmark Comparison & Capital Sizing Calculator, and Monthly Rotation Timeline (all months newest-first, `From → To` transfers + MoM return %).
+   - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), allocation progress cards, unified Spot KPIs (including `Switches / Fees`), interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Sortable Momentum Scores (`By Score` / `By Basket`), Year-by-Year Returns, Benchmark Comparison, and Monthly Rotation Timeline (all months newest-first, `From → To` transfers + MoM return %).
 4. **Local Development DX:**
    - Keep `watch_dir = "src"` in `wrangler.toml` for Rust Worker hot rebuilds.
    - Keep `startDevAutoReload()` in `js/main.js` (active strictly on `localhost` / `127.0.0.1`) polling `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, and `quant-wasm.wasm`.
@@ -322,3 +319,4 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 | **Phase 4** | Modular Multi-Market UI | Split `public/index.html` + `public/js/*.js` + `public/i18n/{locales,en,th}.json`, featuring symmetric `Fund` & `Crypto` tabs, i18n Region/Market selectors (`TH`, `US`, `Global`), `Offline/Online` toggle, `Signal-Driven`/`Calendar` modes, and dev auto-reload. |
 | **Phase 5** | Docs, Verification & Cutover | `rebalance/README.md`, full verification pass, R2 `--remote` & `wrangler deploy` testing before retiring v1 `quant_app/` and legacy CLIs. |
 | **Phase 6** | Unify Workspace & Drop RMF | Single `Rebalance` workspace covering both `daily_markets[]` and `crypto_markets[]`; remove RMF/alt-code (`alt_id`, `use_alt_codes`, `allow_alt_code_toggle`) from `markets.json`, Rust engine, UI and i18n; update this SPEC and re-run all four verification gates. |
+| **Phase 7** | Remove Daily Target | Drop `default_target_daily` / `target_daily` and the capital sizing calculator from config, Rust engines, UI, i18n and this SPEC; re-run all four verification gates. |

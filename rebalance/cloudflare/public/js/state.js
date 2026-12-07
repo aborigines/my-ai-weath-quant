@@ -55,7 +55,6 @@ export function defaultSettingsForMarket(market) {
   return {
     capital: market.default_capital ?? 1000,
     top_k: market.default_top_k ?? 1,
-    target_daily: market.default_target_daily ?? 30,
     rebal_days: market.default_rebal_days ?? 30,
     trigger_mode: market.default_trigger_mode ?? 'signal',
     signal_buffer_pct: market.default_signal_buffer_pct ?? 3.0,
@@ -84,7 +83,6 @@ function sanitizeSettings(market, raw) {
   const validIds = new Set((market.assets || []).map((a) => a.id));
   base.capital = Math.max(10, num(raw.capital, base.capital));
   base.top_k = Math.min(Math.max(1, Math.round(num(raw.top_k, base.top_k))), Math.max(1, validIds.size));
-  base.target_daily = Math.max(1, num(raw.target_daily, base.target_daily));
   base.rebal_days = Math.min(365, Math.max(1, Math.round(num(raw.rebal_days, base.rebal_days))));
   if (raw.trigger_mode === 'signal' || raw.trigger_mode === 'calendar') base.trigger_mode = raw.trigger_mode;
   base.signal_buffer_pct = Math.min(25, Math.max(0, num(raw.signal_buffer_pct, base.signal_buffer_pct)));

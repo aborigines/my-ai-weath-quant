@@ -4,8 +4,8 @@ use chrono::{DateTime, Datelike};
 use serde::Deserialize;
 
 use crate::common::{
-    build_ordered_weights, calc_cagr, calc_capital_plan, calc_yearly_rows_cf,
-    collect_held_assets, compute_ema, compute_sma, downsample_curve, finalize_monthly_switches,
+    build_ordered_weights, calc_cagr, calc_yearly_rows_cf, collect_held_assets,
+    compute_ema, compute_sma, downsample_curve, finalize_monthly_switches,
     finite_or, i18n, normalize_ym, parse_deposit_events, parse_order_mode, parse_trigger_mode,
     should_signal_switch_map, sum_deposit_cash, BenchmarkRow, CryptoBar, CurvePoint, DepositAction,
     EngineResponse, OrderMode, ScoreRow, TargetAllocation, TriggerMode,
@@ -32,7 +32,6 @@ pub struct CryptoQuery {
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
     pub rebal_days: Option<usize>,
-    pub target_daily: Option<f64>,
 }
 
 #[derive(Debug)]
@@ -301,7 +300,6 @@ pub fn run_crypto_bars(
     let capital = nonnegative(query.capital, cfg.default_capital).max(10.0);
     let default_buy = nonnegative(query.buy_fee, 0.001);
     let default_sell = nonnegative(query.sell_fee, 0.001);
-    let target_daily = nonnegative(query.target_daily, cfg.default_target_daily).max(1.0);
     let active_assets = active_asset_codes(cfg, query.assets.as_deref());
     if active_assets.is_empty() {
         return Err(i18n("eng.crypto.errNoAssets", &[]));
@@ -931,7 +929,6 @@ pub fn run_crypto_bars(
         benchmarks,
         yearly,
         curve,
-        capital_calc: calc_capital_plan(cagr_pct, target_daily),
         last_updated,
         regime_symbol: cfg.regime.symbol.clone(),
         regime_price,
