@@ -93,7 +93,7 @@ export function renderControls(container, ctx) {
     : `<span class="text-xs text-base-content/60">${escapeHtml(t('ctrl.noPresets'))}</span>`;
 
   const CHIP_BASE = 'cursor-grab select-none rounded-lg border px-2 py-1 text-xs font-semibold';
-  const CHIP_ON = 'border-primary bg-primary text-white';
+  const CHIP_ON = 'border-primary bg-primary text-primary-content';
   const CHIP_OFF = 'border-base-300 bg-base-100 text-base-content/60';
   let selSeq = 0;
   const chips = orderedChips
