@@ -50,10 +50,18 @@ def check_sql_search(conn: sqlite3.Connection) -> None:
     schd_cnt = conn.execute(
         "SELECT COUNT(*) FROM daily_bars WHERE lake='wealthx' AND symbol='SCHD'"
     ).fetchone()[0]
+    govt_cnt = conn.execute(
+        "SELECT COUNT(*) FROM daily_bars WHERE lake='wealthx' AND symbol='GOVT'"
+    ).fetchone()[0]
+    xle_cnt = conn.execute(
+        "SELECT COUNT(*) FROM daily_bars WHERE lake='wealthx' AND symbol='XLE'"
+    ).fetchone()[0]
     assert schd_cnt > 1000, f"Unexpected SCHD rows: {schd_cnt}"
+    assert govt_cnt > 1000, f"Unexpected GOVT rows: {govt_cnt}"
+    assert xle_cnt > 1000, f"Unexpected XLE rows: {xle_cnt}"
     print(
         f"PASS | SQLite meta: crypto={meta['crypto_rows']} | "
-        f"wealthx={meta['wealthx_rows']} (SCHD={schd_cnt}) | etf={meta['etf_rows']} | "
+        f"wealthx={meta['wealthx_rows']} (SCHD={schd_cnt}, GOVT={govt_cnt}, XLE={xle_cnt}) | etf={meta['etf_rows']} | "
         f"usd_thb={meta['usd_thb']} ({meta['usd_thb_date']})"
     )
 
@@ -118,13 +126,27 @@ const w1 = engine.runWealthx(wealthxCsv, {{ capital: 35000, top_k: 1, cash_fund:
 assert.ok(Number.isFinite(w1.final_equity_thb) && w1.final_equity_thb > 0);
 assert.ok(Number.isFinite(w1.roi_pct) && Number.isFinite(w1.cagr_pct));
 assert.ok(w1.scores.some(s => s.raw_code === 'TLUSHD' && s.master === 'SCHD'));
+assert.ok(w1.scores.some(s => s.raw_code === 'TUSTREASURY' && s.master === 'GOVT'));
+assert.ok(w1.scores.some(s => s.raw_code === 'KT-ENERGY' && s.master === 'XLE'));
 assert.ok(w1.benchmarks.some(b => b.name.includes('TLUSHD')));
+assert.ok(w1.benchmarks.some(b => b.name.includes('TUSTREASURY')));
+assert.ok(w1.benchmarks.some(b => b.name.includes('KT-ENERGY')));
 console.log(`PASS | SQLite->WASM WealthX TLUSGOV | End=${{w1.final_equity_thb.toFixed(2)}} THB | ROI=${{w1.roi_pct.toFixed(1)}}% | CAGR=${{w1.cagr_pct.toFixed(1)}}%`);
 
 const w_hd = engine.runWealthx(wealthxCsv, {{ capital: 35000, top_k: 1, assets: 'TLUSHD' }});
 assert.ok(Number.isFinite(w_hd.final_equity_thb) && w_hd.final_equity_thb > 0);
 assert.ok(Number.isFinite(w_hd.roi_pct) && Number.isFinite(w_hd.cagr_pct));
 console.log(`PASS | SQLite->WASM WealthX TLUSHD | End=${{w_hd.final_equity_thb.toFixed(2)}} THB | ROI=${{w_hd.roi_pct.toFixed(1)}}% | CAGR=${{w_hd.cagr_pct.toFixed(1)}}%`);
+
+const w_tr = engine.runWealthx(wealthxCsv, {{ capital: 35000, top_k: 1, assets: 'TUSTREASURY' }});
+assert.ok(Number.isFinite(w_tr.final_equity_thb) && w_tr.final_equity_thb > 0);
+assert.ok(Number.isFinite(w_tr.roi_pct) && Number.isFinite(w_tr.cagr_pct));
+console.log(`PASS | SQLite->WASM WealthX TUSTREASURY | End=${{w_tr.final_equity_thb.toFixed(2)}} THB | ROI=${{w_tr.roi_pct.toFixed(1)}}% | CAGR=${{w_tr.cagr_pct.toFixed(1)}}%`);
+
+const w_en = engine.runWealthx(wealthxCsv, {{ capital: 35000, top_k: 1, assets: 'KT-ENERGY' }});
+assert.ok(Number.isFinite(w_en.final_equity_thb) && w_en.final_equity_thb > 0);
+assert.ok(Number.isFinite(w_en.roi_pct) && Number.isFinite(w_en.cagr_pct));
+console.log(`PASS | SQLite->WASM WealthX KT-ENERGY | End=${{w_en.final_equity_thb.toFixed(2)}} THB | ROI=${{w_en.roi_pct.toFixed(1)}}% | CAGR=${{w_en.cagr_pct.toFixed(1)}}%`);
 
 const w2 = engine.runWealthx(wealthxCsv, {{ capital: 35000, top_k: 1, cash_fund: 'TLMMF-A' }});
 assert.ok(Number.isFinite(w2.final_equity_thb) && w2.final_equity_thb > 0);

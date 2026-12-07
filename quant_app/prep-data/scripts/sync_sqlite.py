@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 CRYPTO_SYMBOLS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "PAXGUSDT")
-WEALTHX_SYMBOLS = ("IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV", "THB=X")
+WEALTHX_SYMBOLS = ("IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "GOVT", "XLE", "SGOV", "THB=X")
 ETF_SYMBOLS = ("VTI", "QQQ", "GLD", "TLT", "SHLD", "XLE", "SGOV")
 
 SCHEMA_SQL = """

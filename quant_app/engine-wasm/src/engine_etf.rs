@@ -34,6 +34,7 @@ pub struct EtfQuery {
     pub order_mode: Option<String>,
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
+    pub cash_fund: Option<String>,
     pub fresh: Option<bool>,
 }
 
@@ -125,6 +126,7 @@ fn select_etf_weights(
     bull: bool,
     top_k: usize,
     allowed_set: &HashSet<&str>,
+    cash_fund: &str,
 ) -> HashMap<String, f64> {
     let hurdle = scores.get("SGOV").copied().unwrap_or(0.0);
     let mut cands: Vec<(&str, f64)> = RISK_ETFS
@@ -149,8 +151,8 @@ fn select_etf_weights(
         weights.insert(s.to_string(), slot_w);
     }
     let rem = 1.0 - weights.values().sum::<f64>();
-    if rem > 1e-6 {
-        weights.insert("SGOV".to_string(), rem);
+    if rem > 1e-6 && cash_fund != "USD" {
+        weights.insert(cash_fund.to_string(), rem);
     }
     weights
 }
@@ -222,6 +224,10 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
     let top_k = q.top_k.unwrap_or(2).clamp(1, active_assets.len().max(1));
     let fee = q.fee.unwrap_or(0.0005).max(0.0);
     let target_daily = q.target_daily.unwrap_or(30.0).max(1.0);
+    let cash_fund = match q.cash_fund.as_deref() {
+        Some("USD") | Some("CASH") => "USD",
+        _ => "SGOV",
+    };
     let start_ym = normalize_ym(q.start_ym.as_deref());
     let end_ym = normalize_ym(q.end_ym.as_deref());
     let monthly_dca = q.monthly_dca.unwrap_or(0.0).max(0.0);
@@ -409,7 +415,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
                 if adj_maps.get(locked).and_then(|m| m.get(d)).is_some() {
                     w.insert(locked.clone(), 1.0);
                 } else {
-                    w.insert("SGOV".to_string(), 1.0);
+                    w.insert(cash_fund.to_string(), 1.0);
                 }
                 Some(w)
             } else {
@@ -422,12 +428,12 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
                         top_k,
                         rebal_step,
                         |sym| adj_maps.get(sym).and_then(|m| m.get(d)).is_some(),
-                        "SGOV",
+                        cash_fund,
                     )
                 } else {
                     let (scores, _) = calc_etf_scores(&adj_maps, &dates, i);
                     let bull = adj_maps["VTI"][d] > regime_sma[i].unwrap_or(f64::MAX);
-                    let desired = select_etf_weights(&scores, bull, top_k, &allowed_set);
+                    let desired = select_etf_weights(&scores, bull, top_k, &allowed_set, cash_fund);
                     if use_signal && i != first_eval_idx && !force_rebal {
                         let hurdle = scores.get("SGOV").copied().unwrap_or(0.0);
                         let eligible_scores: HashMap<String, f64> = RISK_ETFS
@@ -519,7 +525,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
         if d.len() >= 7 {
             monthly_map.insert(
                 d[..7].to_string(),
-                (collect_held_assets(&pos, &manual_pos, "SHY"), nav),
+                (collect_held_assets(&pos, &manual_pos, cash_fund), nav),
             );
         }
     }
@@ -575,7 +581,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
     let curve = downsample_curve(raw_curve, 180);
 
     let mut benchmarks = vec![BenchmarkRow {
-        name: format!("ETF Rotation Top-{top_k}"),
+        name: format!("US ETF Rotation Top-{top_k} ({})", if cash_fund == "USD" { "USD" } else { "SGOV" }),
         final_eq,
         roi_pct,
         cagr_pct,
@@ -619,7 +625,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
     let vti_sma200 = regime_sma[last_eval_idx].unwrap_or(0.0);
     let vti_bull = vti_adj > vti_sma200;
     let (live_scores, live_details) = calc_etf_scores(&adj_maps, &dates, last_eval_idx);
-    let live_weights = select_etf_weights(&live_scores, vti_bull, top_k, &allowed_set);
+    let live_weights = select_etf_weights(&live_scores, vti_bull, top_k, &allowed_set, cash_fund);
 
     let mut score_rows: Vec<EtfScoreRow> = ETF_SYMBOLS
         .iter()
@@ -677,7 +683,7 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
     };
 
     Ok(EtfResponse {
-        strategy_name: format!("US ETF + Wartime Rotation Top-{top_k}"),
+        strategy_name: format!("US ETF + Wartime Rotation Top-{top_k} ({})", if cash_fund == "USD" { "USD" } else { "SGOV" }),
         capital,
         total_invested,
         net_profit,

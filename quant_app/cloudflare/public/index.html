@@ -383,7 +383,9 @@
         { id: 'ONE-GOLD-X-UH', label: 'ONE-GOLD' },
         { id: 'TLDEFENSE', label: 'TLDEFENSE' },
         { id: 'SCBSEMI(A)', label: 'SCBSEMI(A)' },
-        { id: 'TLUSHD', label: 'TLUSHD' }
+        { id: 'TLUSHD', label: 'TLUSHD' },
+        { id: 'TUSTREASURY', label: 'TUSTREASURY' },
+        { id: 'KT-ENERGY', label: 'KT-ENERGY' }
       ],
       etf: [
         { id: 'VTI', label: 'VTI' },
@@ -409,8 +411,8 @@
         { id: 'margin15', titleKey: 'preset.margin15.title', subKey: 'preset.margin15.sub', cfg: { top_k: 2, rebal_days: 7, leverage: 1.5, assets: ['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','PAXGUSDT'] } }
       ],
       wealthx: [
-        { id: 'wx_full', titleKey: 'preset.wx_full.title', subKey: 'preset.wx_full.sub', cfg: { top_k: 1, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)','TLUSHD'] } },
-        { id: 'wx_top2', titleKey: 'preset.wx_top2.title', subKey: 'preset.wx_top2.sub', cfg: { top_k: 2, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)','TLUSHD'] } },
+        { id: 'wx_full', titleKey: 'preset.wx_full.title', subKey: 'preset.wx_full.sub', cfg: { top_k: 1, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)','TLUSHD','TUSTREASURY','KT-ENERGY'] } },
+        { id: 'wx_top2', titleKey: 'preset.wx_top2.title', subKey: 'preset.wx_top2.sub', cfg: { top_k: 2, cash_fund: 'TLUSGOV', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH','TLDEFENSE','SCBSEMI(A)','TLUSHD','TUSTREASURY','KT-ENERGY'] } },
         { id: 'wx_core4', titleKey: 'preset.wx_core4.title', subKey: 'preset.wx_core4.sub', cfg: { top_k: 1, cash_fund: 'TLMMF-A', rmf: false, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','ONE-GOLD-X-UH'] } },
         { id: 'wx_rmf', titleKey: 'preset.wx_rmf.title', subKey: 'preset.wx_rmf.sub', cfg: { top_k: 1, cash_fund: 'TLMMF-A', rmf: true, assets: ['TLUS500-UH-X','TLUSNDQ-UH-X','TLWORLD-X','TLDEFENSE','SCBSEMI(A)'] } }
       ],
@@ -553,9 +555,9 @@
     const defaultAssetsOf = (tab) => (UNIVERSE[tab] ? UNIVERSE[tab].map(a => a.id) : []);
 
     const state = {
-      crypto: { capital: 1000, top_k: 2, rebal_days: 7, leverage: 1.0, borrow_apr: 12, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('crypto'), order_mode: 'momentum', trigger_mode: 'signal', signal_buffer_pct: 3.0 },
+      crypto: { capital: 1000, top_k: 2, rebal_days: 7, leverage: 1.0, borrow_apr: 12, target_daily: 30, cash_fund: 'USDT', start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('crypto'), order_mode: 'momentum', trigger_mode: 'signal', signal_buffer_pct: 3.0 },
       wealthx: { capital: 35000, top_k: 1, rebal_days: 30, cash_fund: 'TLUSGOV', buy_fee: 0.001, sell_fee: 0.003, target_daily: 1000, rmf: false, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('wealthx'), order_mode: 'momentum', trigger_mode: 'signal', signal_buffer_pct: 3.0 },
-      etf: { capital: 1000, top_k: 2, rebal_days: 30, target_daily: 30, start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('etf'), order_mode: 'momentum', trigger_mode: 'signal', signal_buffer_pct: 3.0 }
+      etf: { capital: 1000, top_k: 2, rebal_days: 30, target_daily: 30, cash_fund: 'SGOV', start_ym: '', end_ym: '', monthly_dca: 0, deposits: [], assets: defaultAssetsOf('etf'), order_mode: 'momentum', trigger_mode: 'signal', signal_buffer_pct: 3.0 }
     };
 
     const searchState = {
@@ -614,11 +616,14 @@
         if (tab === 'crypto') {
           entry.leverage = Number(s.leverage) >= 1 ? Number(s.leverage) : 1.0;
           entry.borrow_apr = Number.isFinite(Number(s.borrow_apr)) && Number(s.borrow_apr) >= 0 ? Number(s.borrow_apr) : 12;
+          entry.cash_fund = 'USDT';
         } else if (tab === 'wealthx') {
           entry.cash_fund = (s.cash_fund === 'TLMMF-A' || s.cash_fund === 'TLUSGOV') ? s.cash_fund : 'TLUSGOV';
           entry.buy_fee = Number.isFinite(Number(s.buy_fee)) && Number(s.buy_fee) >= 0 ? Number(s.buy_fee) : 0.001;
           entry.sell_fee = Number.isFinite(Number(s.sell_fee)) && Number(s.sell_fee) >= 0 ? Number(s.sell_fee) : 0.003;
           entry.rmf = Boolean(s.rmf);
+        } else if (tab === 'etf') {
+          entry.cash_fund = (s.cash_fund === 'USD' || s.cash_fund === 'CASH') ? 'USD' : 'SGOV';
         }
         payload[tab] = entry;
       }
@@ -642,6 +647,7 @@
           if (entry.borrow_apr != null && Number.isFinite(Number(entry.borrow_apr)) && Number(entry.borrow_apr) >= 0) {
             state[tab].borrow_apr = Number(entry.borrow_apr);
           }
+          state[tab].cash_fund = 'USDT';
         } else if (tab === 'wealthx') {
           if (entry.cash_fund === 'TLMMF-A' || entry.cash_fund === 'TLUSGOV') state[tab].cash_fund = entry.cash_fund;
           if (entry.buy_fee != null && Number.isFinite(Number(entry.buy_fee)) && Number(entry.buy_fee) >= 0) {
@@ -651,6 +657,8 @@
             state[tab].sell_fee = Number(entry.sell_fee);
           }
           if (typeof entry.rmf === 'boolean') state[tab].rmf = entry.rmf;
+        } else if (tab === 'etf') {
+          state[tab].cash_fund = (entry.cash_fund === 'USD' || entry.cash_fund === 'CASH') ? 'USD' : 'SGOV';
         }
         if (Array.isArray(entry.deposits)) {
           state[tab].deposits = entry.deposits
@@ -988,7 +996,7 @@
       } else {
         const lake = tab === 'wealthx' ? 'wealthx' : 'etf';
         const expected = tab === 'wealthx'
-          ? ['IVV', 'QQQM', 'VT', 'GLDM', 'SHLD', 'SMH', 'SCHD', 'SGOV', 'THB=X']
+          ? ['IVV', 'QQQM', 'VT', 'GLDM', 'SHLD', 'SMH', 'SCHD', 'GOVT', 'XLE', 'SGOV', 'THB=X']
           : ['VTI', 'QQQ', 'GLD', 'TLT', 'SHLD', 'XLE', 'SGOV'];
         const lastRes = sqlDb.exec(
           'SELECT d.symbol, d.close, d.adj_close FROM daily_bars d INNER JOIN (SELECT symbol, MAX(date_utc) md FROM daily_bars WHERE lake = ? GROUP BY symbol) m ON d.symbol = m.symbol AND d.date_utc = m.md WHERE d.lake = ?',
@@ -1357,6 +1365,9 @@
         coreFields += `
           <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.leverage'))}</label>
             <select id="in-lev" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold"><option value="1" ${s.leverage==1?'selected':''}>${escapeHtml(t('ctrl.lev1'))}</option><option value="1.5" ${s.leverage==1.5?'selected':''}>${escapeHtml(t('ctrl.lev15'))}</option><option value="2" ${s.leverage==2?'selected':''}>2.0x</option><option value="3" ${s.leverage==3?'selected':''}>${escapeHtml(t('ctrl.lev3'))}</option></select>
+          </div>
+          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</label>
+            <select id="in-cash" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold"><option value="USDT" ${(s.cash_fund || 'USDT') === 'USDT' ? 'selected' : ''}>${escapeHtml(t('ctrl.cashUsdt'))}</option></select>
           </div>`;
       } else if (currentTab === 'wealthx') {
         coreFields += `
@@ -1372,6 +1383,11 @@
             <span>${escapeHtml(t('ctrl.rmfMode'))}</span>
             <input id="in-rmf" type="checkbox" class="toggle toggle-sm toggle-primary" ${s.rmf?'checked':''}>
           </label>`;
+      } else if (currentTab === 'etf') {
+        coreFields += `
+          <div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</label>
+            <select id="in-cash" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold"><option value="SGOV" ${(s.cash_fund || 'SGOV') === 'SGOV' ? 'selected' : ''}>${escapeHtml(t('ctrl.cashSgov'))}</option><option value="USD" ${s.cash_fund === 'USD' ? 'selected' : ''}>${escapeHtml(t('ctrl.cashUsd'))}</option></select>
+          </div>`;
       }
       coreFields += `<div class="flex flex-col gap-1 min-w-0"><label class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.targetDaily', { sym: symTxt }))}</label><input id="in-td" class="input input-sm input-bordered w-full bg-base-200/70 font-semibold" type="number" step="${tdStep}" value="${dispTd}"></div>`;
 
@@ -1383,15 +1399,21 @@
 
       const om = s.order_mode || 'momentum';
       const orderModeHtml = `
-        <div class="join border border-base-300 rounded-lg overflow-hidden w-full mt-2" role="group">
-          <button class="btn btn-xs join-item flex-1 ${om === 'start_first' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="start_first">${escapeHtml(t('ctrl.orderStartFirst'))}</button>
-          <button class="btn btn-xs join-item flex-1 ${om === 'sequence' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="sequence">${escapeHtml(t('ctrl.orderSequence'))}</button>
-          <button class="btn btn-xs join-item flex-1 ${om === 'momentum' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="momentum">${escapeHtml(t('ctrl.orderMomentum'))}</button>
+        <div class="mt-2">
+          <div class="text-[11px] font-semibold text-base-content/70 mb-1">${escapeHtml(t('ctrl.orderMode'))}</div>
+          <div class="join border border-base-300 rounded-lg overflow-hidden w-full" role="group">
+            <button class="btn btn-xs join-item flex-1 ${om === 'start_first' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="start_first">${escapeHtml(t('ctrl.orderStartFirst'))}</button>
+            <button class="btn btn-xs join-item flex-1 ${om === 'sequence' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="sequence">${escapeHtml(t('ctrl.orderSequence'))}</button>
+            <button class="btn btn-xs join-item flex-1 ${om === 'momentum' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-order-mode="momentum">${escapeHtml(t('ctrl.orderMomentum'))}</button>
+          </div>
         </div>`;
       const triggerModeHtml = `
-        <div class="join border border-base-300 rounded-lg overflow-hidden w-full mb-2" role="group">
-          <button class="btn btn-xs join-item flex-1 ${tm === 'signal' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-trigger-mode="signal">${escapeHtml(t('ctrl.triggerSignal'))}</button>
-          <button class="btn btn-xs join-item flex-1 ${tm === 'calendar' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-trigger-mode="calendar">${escapeHtml(t('ctrl.triggerCalendar'))}</button>
+        <div class="mb-2">
+          <div class="text-[11px] font-semibold text-base-content/70 mb-1">${escapeHtml(t('ctrl.triggerMode'))}</div>
+          <div class="join border border-base-300 rounded-lg overflow-hidden w-full" role="group">
+            <button class="btn btn-xs join-item flex-1 ${tm === 'signal' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-trigger-mode="signal">${escapeHtml(t('ctrl.triggerSignal'))}</button>
+            <button class="btn btn-xs join-item flex-1 ${tm === 'calendar' ? 'btn-primary' : 'btn-ghost bg-base-200'}" type="button" data-trigger-mode="calendar">${escapeHtml(t('ctrl.triggerCalendar'))}</button>
+          </div>
         </div>`;
 
       bar.innerHTML = `
@@ -1468,6 +1490,7 @@
           if (id === 'in-cap' || id === 'in-dca' || id === 'in-td') el.dataset.dirty = '1';
           readControls();
           saveSimCookie();
+          if (state[currentTab].assets.length > 0) runActive(false);
         });
       }
 
@@ -1568,6 +1591,7 @@
       if (currentTab === 'crypto') {
         const levEl = document.getElementById('in-lev');
         if (levEl) s.leverage = parseFloat(levEl.value) || 1.0;
+        s.cash_fund = 'USDT';
       } else if (currentTab === 'wealthx') {
         const cashEl = document.getElementById('in-cash');
         const bfEl = document.getElementById('in-bf');
@@ -1577,6 +1601,9 @@
         if (bfEl) s.buy_fee = parseFloat(bfEl.value) || 0;
         if (sfEl) s.sell_fee = parseFloat(sfEl.value) || 0;
         if (rmfEl) s.rmf = rmfEl.checked;
+      } else if (currentTab === 'etf') {
+        const cashEl = document.getElementById('in-cash');
+        if (cashEl) s.cash_fund = (cashEl.value === 'USD' || cashEl.value === 'CASH') ? 'USD' : 'SGOV';
       }
     }
 
@@ -2372,6 +2399,50 @@
       fx30: `SELECT date_utc, ROUND(close, 3) AS usd_thb, ROUND(high, 3) AS high, ROUND(low, 3) AS low\nFROM daily_bars\nWHERE lake = 'wealthx' AND symbol = 'THB=X'\nORDER BY date_utc DESC LIMIT 30;`
     };
 
+    function startDevAutoReload() {
+      if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
+      const quickHash = (s) => {
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      };
+      let prevSig = null;
+      let checking = false;
+      const poll = async () => {
+        if (checking || document.visibilityState !== 'visible') return;
+        checking = true;
+        try {
+          const texts = await Promise.all(
+            ['./index.html', './i18n/en.json', './i18n/th.json'].map(async (u) => {
+              const r = await fetch(u, { cache: 'no-store' });
+              if (!r.ok) return '';
+              const txt = await r.text();
+              return `${txt.length}:${quickHash(txt)}`;
+            })
+          );
+          const wr = await fetch('./quant_wasm.wasm', { method: 'HEAD', cache: 'no-store' });
+          const wasmMeta = wr.ok
+            ? `${wr.headers.get('etag') || ''}|${wr.headers.get('last-modified') || ''}|${wr.headers.get('content-length') || ''}`
+            : '';
+          const sig = `${texts.join('|')}||${wasmMeta}`;
+          if (prevSig === null) {
+            prevSig = sig;
+          } else if (sig !== prevSig && texts.every(Boolean)) {
+            location.reload();
+          }
+        } catch (_) {
+          // Ignore transient connection resets while wrangler restarts
+        } finally {
+          checking = false;
+        }
+      };
+      poll();
+      setInterval(poll, 1200);
+    }
+
     async function init() {
       renderLangToggleGroup();
       await applyLang(currentLang);
@@ -2410,6 +2481,7 @@
       renderControls();
       await runActive(false);
       if (currentTab !== 'search') renderControls();
+      startDevAutoReload();
       if (dbLoadedFromCache) {
         ensureSqliteDb(true).then(() => {
           if (currentTab === 'search') runSearchQuery();

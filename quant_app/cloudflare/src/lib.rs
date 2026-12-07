@@ -362,7 +362,7 @@ async fn handle_live(req: &Request) -> Result<Response> {
     match market.as_str() {
         "wealthx" | "etf" => {
             let symbols: &[&str] = if market == "wealthx" {
-                &["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV", "THB=X"]
+                &["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "GOVT", "XLE", "SGOV", "THB=X"]
             } else {
                 &["VTI", "QQQ", "GLD", "TLT", "SHLD", "XLE", "SGOV"]
             };

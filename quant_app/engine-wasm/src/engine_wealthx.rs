@@ -12,9 +12,13 @@ use crate::common::{
     TargetAllocation, TriggerMode, YearlyRow,
 };
 
-pub const WEALTHX_TICKERS: [&str; 9] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV", "THB=X"];
+pub const WEALTHX_TICKERS: [&str; 11] = [
+    "IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "GOVT", "XLE", "SGOV", "THB=X",
+];
 const CORE_MASTERS: [&str; 6] = ["IVV", "QQQM", "VT", "GLDM", "SMH", "SGOV"];
-const ALL_MASTERS: [&str; 8] = ["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV"];
+const ALL_MASTERS: [&str; 10] = [
+    "IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "GOVT", "XLE", "SGOV",
+];
 const LOOKBACKS: [usize; 3] = [21, 63, 126];
 
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -23,6 +27,8 @@ enum FundTier {
     WarTheme,
     Semi,
     HighDiv,
+    Treasury,
+    Energy,
     Gov,
     Mmf,
 }
@@ -36,7 +42,7 @@ struct FundMeta {
     defensive: bool,
 }
 
-pub const WEALTHX_UNIVERSE: [&str; 7] = [
+pub const WEALTHX_UNIVERSE: [&str; 9] = [
     "TLUS500-UH-X",
     "TLUSNDQ-UH-X",
     "TLWORLD-X",
@@ -44,9 +50,11 @@ pub const WEALTHX_UNIVERSE: [&str; 7] = [
     "TLDEFENSE",
     "SCBSEMI(A)",
     "TLUSHD",
+    "TUSTREASURY",
+    "KT-ENERGY",
 ];
 
-const RISK_FUNDS: [FundMeta; 7] = [
+const RISK_FUNDS: [FundMeta; 9] = [
     FundMeta {
         code: "TLUS500-UH-X",
         rmf: "TLUS500RMF",
@@ -102,6 +110,22 @@ const RISK_FUNDS: [FundMeta; 7] = [
         role: "[[@@eng.wx.roleHighDiv]]",
         tier: FundTier::HighDiv,
         defensive: false,
+    },
+    FundMeta {
+        code: "TUSTREASURY",
+        rmf: "TUSTREASURY",
+        master: "GOVT",
+        role: "[[@@eng.wx.roleTreasury]]",
+        tier: FundTier::Treasury,
+        defensive: true,
+    },
+    FundMeta {
+        code: "KT-ENERGY",
+        rmf: "KT-ENERGY",
+        master: "XLE",
+        role: "[[@@eng.wx.roleEnergy]]",
+        tier: FundTier::Energy,
+        defensive: true,
     },
 ];
 
@@ -399,6 +423,8 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                     FundTier::WarTheme => 0.005,
                     FundTier::Semi => 0.0116,
                     FundTier::HighDiv => 0.0148,
+                    FundTier::Treasury => 0.005,
+                    FundTier::Energy => 0.0156,
                     FundTier::Gov | FundTier::Mmf => 0.0015,
                 };
                 let v = px * fx * (1.0 - drag_yr).powf(yrs);
@@ -481,13 +507,20 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
     };
     let f_buy = |code: &str| match tier_of(code) {
         FundTier::Mmf | FundTier::Gov => 0.0,
-        FundTier::WarTheme => 0.005,
+        FundTier::WarTheme | FundTier::Treasury => 0.005,
         FundTier::Semi => 0.0107,
         FundTier::HighDiv => 0.01,
+        FundTier::Energy => 0.015,
         FundTier::SeriesX => buy_fee,
     };
     let f_sell = |code: &str| match tier_of(code) {
-        FundTier::Mmf | FundTier::Gov | FundTier::WarTheme | FundTier::Semi | FundTier::HighDiv => 0.0,
+        FundTier::Mmf
+        | FundTier::Gov
+        | FundTier::WarTheme
+        | FundTier::Semi
+        | FundTier::HighDiv
+        | FundTier::Treasury
+        | FundTier::Energy => 0.0,
         FundTier::SeriesX => sell_fee,
     };
 
@@ -786,6 +819,8 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
         ("Hold TLWORLD-X (VT)".to_string(), "TLWORLD-X", buy_fee, i18n("eng.wx.bhWorld", &[])),
         ("Hold TLDEFENSE (SHLD*)".to_string(), "TLDEFENSE", 0.005, i18n("eng.wx.bhDefense", &[])),
         ("Hold TLUSHD (SCHD)".to_string(), "TLUSHD", 0.01, i18n("eng.wx.bhHighDiv", &[])),
+        ("Hold TUSTREASURY (GOVT)".to_string(), "TUSTREASURY", 0.005, i18n("eng.wx.bhTreasury", &[])),
+        ("Hold KT-ENERGY (XLE)".to_string(), "KT-ENERGY", 0.015, i18n("eng.wx.bhEnergy", &[])),
         ("Hold TLUSGOV (SGOV UH)".to_string(), "TLUSGOV", 0.0, i18n("eng.wx.bhUsgov", &[])),
         (i18n("eng.wx.bhMmfName", &[]), "TLMMF-A", 0.0, i18n("eng.wx.bhMmfNote", &[])),
     ] {
@@ -878,6 +913,10 @@ pub fn run_wealthx_bars(bars: Vec<DailyBar>, q: &WealthxQuery) -> Result<Wealthx
                 i18n("eng.wx.noteOneam", &[])
             } else if code == "SCBSEMI(A)" {
                 i18n("eng.wx.noteScbam", &[])
+            } else if code == "TUSTREASURY" {
+                i18n("eng.wx.noteTisco", &[])
+            } else if code == "KT-ENERGY" {
+                i18n("eng.wx.noteKtam", &[])
             } else {
                 i18n("eng.wx.noteSwitch", &[])
             };

@@ -34,6 +34,7 @@ pub struct CryptoQuery {
     pub order_mode: Option<String>,
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
+    pub cash_fund: Option<String>,
     pub fresh: Option<bool>,
 }
 

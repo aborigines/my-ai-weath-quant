@@ -1,6 +1,6 @@
-# Quant Rotation Desk (`quant_app` — Cloudflare `workers-rs` + Rust WASM)
+# Rebalance Dashboard (`quant_app` — Cloudflare `workers-rs` + Rust WASM)
 
-A full-stack **Cloudflare Workers (`workers-rs`) + WebAssembly** Dual Momentum dashboard built with **Tailwind CSS v4 + DaisyUI v5** (`35` official themes, default `light`) and full **EN/TH i18n** (default `en`, persisted via cookies). All backtests, signals, and SQLite queries execute client-side in the browser via Rust WASM (`quant_wasm.wasm`) and `sql.js`, while Cloudflare Worker (`workers-rs`) handles auth, R2 `quant.sqlite` streaming, and Workers Static Assets (`public/`).
+A full-stack **Cloudflare Workers (`workers-rs`) + WebAssembly** Dual Momentum **Rebalance Dashboard** (`Dashboard Only / Manual Execution` — no automated trading) built with **Tailwind CSS v4 + DaisyUI v5** (`35` official themes, default `light`) and full **EN/TH i18n** (default `en`, persisted via cookies). All backtests, signals, and SQLite queries execute client-side in the browser via Rust WASM (`quant_wasm.wasm`) and `sql.js`, while the Cloudflare Worker (`workers-rs`) handles auth, R2 `quant.sqlite` streaming (`/api/db`), on-demand live quotes (`/api/live`), and Workers Static Assets (`public/`).
 
 ---
 
@@ -8,41 +8,42 @@ A full-stack **Cloudflare Workers (`workers-rs`) + WebAssembly** Dual Momentum d
 
 ```text
 quant_app/
-├── engine-wasm/   # Rust WebAssembly backtest engine (Cargo.toml, src/, build_wasm.ps1, build_wasm.sh)
+├── engine-wasm/   # Rust WebAssembly engine (Cargo.toml, src/, build_wasm.ps1, build_wasm.sh)
 ├── prep-data/     # Market data syncer, SQLite builder & parity tests (data/, scripts/, sync_r2.ps1, sync_r2.sh)
-├── cloudflare/    # Cloudflare workers-rs edge router (src/lib.rs, wrangler.toml) + static assets (public/, public/i18n/)
+├── cloudflare/    # Cloudflare workers-rs edge router (src/lib.rs, wrangler.toml) + static SPA (public/, public/i18n/)
 ├── README.md
+├── SPEC.md        # Authoritative product & technical specification
 └── MANUAL.md
 ```
 
 ---
 
-## Supported Markets & Verified Parity
+## Supported Markets & Verified Results (`quant.sqlite`)
 
-| Tab | Assets | Default Settings | Verified Parity (`quant.sqlite`) |
-|---|---|---|---|
-| **Crypto 6-Coin (4H)** | `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` (`PAXG / XAUT`) | `$1,000`, `Top-2`, `7`-day rebalance, `Spot 1.0x` | `$8,484.34` (`330` switches) |
-| **WealthX Thai Funds** | `TLUS500-UH-X`, `TLUSNDQ-UH-X`, `TLWORLD-X`, `ONE-GOLD-X-UH`, `TLDEFENSE` (`SHLD`), `SCBSEMI(A)` (`SMH`), cash park `TLUSGOV` / `TLMMF-A` | `35,000 THB`, `Top-1`, `TLUSGOV` | `88,003.74 THB` (`ROI +151.4%`, `CAGR +20.6%/yr`) |
-| **US ETF** | `VTI`, `QQQ`, `GLD`, `TLT`, `SHLD`, `XLE`, `SGOV` | `$1,000`, `Top-2` | `$2,736.31` (`ROI +173.6%`, `CAGR +22.7%/yr`, `149` switches) |
+| Tab | Assets | Default Settings | Verified Calendar (`quant.sqlite`) | Verified Signal (`buffer=3%`) |
+|---|---|---|---|---|
+| **Crypto 4H** | `BTCUSDT`, `ETHUSDT`, `SOLUSDT`, `BNBUSDT`, `XRPUSDT`, `PAXGUSDT` *(Def)* | `$1,000`, `Top-2`, `Signal-Driven`, `Spot 1.0x` | `$8,484.34` (`330` sw, `7d`) | `$9,814.24` (`481` sw) |
+| **WealthX Thai Funds** | `TLUS500-UH-X` (`IVV`), `TLUSNDQ-UH-X` (`QQQM`), `TLWORLD-X` (`VT`), `ONE-GOLD-X-UH` (`GLDM`, Def), `TLDEFENSE` (`SHLD`, Def), `SCBSEMI(A)` (`SMH`), `TLUSHD` (`SCHD`), `TUSTREASURY` (`GOVT`, Def), `KT-ENERGY` (`XLE`, Def), cash `TLUSGOV` / `TLMMF-A` | `35,000 THB`, `Top-1`, `Signal-Driven`, `TLUSGOV` | `96,029.39 THB` (`ROI +174.4%`, `CAGR +22.8%/yr`) | `47,856.24 THB` (`119` sw) |
+| **US ETF** | `VTI`, `QQQ`, `GLD` *(Def)*, `TLT` *(Def)*, `SHLD` *(Def)*, `XLE` *(Def)*, cash `SGOV` | `$1,000`, `Top-2`, `Signal-Driven` | `$2,736.31` (`ROI +173.6%`, `CAGR +22.7%/yr`, `149` sw) | `$2,415.43` (`252` sw) |
 
 ---
 
 ## Key Features
 
+- **Offline-First + On-Demand `Online` Live Mode:** Always boots in **`Offline`** mode reading `quant.sqlite` from IndexedDB / `/api/db` (zero external price requests on startup). Switching to **`Online`** fetches current prices via `GET /api/live` (Binance Vision / Yahoo Finance, `Cache-Control: no-store`), overlays a synthetic latest bar in memory (updating `THB=X`), and gracefully falls back to `Offline` DB if unreachable.
+- **Trigger Modes Across All 3 Markets:**
+  - **`Signal-Driven (Quant)` (default):** Evaluates daily (or every 24h in Crypto 4H), exits immediately on regime/hurdle failure, and uses a configurable **`Switch Buffer (%)`** (`0–25%`, default `3.0%`) to suppress noisy risk-to-risk churn.
+  - **`Calendar Rebalance`:** Fixed interval **`1–365` days** (`rebal_days`, with presets `1, 3, 7, 14, 30, 60, 90`) across Crypto, WealthX, and US ETF.
 - **Tailwind CSS v4 + DaisyUI v5 (`35` Themes):** Clean responsive workspace with light/dark theme selector (`quant_theme` 30-day cookie, default `light`).
-- **Bilingual EN / TH (`257` 1:1 I18N Keys, Ready for 20+ Languages):** Defaults to English (`en`) and lazy-loads locale JSONs (`public/i18n/locales.json`, `en.json`, `th.json`), decoding `[[@@key|...]]` tokens from Rust WASM with zero regexes and persisting selection in `quant_lang` (`30` days).
+- **Scalable Bilingual EN / TH (`284` 1:1 I18N Keys):** Defaults to English (`en`) and lazy-loads locale JSONs (`public/i18n/locales.json`, `en.json`, `th.json`), decoding `[[@@key|...]]` tokens emitted by Rust WASM with zero hardcoded Thai in Rust/JS.
 - **Zero-Drift `USD` / `THB` Currency Switcher:** Defaults to `USD` (`quant_currency` cookie) with live/custom `USD/THB` rate (`quant_fx` cookie); converts display values without mutating native engine inputs.
-- **Full Cookie Persistence (`quant_sim_v1`):** Automatically saves Strategy Presets, Top-K Basket selection & order (including empty `[]`), `order_mode`, Core Settings (`capital`, `top_k`, `target_daily`, `leverage`, `cash_fund`), Advanced Drawer settings (`rebal_days`, `buy_fee`, `sell_fee`, `rmf`), and simulation Period / Monthly DCA / Scheduled Deposit rounds.
-- **Reorderable Top-K Basket & Execution Order Modes:**
+- **Full Cookie Persistence (`quant_sim_v1`):** Saves Strategy Presets, Top-K Basket selection & order (including empty `[]`), `trigger_mode`, `signal_buffer_pct`, `rebal_days`, `order_mode`, Core Settings, Advanced fees/RMF mode, and Period / Monthly DCA / Scheduled Deposit rounds.
+- **Reorderable Top-K Basket & Order Modes:**
   - Drag-and-drop pills or click `◀` / `▶` to set `#1`, `#2`, ... priority; includes **Select All** / **Unselect all**.
-  - Choose how basket order drives backtesting:
-    - **`Start #1`** (default): enters `#1` first on initial rebalance, then rotates via Momentum.
-    - **`Cycle #1→#2`**: rotates sequentially through the basket (`#1 → #2 → ...`) every rebalance cycle.
-    - **`Momentum`**: pure Momentum ranking from day 1.
-  - **Lead Asset (`#1`) Chart Overlay:** Plots normalized `#1` asset performance directly on the Equity Curve chart.
-  - **Momentum Scores:** Displays only user-selected basket assets with **By Score / By Basket** sorting and removes fixed `(Rec)` labels on Top-K.
-- **Monthly Rotation Timeline:** Tracks month-end holdings, **`Transfer (From → To)`** fund/asset diffs, and **MoM Return %** (including initial month return relative to starting NAV `1.0`), filterable by **Switches Only** or **All Months**.
-- **SQLite Search Tab:** Interactive read-only market bar explorer & custom `SELECT` SQL console running in `sql.js`.
+  - `order_mode`: **`Momentum`** (default — pure momentum ranking), **`Start #1`** (enters `#1` at step 0 then uses Momentum), and **`Cycle #1→#2`** (rotates sequentially on calendar cadence).
+  - **Lead Asset (`#1`) Chart Overlay** & **By Score / By Basket** table sorting.
+- **Monthly Rotation Timeline & SQLite Search:** Tracks all months newest-first (`YYYY-MM`, `From → To` transfers, MoM Return %), plus an interactive read-only SQLite Search tab & custom `SELECT` SQL console running in `sql.js`.
+- **Fast Local Dev Auto-Reload:** `wrangler.toml` watches `src/` for `workers-rs` rebuilds (`watch_dir = "src"`), and `startDevAutoReload()` in `index.html` (active only on `localhost` / `127.0.0.1`) auto-reloads when `index.html`, `i18n/*.json`, or `quant_wasm.wasm` changes.
 
 ---
 
@@ -56,10 +57,10 @@ Compiles `engine-wasm/` (`--target wasm32-unknown-unknown --release`) and copies
 
 ### 2. Prepare / Sync `quant.sqlite` & Verify Parity
 ```powershell
-# Update prices from Binance/Yahoo Finance & compact SQLite (and optionally upload to remote R2 with -Upload)
+# Update prices from Binance/Yahoo Finance & compact SQLite (add -Upload -Bucket quant-rotation-data to push R2)
 .\prep-data\sync_r2.ps1 -Seed
 
-# Verify cent-for-cent WASM parity against quant.sqlite
+# Verify Calendar & Signal WASM parity against quant.sqlite
 python .\prep-data\scripts\verify_sqlite_to_wasm.py
 ```
 
@@ -78,4 +79,4 @@ npx wrangler dev
 npx wrangler deploy
 ```
 
-> Full User & Operations Manual: [MANUAL.md](MANUAL.md)
+> Specification: [SPEC.md](SPEC.md) · Full User & Operations Manual: [MANUAL.md](MANUAL.md)
