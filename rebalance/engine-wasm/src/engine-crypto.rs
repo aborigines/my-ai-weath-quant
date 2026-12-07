@@ -7,7 +7,7 @@ use crate::common::{
     build_ordered_weights, calc_cagr, calc_yearly_rows_cf, collect_held_assets,
     compute_ema, compute_sma, downsample_curve, finalize_monthly_switches,
     finite_or, i18n, normalize_ym, parse_deposit_events, parse_order_mode, parse_trigger_mode,
-    should_signal_switch_map, sum_deposit_cash, BenchmarkRow, CryptoBar, CurvePoint, DepositAction,
+    should_signal_switch_map, sum_deposit_cash, CryptoBar, CurvePoint, DepositAction,
     EngineResponse, OrderMode, ScoreRow, TargetAllocation, TriggerMode,
 };
 use crate::config::{AssetConfig, CashOptionConfig, CryptoMarketConfig};
@@ -37,10 +37,6 @@ pub struct CryptoQuery {
 #[derive(Debug)]
 struct CryptoBuyHold {
     values: Vec<(f64, f64)>,
-    final_eq: f64,
-    roi_pct: f64,
-    cagr_pct: f64,
-    max_dd_pct: f64,
 }
 
 fn nonnegative(value: Option<f64>, fallback: f64) -> f64 {
@@ -201,7 +197,7 @@ fn eval_buy_hold(
     fees: &HashMap<String, f64>,
     monthly_dca: f64,
     extra_deposits: &BTreeMap<String, f64>,
-    days: f64,
+    _days: f64,
 ) -> Option<CryptoBuyHold> {
     if symbols.is_empty() || eval_timestamps.len() < 2 {
         return None;
@@ -217,7 +213,7 @@ fn eval_buy_hold(
         let fee = fees.get(symbol).copied().unwrap_or(0.0);
         quantities.insert(symbol.clone(), allocation * (1.0 - fee) / price);
     }
-    let mut invested = capital;
+    let mut _invested = capital;
     let mut twr_shares = capital;
     let mut peak_nav = 1.0_f64;
     let mut max_dd = 0.0_f64;
@@ -244,7 +240,7 @@ fn eval_buy_hold(
                     1.0
                 };
                 twr_shares += injection / nav_before.max(1e-9);
-                invested += injection;
+                _invested += injection;
                 for symbol in symbols {
                     let price = *maps.get(symbol)?.get(&timestamp)?;
                     let allocation = injection / symbols.len() as f64;
@@ -271,14 +267,7 @@ fn eval_buy_hold(
         }
         values.push((equity, nav));
     }
-    let (final_eq, final_nav) = values.last().copied().unwrap_or((capital, 1.0));
-    Some(CryptoBuyHold {
-        values,
-        final_eq,
-        roi_pct: (final_eq - invested) / invested.max(1e-9) * 100.0,
-        cagr_pct: calc_cagr(final_nav, 1.0, days),
-        max_dd_pct: max_dd,
-    })
+    Some(CryptoBuyHold { values })
 }
 
 pub fn run_crypto_bars(
@@ -745,22 +734,6 @@ pub fn run_crypto_bars(
         days,
     )
     .ok_or_else(|| i18n("eng.crypto.errBenchmark", &[]))?;
-    let primary_asset = cfg
-        .asset(&cfg.benchmark_primary_id)
-        .or_else(|| cfg.assets.first())
-        .unwrap();
-    let primary_symbols = vec![primary_asset.data_symbol.clone()];
-    let primary_buy_hold = eval_buy_hold(
-        &primary_symbols,
-        &close_maps,
-        &eval_timestamps,
-        capital,
-        &benchmark_fees,
-        monthly_dca,
-        &extra_deposits,
-        days,
-    );
-
     let raw_curve: Vec<CurvePoint> = eq_series
         .iter()
         .zip(equal_buy_hold.values.iter())
@@ -772,38 +745,6 @@ pub fn run_crypto_bars(
         })
         .collect();
     let curve = downsample_curve(raw_curve, 180);
-    let mut benchmarks = vec![
-        BenchmarkRow {
-            name: format!("Crypto Spot Rotation Top-{top_k} ({cash_fund})"),
-            final_eq: final_equity,
-            roi_pct,
-            cagr_pct,
-            max_dd_pct: finite_or(max_dd_pct, 0.0),
-            note: i18n(
-                "eng.crypto.bhNoteFees",
-                &[("n", switches.to_string()), ("fees", format!("{total_fees:.2}"))],
-            ),
-        },
-        BenchmarkRow {
-            name: i18n("eng.crypto.bhEqualName", &[]),
-            final_eq: finite_or(equal_buy_hold.final_eq, 0.0),
-            roi_pct: finite_or(equal_buy_hold.roi_pct, 0.0),
-            cagr_pct: finite_or(equal_buy_hold.cagr_pct, -100.0),
-            max_dd_pct: finite_or(equal_buy_hold.max_dd_pct, 0.0),
-            note: i18n("eng.crypto.bhEqualNote", &[]),
-        },
-    ];
-    if let Some(primary) = primary_buy_hold {
-        benchmarks.push(BenchmarkRow {
-            name: format!("Buy & Hold {}", primary_asset.id),
-            final_eq: finite_or(primary.final_eq, 0.0),
-            roi_pct: finite_or(primary.roi_pct, 0.0),
-            cagr_pct: finite_or(primary.cagr_pct, -100.0),
-            max_dd_pct: finite_or(primary.max_dd_pct, 0.0),
-            note: asset_note(primary_asset),
-        });
-    }
-
     let regime_price = regime_series[last_eval_idx];
     let regime_ma_value = regime_ma[last_eval_idx].unwrap_or(0.0);
     let regime_bull = regime_price > regime_ma_value;
@@ -926,7 +867,6 @@ pub fn run_crypto_bars(
         max_dd_pct: finite_or(max_dd_pct, 0.0),
         switches,
         total_fees: finite_or(total_fees, 0.0),
-        benchmarks,
         yearly,
         curve,
         last_updated,

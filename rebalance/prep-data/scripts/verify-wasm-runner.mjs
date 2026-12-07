@@ -55,8 +55,6 @@ function assertResponse(response, marketId, mode) {
   assert.ok(response.curve.every((point) =>
     Number.isFinite(point.strategy) && Number.isFinite(point.benchmark) && Number.isFinite(point.invested)),
   `${marketId}/${mode}: curve contains a non-finite value`);
-  assert.ok(Array.isArray(response.benchmarks) && response.benchmarks.length > 0,
-    `${marketId}/${mode}: benchmarks must not be empty`);
   assert.ok(Array.isArray(response.yearly) && response.yearly.length > 0,
     `${marketId}/${mode}: yearly rows must not be empty`);
   const encoded = JSON.stringify(response);

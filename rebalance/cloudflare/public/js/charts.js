@@ -126,10 +126,6 @@ export function renderResults(container, response, ctx) {
     .map((y) => `<tr><td class="font-bold">${y.year}</td><td class="mono-num text-right">${escapeHtml(fmtMoney(y.start_eq, response.currency))}</td><td class="mono-num text-right">${escapeHtml(fmtMoney(y.end_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(y.ret_pct)}">${fmtPct(y.ret_pct)}</td><td class="mono-num text-right text-error">${fmtPct(y.max_dd_pct)}</td></tr>`)
     .join('');
 
-  const benchRows = [...(response.benchmarks || [])]
-    .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-[11px] font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
-    .join('');
-
   const monthlyRows = [...(response.monthly_switches || [])].reverse();
   const monthlyHtml = monthlyRows
     .map((m, idx) => {
@@ -211,21 +207,13 @@ export function renderResults(container, response, ctx) {
       </table>
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-2">
       <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
-        <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
-        <table class="table table-xs w-full">
-          <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
-          <tbody>${yearlyRows}</tbody>
-        </table>
-      </div>
-      <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
-        <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.benchmarks'))}</h3>
-        <table class="table table-xs w-full">
-          <thead><tr><th>Name</th><th class="text-right">Final</th><th class="text-right">ROI</th><th class="text-right">CAGR</th><th class="text-right">MaxDD</th></tr></thead>
-          <tbody>${benchRows}</tbody>
-        </table>
-      </div>
+      <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
+      <table class="table table-xs w-full">
+        <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
+        <tbody>${yearlyRows}</tbody>
+      </table>
+    </div>
     </div>
 
     <div class="card bg-base-100 border border-base-300 shadow-sm p-4">

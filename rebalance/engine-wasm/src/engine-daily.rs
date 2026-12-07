@@ -8,7 +8,7 @@ use crate::common::{
     collect_held_assets, compute_ema, compute_sma, downsample_curve,
     finalize_monthly_switches, finite_or, i18n, normalize_ym, parse_deposit_events,
     parse_order_mode, parse_trigger_mode, should_signal_switch_map, sum_deposit_cash,
-    BenchmarkRow, CurvePoint, DailyBar, DepositAction, EngineResponse, OrderMode,
+    CurvePoint, DailyBar, DepositAction, EngineResponse, OrderMode,
     ScoreRow, TargetAllocation, TriggerMode,
 };
 use crate::config::{AssetConfig, CashOptionConfig, DailyMarketConfig};
@@ -35,15 +35,6 @@ pub struct DailyQuery {
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
     pub rebal_days: Option<usize>,
-}
-
-#[derive(Debug)]
-struct BuyHoldMetrics {
-    final_eq: f64,
-    roi_pct: f64,
-    cagr_pct: f64,
-    max_dd_pct: f64,
-    start_date: String,
 }
 
 fn nonnegative(value: Option<f64>, fallback: f64) -> f64 {
@@ -160,80 +151,6 @@ fn select_weights(
         weights.insert(cash_fund.to_string(), remainder.max(0.0));
     }
     weights
-}
-
-fn eval_buy_hold(
-    nav_map: &PriceMap,
-    eval_dates: &[String],
-    capital: f64,
-    buy_fee: f64,
-    monthly_dca: f64,
-    extra_deposits: &BTreeMap<String, f64>,
-) -> Option<BuyHoldMetrics> {
-    let dates: Vec<&String> = eval_dates.iter().filter(|date| nav_map.contains_key(*date)).collect();
-    if dates.len() < 2 {
-        return None;
-    }
-    let first = dates[0];
-    let first_price = *nav_map.get(first)?;
-    if !first_price.is_finite() || first_price <= 0.0 {
-        return None;
-    }
-    let mut units = capital * (1.0 - buy_fee) / first_price;
-    let mut invested = capital;
-    let mut twr_shares = capital;
-    let mut peak_nav = 1.0_f64;
-    let mut max_dd = 0.0_f64;
-    let mut final_eq = capital;
-    let mut final_nav = 1.0_f64;
-    let mut last_ym = String::new();
-
-    for &date in &dates {
-        let price = *nav_map.get(date)?;
-        let ym = &date[..7];
-        if ym != last_ym {
-            let is_first = last_ym.is_empty();
-            last_ym = ym.to_string();
-            let mut injection = 0.0;
-            if !is_first {
-                injection += monthly_dca;
-            }
-            injection += extra_deposits.get(ym).copied().unwrap_or(0.0);
-            if injection > 0.0 {
-                let value_before = units * price;
-                let nav_before = if twr_shares > 0.0 {
-                    value_before / twr_shares
-                } else {
-                    1.0
-                };
-                twr_shares += injection / nav_before.max(1e-9);
-                invested += injection;
-                units += injection * (1.0 - buy_fee) / price;
-            }
-        }
-        let equity = units * price;
-        let nav = if twr_shares > 0.0 {
-            equity / twr_shares
-        } else {
-            1.0
-        };
-        peak_nav = peak_nav.max(nav);
-        if peak_nav > 0.0 {
-            max_dd = max_dd.max((peak_nav - nav) / peak_nav * 100.0);
-        }
-        final_eq = equity;
-        final_nav = nav;
-    }
-    let first_dt = NaiveDate::parse_from_str(first, "%Y-%m-%d").ok()?;
-    let last_dt = NaiveDate::parse_from_str(dates.last().unwrap(), "%Y-%m-%d").ok()?;
-    let days = (last_dt - first_dt).num_days().max(1) as f64;
-    Some(BuyHoldMetrics {
-        final_eq,
-        roi_pct: (final_eq - invested) / invested.max(1e-9) * 100.0,
-        cagr_pct: calc_cagr(final_nav, 1.0, days),
-        max_dd_pct: max_dd,
-        start_date: first.clone(),
-    })
 }
 
 fn asset_buy_fee(asset: Option<&AssetConfig>, default_fee: f64) -> f64 {
@@ -852,62 +769,6 @@ pub fn run_daily_bars(
         .collect();
     let curve = downsample_curve(raw_curve, 180);
 
-    let mut benchmarks = vec![BenchmarkRow {
-        name: format!("{} Spot Rotation Top-{top_k} ({cash_fund})", cfg.region),
-        final_eq: final_equity,
-        roi_pct,
-        cagr_pct,
-        max_dd_pct: finite_or(max_dd_pct, 0.0),
-        note: i18n(
-            "eng.daily.bhNoteFees",
-            &[("n", switches.to_string()), ("fees", format!("{total_fees:.2}"))],
-        ),
-    }];
-    for asset in &cfg.assets {
-        let code = &asset.id;
-        if let Some(metrics) = eval_buy_hold(
-            &nav_maps[code],
-            &eval_dates,
-            capital,
-            buy_fee_for(code),
-            monthly_dca,
-            &extra_deposits,
-        ) {
-            let note = asset_note(asset);
-            benchmarks.push(BenchmarkRow {
-                name: format!("Buy & Hold {}", code.to_string()),
-                final_eq: finite_or(metrics.final_eq, 0.0),
-                roi_pct: finite_or(metrics.roi_pct, 0.0),
-                cagr_pct: finite_or(metrics.cagr_pct, -100.0),
-                max_dd_pct: finite_or(metrics.max_dd_pct, 0.0),
-                note: if metrics.start_date != eval_dates[0] {
-                    format!("{note} ({})", i18n("eng.common.since", &[("dt", metrics.start_date)]))
-                } else {
-                    note
-                },
-            });
-        }
-    }
-    for cash_option in &cfg.cash_options {
-        if let Some(metrics) = eval_buy_hold(
-            &nav_maps[&cash_option.id],
-            &eval_dates,
-            capital,
-            0.0,
-            monthly_dca,
-            &extra_deposits,
-        ) {
-            benchmarks.push(BenchmarkRow {
-                name: format!("Buy & Hold {}", cash_option.id.clone()),
-                final_eq: finite_or(metrics.final_eq, 0.0),
-                roi_pct: finite_or(metrics.roi_pct, 0.0),
-                cagr_pct: finite_or(metrics.cagr_pct, -100.0),
-                max_dd_pct: finite_or(metrics.max_dd_pct, 0.0),
-                note: cash_note(cash_option),
-            });
-        }
-    }
-
     let last_date = &dates[last_eval_idx];
     let regime_price = regime_series[last_eval_idx];
     let regime_ma_value = regime_ma[last_eval_idx].unwrap_or(0.0);
@@ -1045,7 +906,6 @@ pub fn run_daily_bars(
         max_dd_pct: finite_or(max_dd_pct, 0.0),
         switches,
         total_fees: finite_or(total_fees, 0.0),
-        benchmarks,
         yearly,
         curve,
         last_updated: last_date.clone(),
