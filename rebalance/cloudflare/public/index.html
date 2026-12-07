@@ -1,14 +1,124 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rebalance Quant</title>
+  <title>Rebalance Quant — WASM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js" integrity="sha384-8D3Rsfo535FqoC1pHCCQMrNf75UgzyoG/HQm9zOzITRrz3QKzecc2E7JXKGCXoWu" crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      var VALID = ['light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate', 'synthwave', 'retro', 'cyberpunk', 'valentine', 'halloween', 'garden', 'forest', 'aqua', 'lofi', 'pastel', 'fantasy', 'wireframe', 'black', 'luxury', 'dracula', 'cmyk', 'autumn', 'business', 'acid', 'lemonade', 'night', 'coffee', 'winter', 'dim', 'nord', 'sunset', 'caramellatte', 'abyss', 'silk'];
+      var m = document.cookie.match(/(?:^|; )rq2_theme=([^;]+)/);
+      var raw = m ? decodeURIComponent(m[1]).toLowerCase() : 'light';
+      var th = VALID.indexOf(raw) !== -1 ? raw : 'light';
+      document.documentElement.setAttribute('data-theme', th);
+      var lm = document.cookie.match(/(?:^|; )rq2_lang=([^;]+)/);
+      var lraw = lm ? decodeURIComponent(lm[1]).toLowerCase() : 'en';
+      document.documentElement.lang = /^[a-z]{2}(?:-[a-z0-9]{2,4})?$/.test(lraw) ? lraw : 'en';
+    })();
+  </script>
+  <style>
+    body {
+      font-family: "Plus Jakarta Sans", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .mono-num {
+      font-family: "JetBrains Mono", "Plus Jakarta Sans", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val, table td:not(:first-child), .calc-val {
+      font-variant-numeric: tabular-nums;
+    }
+    #controls-bar {
+      scrollbar-width: thin;
+    }
+    #backtest-view.sidebar-collapsed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #backtest-view.sidebar-collapsed #controls-bar {
+      display: none;
+    }
+    svg.eq-svg {
+      width: 100%;
+      height: 245px;
+      display: block;
+    }
+    svg.eq-svg.lead-on .curve-benchmark {
+      stroke: #dc2626;
+      stroke-width: 3.5;
+    }
+    svg.eq-svg.lead-on .curve-strategy {
+      stroke-opacity: 0.45;
+    }
+  </style>
 </head>
-<body>
-  <main>
-    <h1>Rebalance Quant</h1>
-    <p>Dashboard shell placeholder. The modular multi-market UI ships in Phase 4.</p>
+<body class="min-h-screen bg-base-200 text-base-content antialiased">
+  <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100/90 backdrop-blur-md">
+    <div class="max-w-[1620px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-primary/15 text-primary border border-primary/30 flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 17l6-6 4 4 8-8v5h2V3h-9v2h5.59L13 11.59l-4-4L1.59 15 3 17z"/>
+            </svg>
+          </div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight flex items-center gap-1.5">
+            <span data-i18n="brand.name">Rebalance Quant</span> <span class="badge badge-primary badge-soft badge-xs font-bold" data-i18n="brand.wasm">WASM</span>
+          </h1>
+        </div>
+
+        <div role="tablist" class="tabs tabs-box tabs-sm bg-base-200 border border-base-300 p-0.5 overflow-x-auto" data-i18n-aria="aria.tabs" aria-label="Strategies and tools">
+          <button role="tab" data-tab="fund" class="tab tab-active font-bold" aria-selected="true" data-i18n="tab.fund">Fund</button>
+          <button role="tab" data-tab="crypto" class="tab font-bold" aria-selected="false" data-i18n="tab.crypto">Crypto</button>
+          <button role="tab" data-tab="search" class="tab font-bold" aria-selected="false" data-i18n="tab.search">SQLite Search</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="sidebar-toggle" type="button" class="btn btn-sm btn-ghost" data-i18n-aria="nav.sidebar" aria-label="Toggle settings panel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <select id="nav-theme" class="select select-sm select-bordered bg-base-200/70 font-semibold max-w-[9rem]" data-i18n-aria="nav.theme" aria-label="Theme"></select>
+        <select id="nav-lang" class="select select-sm select-bordered bg-base-200/70 font-semibold" data-i18n-aria="nav.language" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="th">TH</option>
+        </select>
+        <label class="flex items-center gap-1 rounded-lg border border-base-300 bg-base-200/70 px-2 h-8">
+          <span class="text-[11px] font-bold text-base-content/70">1$ =</span>
+          <input id="nav-fx" type="number" step="0.01" min="1" class="w-16 bg-transparent text-sm font-bold outline-none mono-num" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
+          <span class="text-[11px] font-bold text-base-content/70">฿</span>
+        </label>
+        <select id="nav-currency" class="select select-sm select-bordered bg-base-200/70 font-semibold" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
+          <option value="USD">USD</option>
+          <option value="THB">THB</option>
+        </select>
+        <div class="join" role="group" aria-label="Data mode">
+          <button id="nav-mode-offline" type="button" class="btn btn-sm join-item font-bold" data-i18n="nav.modeOffline">Offline</button>
+          <button id="nav-mode-online" type="button" class="btn btn-sm join-item font-bold" data-i18n="nav.modeOnline">Online</button>
+        </div>
+        <button id="sync-btn" type="button" class="btn btn-sm btn-primary font-bold" data-i18n="nav.syncDb">Sync DB</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-3 grid gap-3 items-start" style="grid-template-columns: 340px minmax(0, 1fr);">
+    <aside id="controls-bar" class="card bg-base-100 border border-base-300 shadow-sm p-3 sticky top-[57px] max-h-[calc(100vh-70px)] overflow-y-auto">
+      <div id="controls-root"></div>
+      <div class="text-[11px] text-base-content/60 border-t border-base-300 mt-3 pt-2 flex flex-col gap-0.5">
+        <span id="run-status">…</span>
+        <span id="sys-info" class="mono-num">…</span>
+      </div>
+    </aside>
+    <section id="results-view" class="flex flex-col gap-2 min-w-0"></section>
   </main>
+
+  <section id="search-view" class="max-w-[1620px] mx-auto px-4 py-3 hidden flex-col gap-2"></section>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,418 @@
+// Rebalance Quant v2 - bootstrap, tabs, header controls, run pipeline, dev auto-reload.
+
+import {
+  THEMES, DEFAULT_FX, getCookie, setCookie, getTheme, applyTheme, getLang,
+  getFx, getDisplayCurrency, getDataMode, loadSim, saveSim, depositsToQueryString
+} from './state.js';
+import { loadLocales, loadLocale, t, decodeTokens, applyI18n, localeTag, getLang as uiLang } from './i18n.js';
+import {
+  ensureSqlDb, getDbMeta, exportDailyCsv, exportCryptoCsv, listSymbols,
+  searchBars, runReadonlySql, fetchLiveQuotes, appendLiveDaily, appendLiveCrypto
+} from './db.js';
+import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
+import { renderControls, marketsForType } from './controls.js';
+import { renderResults } from './charts.js';
+import { renderSearch } from './search.js';
+
+let markets = [];
+let marketsById = {};
+let sim = null;
+let currentTab = 'fund';
+let lastResponse = null;
+let lastMarketId = null;
+let lastTriggerMode = 'signal';
+let engineReady = false;
+let searchRendered = false;
+
+const el = (id) => document.getElementById(id);
+const controlsEl = () => el('controls-root');
+const resultsEl = () => el('results-view');
+const searchEl = () => el('search-view');
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function fxRate() {
+  const raw = parseFloat(el('nav-fx')?.value || '');
+  return Number.isFinite(raw) && raw > 0 ? raw : getFx();
+}
+
+function displayCurrency() {
+  return el('nav-currency')?.value === 'THB' ? 'THB' : getDisplayCurrency();
+}
+
+function dataMode() {
+  return getCookie('rq2_mode') === 'online' ? 'online' : 'offline';
+}
+
+function convertAmount(value, nativeCurrency) {
+  const v = Number(value) || 0;
+  const disp = displayCurrency();
+  if (!nativeCurrency || nativeCurrency === disp) return v;
+  const fx = fxRate();
+  if (nativeCurrency === 'USD' && disp === 'THB') return v * fx;
+  if (nativeCurrency === 'THB' && disp === 'USD') return fx > 0 ? v / fx : v;
+  return v;
+}
+
+function fmtMoney(value, nativeCurrency) {
+  const v = convertAmount(value, nativeCurrency);
+  const disp = displayCurrency();
+  const num = new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  return disp === 'THB' ? `฿${num}` : `$${num}`;
+}
+
+function setStatus(text) {
+  const node = el('run-status');
+  if (node) node.textContent = text;
+}
+
+function setSysInfo(text) {
+  const node = el('sys-info');
+  if (node) node.textContent = text;
+}
+
+function dailySymbolsFor(market) {
+  const out = [];
+  const push = (s) => {
+    if (s && !out.includes(s)) out.push(s);
+  };
+  for (const a of market.assets || []) push(a.data_symbol);
+  push(market.regime?.symbol);
+  push(market.hurdle_symbol);
+  push(market.fx_symbol);
+  for (const c of market.cash_options || []) push(c.data_symbol);
+  return out;
+}
+
+function cryptoSymbolsFor(market) {
+  const out = [];
+  const push = (s) => {
+    if (s && !out.includes(s)) out.push(s);
+  };
+  for (const a of market.assets || []) push(a.data_symbol || a.id);
+  push(market.regime?.symbol);
+  return out;
+}
+
+function buildQuery(market, settings) {
+  const q = {
+    capital: settings.capital,
+    top_k: settings.top_k,
+    target_daily: settings.target_daily,
+    rebal_days: settings.rebal_days,
+    trigger_mode: settings.trigger_mode,
+    signal_buffer_pct: settings.signal_buffer_pct,
+    order_mode: settings.order_mode,
+    cash_fund: settings.cash_fund || undefined,
+    use_alt_codes: Boolean(settings.use_alt_codes),
+    buy_fee: settings.buy_fee,
+    sell_fee: settings.sell_fee,
+    mgmt_fee_yr: settings.mgmt_fee_yr,
+    monthly_dca: settings.monthly_dca || 0,
+    assets: (settings.assets || []).join(',')
+  };
+  if (settings.start_ym) q.start_ym = settings.start_ym;
+  if (settings.end_ym) q.end_ym = settings.end_ym;
+  const dep = depositsToQueryString(settings.deposits);
+  if (dep) q.deposits = dep;
+  return q;
+}
+
+function activeMarket() {
+  const id = sim?.activeMarket?.[currentTab];
+  return marketsById[id] || marketsForType(markets, currentTab)[0] || null;
+}
+
+function renderControlsNow() {
+  const market = activeMarket();
+  if (!market || !controlsEl()) return;
+  renderControls(controlsEl(), {
+    t,
+    markets,
+    tabType: currentTab,
+    activeMarketId: market.id,
+    settings: sim.markets[market.id],
+    onChange: (marketId, next, opts) => {
+      sim.markets[marketId] = next;
+      saveSim(sim);
+      if (opts?.rerender) renderControlsNow();
+      runActive();
+    },
+    onMarketChange: (type, marketId) => {
+      sim.activeMarket[type] = marketId;
+      saveSim(sim);
+      renderControlsNow();
+      runActive();
+    }
+  });
+}
+
+function renderLastResults(runMs = 0) {
+  if (!lastResponse || !lastMarketId) return;
+  const market = marketsById[lastMarketId];
+  renderResults(resultsEl(), lastResponse, {
+    t,
+    decodeTokens,
+    fmtMoney,
+    market,
+    triggerMode: lastTriggerMode,
+    dataMode: dataMode(),
+    runMs,
+    periodLabel: t('status.period', {
+      start: lastResponse.start_date,
+      end: lastResponse.end_date,
+      dt: lastResponse.last_updated,
+      ms: runMs
+    })
+  });
+}
+
+async function runActive() {
+  if (currentTab === 'search') {
+    await ensureSqlDb(false).catch(() => {});
+    renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql });
+    searchRendered = true;
+    return;
+  }
+  const market = activeMarket();
+  if (!market) return;
+  const settings = sim.markets[market.id];
+  if (!settings.assets?.length) {
+    setStatus(t('ctrl.emptyBasket'));
+    renderResults(resultsEl(), null, {
+      t, decodeTokens, fmtMoney, market, triggerMode: settings.trigger_mode, dataMode: dataMode(), runMs: 0, periodLabel: ''
+    });
+    return;
+  }
+  const syncBtn = el('sync-btn');
+  if (syncBtn) syncBtn.disabled = true;
+  setStatus(t('status.loadingSqlite'));
+  const t0 = performance.now();
+  try {
+    await ensureSqlDb(false);
+    if (!engineReady) {
+      await loadWasmFromUrl('quant-wasm.wasm');
+      engineReady = true;
+    }
+    const engine = getEngine();
+    const isCrypto = market.type === 'crypto';
+    let csv = isCrypto ? exportCryptoCsv(cryptoSymbolsFor(market)) : exportDailyCsv(dailySymbolsFor(market));
+    if (dataMode() === 'online') {
+      try {
+        const live = await fetchLiveQuotes(market.id);
+        if (isCrypto) {
+          const dtUtc = String(live.fetched_at_utc || '').replace(' UTC', '');
+          csv = appendLiveCrypto(csv, live.quotes, live.ts_ms, dtUtc).csv;
+        } else {
+          csv = appendLiveDaily(csv, live.quotes, live.date_utc).csv;
+        }
+      } catch (_) {
+        // Live overlay is best-effort; offline DB data still runs.
+      }
+    }
+    const query = buildQuery(market, settings);
+    const response = isCrypto
+      ? engine.runCrypto(csv, market, query)
+      : engine.runDaily(csv, market, query);
+    const ms = Math.round(performance.now() - t0);
+    lastResponse = response;
+    lastMarketId = market.id;
+    lastTriggerMode = settings.trigger_mode;
+    renderLastResults(ms);
+    setStatus(t('status.ready'));
+    const meta = getDbMeta();
+    setSysInfo(`${meta.bytes ? `${(meta.bytes / 1024 / 1024).toFixed(2)} MB` : ''} · schema v2${meta.etag ? ` · ETag ${meta.etag.slice(0, 12)}…` : ''}`);
+  } catch (err) {
+    const msg = err?.message || String(err);
+    setStatus(`${t('status.error')}: ${msg}`);
+    if (resultsEl()) {
+      resultsEl().innerHTML = `<div class="alert alert-error alert-soft text-sm">${escapeHtml(decodeTokens(msg))}</div>`;
+    }
+  } finally {
+    if (syncBtn) syncBtn.disabled = false;
+  }
+}
+
+function updateModeButtons() {
+  const online = dataMode() === 'online';
+  const off = el('nav-mode-offline');
+  const on = el('nav-mode-online');
+  off?.classList.toggle('btn-primary', !online);
+  off?.classList.toggle('btn-outline', online);
+  on?.classList.toggle('btn-primary', online);
+  on?.classList.toggle('btn-outline', !online);
+  const sync = el('sync-btn');
+  if (sync) sync.textContent = online ? t('nav.refreshLive') : t('nav.syncDb');
+}
+
+function updateTabButtons() {
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    const active = btn.dataset.tab === currentTab;
+    btn.classList.toggle('tab-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const isSearch = currentTab === 'search';
+  el('backtest-view')?.classList.toggle('hidden', isSearch);
+  el('search-view')?.classList.toggle('hidden', !isSearch);
+  el('search-view')?.classList.toggle('flex', isSearch);
+}
+
+async function setLanguage(lang) {
+  setCookie('rq2_lang', lang);
+  await loadLocale(lang);
+  applyI18n(document);
+  updateModeButtons();
+  renderControlsNow();
+  renderLastResults(0);
+  if (currentTab === 'search' && searchRendered) {
+    renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql });
+  }
+}
+
+function wireHeader() {
+  const themeSel = el('nav-theme');
+  if (themeSel) {
+    themeSel.innerHTML = THEMES.map((name) => `<option value="${name}" ${name === getTheme() ? 'selected' : ''}>${name}</option>`).join('');
+    themeSel.addEventListener('change', () => applyTheme(themeSel.value));
+  }
+  const langSel = el('nav-lang');
+  if (langSel) {
+    langSel.value = uiLang();
+    langSel.addEventListener('change', () => setLanguage(langSel.value));
+  }
+  const fxInput = el('nav-fx');
+  if (fxInput) {
+    fxInput.value = getFx();
+    fxInput.addEventListener('change', () => {
+      const v = parseFloat(fxInput.value);
+      if (Number.isFinite(v) && v > 0) {
+        setCookie('rq2_fx', String(v));
+        renderLastResults(0);
+      }
+    });
+  }
+  const curSel = el('nav-currency');
+  if (curSel) {
+    curSel.value = displayCurrency();
+    curSel.addEventListener('change', () => {
+      setCookie('rq2_cur', curSel.value);
+      renderLastResults(0);
+    });
+  }
+  el('nav-mode-offline')?.addEventListener('click', () => {
+    setCookie('rq2_mode', 'offline');
+    updateModeButtons();
+    runActive();
+  });
+  el('nav-mode-online')?.addEventListener('click', () => {
+    setCookie('rq2_mode', 'online');
+    updateModeButtons();
+    runActive();
+  });
+  el('sync-btn')?.addEventListener('click', async () => {
+    try {
+      await ensureSqlDb(true);
+    } catch (_) {
+      // runActive surfaces the error state.
+    }
+    searchRendered = false;
+    runActive();
+  });
+  el('sidebar-toggle')?.addEventListener('click', () => {
+    el('backtest-view')?.classList.toggle('sidebar-collapsed');
+  });
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentTab = btn.dataset.tab;
+      updateTabButtons();
+      if (currentTab === 'search') {
+        runActive();
+      } else {
+        renderControlsNow();
+        if (lastResponse) renderLastResults(0);
+        else runActive();
+      }
+    });
+  });
+}
+
+function startDevAutoReload() {
+  const host = location.hostname;
+  if (host !== 'localhost' && host !== '127.0.0.1') return;
+  const files = [
+    'index.html', 'config/markets.json', 'quant-wasm.wasm',
+    'i18n/locales.json', 'i18n/en.json', 'i18n/th.json',
+    'wasm-bridge.js',
+    'js/state.js', 'js/db.js', 'js/i18n.js', 'js/controls.js',
+    'js/charts.js', 'js/search.js', 'js/main.js'
+  ];
+  const hash = async (url) => {
+    try {
+      const resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) return '';
+      const buf = await resp.arrayBuffer();
+      let h = 0;
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i += 4096) h = (h * 31 + bytes[i]) >>> 0;
+      return `${bytes.length}:${h}`;
+    } catch (_) {
+      return '';
+    }
+  };
+  (async () => {
+    const snapshot = new Map();
+    for (const f of files) snapshot.set(f, await hash(f));
+    setInterval(async () => {
+      for (const f of files) {
+        const next = await hash(f);
+        if (next && snapshot.get(f) && next !== snapshot.get(f)) {
+          location.reload();
+          return;
+        }
+        if (next) snapshot.set(f, next);
+      }
+    }, 2500);
+  })();
+}
+
+async function bootstrap() {
+  applyTheme(getTheme());
+  const locales = await loadLocales();
+  const wanted = getLang();
+  const lang = (locales.locales || []).includes(wanted) ? wanted : (locales.default_locale || 'en');
+  await loadLocale(lang);
+  applyI18n(document);
+
+  const resp = await fetch('config/markets.json', { cache: 'no-store' });
+  if (!resp.ok) throw new Error(`config/markets.json HTTP ${resp.status}`);
+  const cfg = await resp.json();
+  markets = [...(cfg.daily_markets || []), ...(cfg.crypto_markets || [])];
+  marketsById = Object.fromEntries(markets.map((m) => [m.id, m]));
+
+  sim = loadSim(marketsById);
+  for (const type of ['fund', 'crypto']) {
+    if (!marketsById[sim.activeMarket[type]]) {
+      sim.activeMarket[type] = marketsForType(markets, type)[0]?.id || null;
+    }
+  }
+  saveSim(sim);
+
+  wireHeader();
+  updateModeButtons();
+  updateTabButtons();
+  renderControlsNow();
+  setSysInfo(t('status.loadingSqlite'));
+  await runActive();
+  startDevAutoReload();
+}
+
+bootstrap().catch((err) => {
+  setStatus(`${t('status.error')}: ${err?.message || String(err)}`);
+});

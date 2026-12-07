@@ -1,0 +1,8 @@
+{
+  "locales": ["en", "th"],
+  "default_locale": "en",
+  "names": {
+    "en": "English",
+    "th": "ภาษาไทย"
+  }
+}
