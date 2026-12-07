@@ -47,7 +47,7 @@ export function renderSearch(container, ctx) {
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 items-end">
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.symbol'))}</span>
-          <select id="sq-symbol" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${options}</select>
+          <select id="sq-symbol" class="select select-sm select-bordered w-full font-semibold">${options}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.from'))}</span>
@@ -59,7 +59,7 @@ export function renderSearch(container, ctx) {
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.limit'))}</span>
-          <select id="sq-limit" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">
+          <select id="sq-limit" class="select select-sm select-bordered w-full font-semibold">
             ${[50, 100, 200, 500].map((n) => `<option value="${n}" ${state.limit === n ? 'selected' : ''}>${n}</option>`).join('')}
           </select>
         </label>

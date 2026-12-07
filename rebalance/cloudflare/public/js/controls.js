@@ -125,7 +125,7 @@ export function renderControls(container, ctx) {
     <div class="flex flex-col gap-3">
       <label class="flex flex-col gap-1 min-w-0">
         <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>
-        <select id="rq-market" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${marketOptions}</select>
+        <select id="rq-market" class="select select-sm select-bordered w-full font-semibold">${marketOptions}</select>
       </label>
       <p class="text-[11px] text-base-content/60 -mt-1">${escapeHtml(t(market.desc_key))}</p>
 
@@ -167,15 +167,15 @@ export function renderControls(container, ctx) {
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</span>
-          <select id="rq-topk" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${topKOptions}</select>
+          <select id="rq-topk" class="select select-sm select-bordered w-full font-semibold">${topKOptions}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>
-          <select id="rq-cash" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">${cashOptions}</select>
+          <select id="rq-cash" class="select select-sm select-bordered w-full font-semibold">${cashOptions}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0 col-span-2">
           <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.orderMode'))}</span>
-          <select id="rq-order" class="select select-sm select-bordered w-full bg-base-200/70 font-semibold">
+          <select id="rq-order" class="select select-sm select-bordered w-full font-semibold">
             <option value="momentum" ${settings.order_mode === 'momentum' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderMomentum'))}</option>
             <option value="startfirst" ${settings.order_mode === 'startfirst' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderStartFirst'))}</option>
             <option value="sequence" ${settings.order_mode === 'sequence' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderSequence'))}</option>

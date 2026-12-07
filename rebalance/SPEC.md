@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-29 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-30 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–29)
+## 9. Implementation Roadmap (Phases 1–30)
 
-Phases 1-29 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-30 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -348,3 +348,4 @@ Phases 1-29 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 27** | Equity Chart Rebuilt Like v1 | Gradient area fill under the strategy line, left axis labels, first/middle/last date labels, hover crosshair with readout, and the `#1` lead-asset series (first basket asset from SQLite prices) with legend; colors remain DaisyUI default tokens. |
 | **Phase 28** | Top-K Capped to Basket Size | The Holdings (Top-K) selector only offers up to the number of selected basket assets and the value is clamped to match, so Top-3 with a 2-asset basket can no longer silently behave like Top-2. |
 | **Phase 29** | Pair Dashboard Panels | Momentum Scores sits beside Benchmark Comparison, and Year-by-Year Returns sits beside Monthly Rotation Timeline (two-column rows, top-aligned). |
+| **Phase 30** | Dropdowns Use DaisyUI Defaults | Remove the custom translucent `bg-base-200/70` override from every select (the gray haze was ours, not DaisyUI); selects render with DaisyUI's default solid background, and the FX chip uses solid `bg-base-100` to match. |
