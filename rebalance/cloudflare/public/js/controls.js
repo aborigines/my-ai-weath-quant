@@ -120,8 +120,8 @@ export function renderControls(container, ctx) {
     .map((n) => `<option value="${n}" ${clampedTopK === n ? 'selected' : ''}>${n === 1 ? 'Top-1' : `Top-${n}`}</option>`)
     .join('');
 
-  const INFO_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>';
-  const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-xs btn-ghost btn-circle p-0" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
+  const INFO_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>';
+  const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-sm btn-ghost btn-circle p-0 text-primary" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
 
   container.innerHTML = `
     <div class="flex flex-col gap-3">

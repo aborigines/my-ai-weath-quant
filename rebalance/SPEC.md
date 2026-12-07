@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-45 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-46 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -311,9 +311,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–45)
+## 9. Implementation Roadmap (Phases 1–46)
 
-Phases 1-45 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-46 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -362,3 +362,4 @@ Phases 1-45 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 43** | Clarify Trigger Modes | Label semantics made explicit in the UI: Signal checks daily with hysteresis (new DCA cash waits for the next switch), Calendar rebalances every N days (30 = first trading day of month) and invests that month's DCA in the same rebalance — engine order already injects DCA before execution. |
 | **Phase 44** | Trigger Mode Info Modal | Replace the always-visible hint with an info button beside the Trigger Mode label that opens a DaisyUI modal explaining both modes on demand. |
 | **Phase 45** | Info Buttons On Every Control | Generalized the Phase 44 pattern: every labeled control group (Market, Presets, Basket, Trigger, Capital, Top-K, Cash Park, Advanced) gets an info button opening one shared DaisyUI modal with localized explanations (Cash Park lists each option's note from config); icon-only controls use inline SVG (info, chevrons), never text glyphs; recorded as a standing rule in §8. |
+| **Phase 46** | Larger Info Buttons | Info buttons use the `btn-sm` circle size with a 20px primary-colored icon (was `btn-xs`/14px in label gray, which read as a faint dot); on coarse pointers the ground-rule media query already raises them to 40px targets. |
