@@ -72,6 +72,10 @@
         min-width: 2.5rem;
         min-height: 2.5rem;
       }
+      [data-info-topic] {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+      }
     }
     #rq-curve {
       min-height: 245px;
@@ -148,10 +152,6 @@
   <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-4 grid gap-3.5 items-start lg:grid-cols-[348px_minmax(0,1fr)]">
     <aside id="controls-bar" class="card card-border bg-base-100 shadow-sm p-3.5 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">
       <div id="controls-root"></div>
-      <div class="text-xs text-base-content/60 border-t border-base-300 mt-3 pt-2.5 flex flex-col gap-0.5">
-        <span id="run-status">…</span>
-        <span id="sys-info" class="mono-num">…</span>
-      </div>
     </aside>
     <section id="results-view" class="flex flex-col gap-3 min-w-0"></section>
   </main>

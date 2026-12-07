@@ -111,23 +111,23 @@ export function renderControls(container, ctx) {
     .join('');
 
   const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
-  const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-xs btn-circle btn-ghost text-base-content/60" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
+  const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-circle btn-ghost p-0 w-5 h-5 min-h-5 shrink-0 text-base-content/60" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
 
   container.innerHTML = `
     <div class="flex flex-col gap-3">
       <label class="flex flex-col gap-1 min-w-0">
-        <div class="flex items-center justify-between gap-1"><span class="text-xs font-bold uppercase tracking-wider text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>${infoBtn('market')}</div>
+        <div class="flex items-center gap-1"><span class="text-xs font-bold uppercase tracking-wider text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>${infoBtn('market')}</div>
         <select id="rq-market" class="select select-sm w-full font-semibold">${marketOptions}</select>
       </label>
 
       <div class="flex flex-col gap-1.5 border-t border-base-300 pt-3">
-        <div class="flex items-center justify-between gap-1"><span class="text-xs font-bold uppercase tracking-wider text-base-content/70">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}</div>
+        <div class="flex items-center gap-1"><span class="text-xs font-bold uppercase tracking-wider text-base-content/70">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}</div>
         <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
         <span class="text-xs text-base-content/60">${escapeHtml(t('ctrl.basketHint'))}</span>
       </div>
 
       <div class="flex flex-col gap-2 border-t border-base-300 pt-3">
-        <div class="flex items-center justify-between gap-1">
+        <div class="flex items-center gap-1">
           <span class="text-xs font-bold uppercase tracking-wider text-base-content/70">${escapeHtml(t('ctrl.triggerMode'))}</span>
           ${infoBtn('trigger')}
         </div>
@@ -152,16 +152,16 @@ export function renderControls(container, ctx) {
       <div class="flex flex-col gap-2.5 border-t border-base-300 pt-3">
         <div class="grid grid-cols-2 gap-2">
           <label class="flex flex-col gap-1 min-w-0">
-            <div class="flex items-center justify-between gap-1"><span id="rq-capital-label" class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))} (${ctx.displayCurrency === 'THB' ? '฿' : '$'})</span>${infoBtn('capital')}</div>
+            <div class="flex items-center gap-1"><span id="rq-capital-label" class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))} (${ctx.displayCurrency === 'THB' ? '฿' : '$'})</span>${infoBtn('capital')}</div>
             <input id="rq-capital" type="number" step="any" min="10" value="${settings.capital}" class="input input-sm w-full font-semibold mono-num" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
-            <div class="flex items-center justify-between gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</span>${infoBtn('topk')}</div>
+            <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</span>${infoBtn('topk')}</div>
             <select id="rq-topk" class="select select-sm w-full font-semibold">${topKOptions}</select>
           </label>
         </div>
         <label class="flex flex-col gap-1 min-w-0">
-          <div class="flex items-center justify-between gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>${infoBtn('cash')}</div>
+          <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>${infoBtn('cash')}</div>
           <select id="rq-cash" class="select select-sm w-full font-semibold">${cashOptions}</select>
         </label>
       </div>
@@ -169,7 +169,7 @@ export function renderControls(container, ctx) {
       <div class="rounded-box border border-base-300 bg-base-200 px-3 py-2">
         <div class="flex items-start gap-1">
           <details class="flex-1 min-w-0">
-            <summary class="text-xs font-bold cursor-pointer select-none">${escapeHtml(t('ctrl.advanced'))}</summary>
+            <summary class="text-xs font-bold cursor-pointer select-none flex items-center gap-1">${escapeHtml(t('ctrl.advanced'))}${infoBtn('advanced')}</summary>
         <div class="grid grid-cols-2 gap-2 mt-2">
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.startYm'))}</span>
@@ -198,7 +198,6 @@ export function renderControls(container, ctx) {
           </label>`}
         </div>
           </details>
-          ${infoBtn('advanced')}
         </div>
       </div>
       <dialog id="rq-info-modal" class="modal">

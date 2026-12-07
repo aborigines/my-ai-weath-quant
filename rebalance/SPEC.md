@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-51 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-53 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -311,9 +311,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–51)
+## 9. Implementation Roadmap (Phases 1–53)
 
-Phases 1-51 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-53 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -368,3 +368,5 @@ Phases 1-51 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 49** | Flowbite Icons Ground Rule | All UI icons are inline SVG copies from Flowbite Icons (outline set): info-circle, chevron-left/right, bars, chart-outline replace hand-drawn paths; recorded in `AGENTS.md`, §8, and the `frontend-ui` agent guide. |
 | **Phase 50** | Info Buttons Without Circle Disc | Info buttons drop the `btn-circle` modifier (the visible disc was ours, from that DaisyUI modifier) and use ghost square buttons instead; the Flowbite info-circle glyph itself is unchanged. |
 | **Phase 51** | Info Icon Matches Label Text | Info icons use full `text-base-content` color and the DaisyUI button-icon stroke (2.5) so the glyph visually matches the semibold label text and theme instead of sitting faint beside it. |
+| **Phase 52** | Info Icons Beside Their Labels | Label rows place the info button immediately after the label text (`gap-1`, proportional 20px desktop button with 14px glyph; 40px on coarse pointers) instead of spreading it to the far edge with `justify-between`. |
+| **Phase 53** | Remove Aside Status Block | Drop the run-status/sys-info footer under the controls (status text and DB size/ETag line) — the panel ends with the last control group. |
