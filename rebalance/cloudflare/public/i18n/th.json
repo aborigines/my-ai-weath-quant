@@ -13,6 +13,7 @@
   "nav.syncDb": "ซิงก์ฐานข้อมูล",
   "nav.refreshLive": "รีเฟรชข้อมูลสด",
   "nav.sidebar": "สลับแผงตั้งค่า",
+  "nav.settings": "ตั้งค่า",
   "status.loadingSqlite": "กำลังโหลด quant.sqlite…",
   "status.ready": "พร้อมใช้งาน",
   "status.dbReady": "ออฟไลน์ • ฐานข้อมูล",

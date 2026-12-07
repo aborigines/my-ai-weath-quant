@@ -80,7 +80,7 @@
 - **Modules (`cloudflare/public/js/`):** `state.js` (`rq_v2_sim` cookie), `db.js` (sql.js + IndexedDB ETag cache + `/api/live`), `i18n.js` (`[[@@key|k=v]]` decoder), `controls.js`, `charts.js` (Apache ECharts), `search.js`, `main.js` (boot + `localhost` auto-reload).
 - **Navigation & Mode:**
   - 2 tabs: **`Rebalance`** (all markets) and **`SQLite Search`**.
-  - Header controls: Sidebar toggle, `EN`/`TH` (default `en`), 35 DaisyUI themes (default `light`), editable FX chip (`1$=XX.XX฿`), `USD`/`THB` display switcher, **`Offline`/`Online`** toggle (**default `Offline`**), and **`Sync DB`/`Refresh Live`** button. Below `lg`, header controls sit in one horizontally scrollable row.
+  - Header controls: Sidebar toggle, `EN`/`TH` (default `en`), 35 DaisyUI themes (default `light`), editable FX chip (`1$=XX.XX฿`), `USD`/`THB` display switcher, **`Offline`/`Online`** toggle (**default `Offline`**), and **`Sync DB`/`Refresh Live`** button. Below `lg`, a gear button (Flowbite cog, far right — the hamburger stays put) opens a DaisyUI settings modal holding the tabs + header-controls row stacked vertically (moved nodes, close button + backdrop/Esc); on desktop both stay in the header and the gear hides.
 - **Controls Sidebar (exact order, no footer status block):**
   1. **Type / Region / Market Selector** (localized via `region_key`, `name_key`; `desc_key` shown in Market info modal).
   2. **Basket (`<details>`, expanded by default; fold state `basket_open` persisted per market in `rq_v2_sim` via recompute-free `onBasketToggle`):** Draggable + tap-reorderable (`←`/`→`) single-line pills with circular sequence numbers (`1 2 3`); top-right Flowbite `chevron-down` rotates 180° when open; folded state previews the first 3 chips.

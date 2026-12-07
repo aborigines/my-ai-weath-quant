@@ -13,6 +13,7 @@
   "nav.syncDb": "Sync DB",
   "nav.refreshLive": "Refresh Live",
   "nav.sidebar": "Toggle settings panel",
+  "nav.settings": "Settings",
   "status.loadingSqlite": "Loading quant.sqlite…",
   "status.ready": "Ready",
   "status.dbReady": "Offline • DB",

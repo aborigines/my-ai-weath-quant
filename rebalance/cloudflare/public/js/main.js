@@ -451,6 +451,37 @@ function wireHeader() {
   el('sidebar-toggle')?.addEventListener('click', () => {
     el('backtest-view')?.classList.toggle('sidebar-collapsed');
   });
+  // Mobile settings modal: the tabs + scrollable header-controls row live inside
+  // the modal below lg and back in the header on desktop (same nodes, so all
+  // listeners keep working). The gear button only shows below lg.
+  const modalBody = el('settings-modal-body');
+  const settingsModal = el('settings-modal');
+  const movable = ['header-tabs', 'header-controls-row']
+    .map((id) => {
+      const node = el(id);
+      return node ? { node, home: node.parentElement, next: node.nextElementSibling } : null;
+    })
+    .filter(Boolean);
+  const placeControls = () => {
+    if (!modalBody || movable.length === 0) return;
+    if (window.matchMedia('(max-width: 1023.98px)').matches) {
+      for (const m of movable) {
+        if (m.node.parentElement !== modalBody) modalBody.appendChild(m.node);
+      }
+    } else {
+      for (const m of movable) {
+        if (m.node.parentElement !== m.home) m.home.insertBefore(m.node, m.next);
+      }
+      if (settingsModal?.open) settingsModal.close();
+    }
+  };
+  placeControls();
+  window.matchMedia('(max-width: 1023.98px)').addEventListener('change', placeControls);
+  el('settings-gear')?.addEventListener('click', () => {
+    placeControls();
+    settingsModal?.showModal();
+  });
+  el('settings-close')?.addEventListener('click', () => settingsModal?.close());
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       currentTab = btn.dataset.tab;

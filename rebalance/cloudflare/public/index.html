@@ -38,6 +38,35 @@
     #controls-bar {
       scrollbar-width: thin;
     }
+    /* Mobile settings modal: the header controls stack vertically. */
+    #settings-modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    #settings-modal-body #header-tabs {
+      width: 100%;
+    }
+    #settings-modal-body #header-tabs .tab {
+      flex: 1;
+    }
+    #settings-modal-body #header-controls-row {
+      flex-direction: column;
+      align-items: stretch;
+      overflow: visible;
+      width: 100%;
+      padding-bottom: 0;
+    }
+    #settings-modal-body #header-controls-row > * {
+      width: 100%;
+    }
+    #settings-modal-body #header-controls-row .join > * {
+      flex: 1;
+    }
+    #settings-modal-body #nav-fx {
+      flex: 1;
+      width: auto;
+    }
     #backtest-view.sidebar-collapsed {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -116,7 +145,10 @@
 <body class="min-h-screen bg-base-200 text-base-content antialiased">
   <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100/90 backdrop-blur-md">
     <div class="max-w-[1620px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+        <button id="sidebar-toggle" type="button" class="btn btn-sm btn-ghost flex-none" data-i18n-aria="nav.sidebar" aria-label="Toggle settings panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4" aria-hidden="true"><path d="m6 10 1.99994 1.9999-1.99994 2M11 5v14m-7 0h16c.5523 0 1-.4477 1-1V6c0-.55228-.4477-1-1-1H4c-.55228 0-1 .44772-1 1v12c0 .5523.44772 1 1 1Z"/></svg>
+        </button>
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-lg bg-primary/15 text-primary border border-primary/30 flex items-center justify-center shrink-0">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-5" aria-hidden="true"><path d="M4 4v15a1 1 0 0 0 1 1h15M8 16l2.5-5.5l3 3L17.273 7L20 9.667"/></svg>
@@ -126,16 +158,16 @@
           </h1>
         </div>
 
-        <div role="tablist" class="tabs tabs-box tabs-sm bg-base-200 border border-base-300 p-0.5 overflow-x-auto" data-i18n-aria="aria.tabs" aria-label="Strategies and tools">
+        <div id="header-tabs" role="tablist" class="tabs tabs-box tabs-sm bg-base-200 border border-base-300 p-0.5 overflow-x-auto" data-i18n-aria="aria.tabs" aria-label="Strategies and tools">
           <button role="tab" data-tab="rebalance" class="tab tab-active font-bold" aria-selected="true" data-i18n="tab.rebalance">Rebalance</button>
           <button role="tab" data-tab="search" class="tab font-bold" aria-selected="false" data-i18n="tab.search">SQLite Search</button>
         </div>
+        <button id="settings-gear" type="button" class="btn btn-sm btn-ghost flex-none ml-auto lg:hidden" data-i18n-aria="nav.settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="M21 13v-2a1 1 0 0 0-1-1h-.757l-.707-1.707.535-.536a1 1 0 0 0 0-1.414l-1.414-1.414a1 1 0 0 0-1.414 0l-.536.535L14 4.757V4a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v.757l-1.707.707-.536-.535a1 1 0 0 0-1.414 0L4.929 6.343a1 1 0 0 0 0 1.414l.536.536L4.757 10H4a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h.757l.707 1.707-.535.536a1 1 0 0 0 0 1.414l1.414 1.414a1 1 0 0 0 1.414 0l.536-.535 1.707.707V20a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-.757l1.707-.708.536.536a1 1 0 0 0 1.414 0l1.414-1.414a1 1 0 0 0 0-1.414l-.535-.536.707-1.707H20a1 1 0 0 0 1-1Z"/><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>
+        </button>
       </div>
 
-      <div class="rq-hscroll flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible w-full lg:w-auto pb-1 lg:pb-0">
-        <button id="sidebar-toggle" type="button" class="btn btn-sm btn-ghost flex-none" data-i18n-aria="nav.sidebar" aria-label="Toggle settings panel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" class="size-4" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
-        </button>
+      <div id="header-controls-row" class="rq-hscroll flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible w-full lg:w-auto pb-1 lg:pb-0">
         <select id="nav-theme" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.theme" aria-label="Theme"></select>
         <select id="nav-lang" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.language" aria-label="Language">
           <option value="en">EN</option>
@@ -158,6 +190,17 @@
       </div>
     </div>
   </header>
+
+  <dialog id="settings-modal" class="modal">
+    <div class="modal-box p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h3 class="font-bold text-base" data-i18n="nav.settings">Settings</h3>
+        <button id="settings-close" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="M6 18L17.94 6M18 18L6.06 6"/></svg></button>
+      </div>
+      <div id="settings-modal-body" class="min-w-0"></div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button aria-label="close">close</button></form>
+  </dialog>
 
   <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-4 grid gap-3.5 items-start lg:grid-cols-[348px_minmax(0,1fr)]">
     <aside id="controls-bar" class="card card-border bg-base-100 shadow-sm p-3.5 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">

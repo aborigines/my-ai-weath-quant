@@ -157,7 +157,7 @@ export function renderControls(container, ctx) {
         <div class="grid grid-cols-2 gap-2">
           <label class="flex flex-col gap-1 min-w-0">
             <div class="flex items-center gap-1"><span id="rq-capital-label" class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))} (${ctx.displayCurrency === 'THB' ? '฿' : '$'})</span>${infoBtn('capital')}</div>
-            <input id="rq-capital" type="number" step="any" min="10" value="${settings.capital}" class="input input-sm w-full font-semibold mono-num" />
+            <input id="rq-capital" type="number" step="any" min="10" value="${Math.round(Number(settings.capital) * 100) / 100}" class="input input-sm w-full font-semibold mono-num" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</span>${infoBtn('topk')}</div>
@@ -181,7 +181,7 @@ export function renderControls(container, ctx) {
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.monthlyDca'))}</span>
-            <input id="rq-dca" type="number" step="any" min="0" value="${settings.monthly_dca}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
+            <input id="rq-dca" type="number" step="any" min="0" value="${Math.round(Number(settings.monthly_dca) * 100) / 100}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           ${market.allow_fee_override === false ? '' : `
           <label class="flex flex-col gap-1 min-w-0">
