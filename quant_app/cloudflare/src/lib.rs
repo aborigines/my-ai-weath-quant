@@ -294,6 +294,152 @@ async fn handle_db(req: &Request, env: &Env) -> Result<Response> {
         .with_headers(headers))
 }
 
+#[derive(serde::Serialize)]
+struct LiveQuote {
+    symbol: String,
+    price: f64,
+}
+
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + if m <= 2 { 1 } else { 0 };
+    (year, m as u32, d as u32)
+}
+
+fn format_utc_ms(ms: u64) -> (String, String) {
+    let total_secs = (ms / 1000) as i64;
+    let days = total_secs.div_euclid(86_400);
+    let rem = total_secs.rem_euclid(86_400);
+    let hh = rem / 3600;
+    let mm = (rem % 3600) / 60;
+    let ss = rem % 60;
+    let (y, m, d) = civil_from_days(days);
+    let date_utc = format!("{y:04}-{m:02}-{d:02}");
+    let fetched_at_utc = format!("{date_utc} {hh:02}:{mm:02}:{ss:02} UTC");
+    (date_utc, fetched_at_utc)
+}
+
+async fn fetch_json_upstream(url: &str, send_ua: bool) -> Result<serde_json::Value> {
+    let mut init = RequestInit::new();
+    init.with_method(Method::Get);
+    if send_ua {
+        let headers = Headers::new();
+        headers.set("User-Agent", "Mozilla/5.0")?;
+        headers.set("Accept", "application/json")?;
+        init.with_headers(headers);
+    }
+    let sub_req = Request::new_with_init(url, &init)?;
+    let mut resp = Fetch::Request(sub_req).send().await?;
+    if resp.status_code() >= 400 {
+        return Err(Error::RustError(format!("Upstream HTTP {}", resp.status_code())));
+    }
+    let text = resp.text().await?;
+    serde_json::from_str::<serde_json::Value>(&text)
+        .map_err(|e| Error::RustError(format!("JSON parse error: {e}")))
+}
+
+async fn handle_live(req: &Request) -> Result<Response> {
+    let url = req.url()?;
+    let market = url
+        .query_pairs()
+        .find(|(k, _)| k == "market")
+        .map(|(_, v)| v.to_lowercase())
+        .unwrap_or_else(|| "crypto".to_string());
+
+    let ts_ms = Date::now().as_millis();
+    let (date_utc, fetched_at_utc) = format_utc_ms(ts_ms);
+    let mut quotes: Vec<LiveQuote> = Vec::new();
+    let mut last_err = String::new();
+
+    match market.as_str() {
+        "wealthx" | "etf" => {
+            let symbols: &[&str] = if market == "wealthx" {
+                &["IVV", "QQQM", "VT", "GLDM", "SHLD", "SMH", "SCHD", "SGOV", "THB=X"]
+            } else {
+                &["VTI", "QQQ", "GLD", "TLT", "SHLD", "XLE", "SGOV"]
+            };
+            for &sym in symbols {
+                let enc_sym = sym.replace('=', "%3D");
+                let yurl = format!(
+                    "https://query1.finance.yahoo.com/v8/finance/chart/{enc_sym}?range=5d&interval=1d"
+                );
+                match fetch_json_upstream(&yurl, true).await {
+                    Ok(val) => {
+                        let r0 = &val["chart"]["result"][0];
+                        let px = r0["meta"]["regularMarketPrice"].as_f64().or_else(|| {
+                            r0["indicators"]["quote"][0]["close"]
+                                .as_array()
+                                .and_then(|arr| arr.iter().rev().find_map(|v| v.as_f64()))
+                        });
+                        if let Some(price) = px.filter(|p| p.is_finite() && *p > 0.0) {
+                            quotes.push(LiveQuote {
+                                symbol: sym.to_string(),
+                                price,
+                            });
+                        }
+                    }
+                    Err(e) => {
+                        last_err = format!("{sym}: {e}");
+                    }
+                }
+            }
+        }
+        _ => {
+            let burl = "https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22SOLUSDT%22,%22BNBUSDT%22,%22XRPUSDT%22,%22PAXGUSDT%22%5D";
+            match fetch_json_upstream(burl, false).await {
+                Ok(val) => {
+                    if let Some(arr) = val.as_array() {
+                        for item in arr {
+                            let Some(sym) = item["symbol"].as_str() else {
+                                continue;
+                            };
+                            let px = item["price"]
+                                .as_str()
+                                .and_then(|s| s.parse::<f64>().ok())
+                                .or_else(|| item["price"].as_f64());
+                            if let Some(price) = px.filter(|p| p.is_finite() && *p > 0.0) {
+                                quotes.push(LiveQuote {
+                                    symbol: sym.to_string(),
+                                    price,
+                                });
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    last_err = e.to_string();
+                }
+            }
+        }
+    }
+
+    if quotes.is_empty() {
+        return Response::from_json(&serde_json::json!({
+            "error": if last_err.is_empty() { "No live quotes available".to_string() } else { last_err },
+            "market": market
+        }))
+        .map(|r| r.with_status(502));
+    }
+
+    let mut resp = Response::from_json(&serde_json::json!({
+        "market": market,
+        "fetched_at_utc": fetched_at_utc,
+        "ts_ms": ts_ms,
+        "date_utc": date_utc,
+        "quotes": quotes
+    }))?;
+    resp.headers_mut().set("Cache-Control", "no-store")?;
+    Ok(resp)
+}
+
 #[event(fetch)]
 pub async fn main(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let url = req.url()?;
@@ -366,6 +512,10 @@ pub async fn main(mut req: Request, env: Env, _ctx: Context) -> Result<Response>
 
     if path == "/api/db" && (method == Method::Get || method == Method::Head) {
         return handle_db(&req, &env).await;
+    }
+
+    if path == "/api/live" && method == Method::Get {
+        return handle_live(&req).await;
     }
 
     env.assets("ASSETS")?.fetch_request(req).await

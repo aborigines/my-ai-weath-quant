@@ -7,8 +7,9 @@ use crate::common::{
     build_daily_rebal_dates, build_ordered_weights, calc_cagr, calc_capital_plan,
     calc_yearly_rows_cf, collect_held_assets, compute_sma, downsample_curve,
     finalize_monthly_switches, i18n, normalize_ym, parse_asset_filter, parse_deposit_events,
-    parse_order_mode, sum_deposit_cash, BenchmarkRow, CapitalCalc, CurvePoint, DailyBar,
-    DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, YearlyRow,
+    parse_order_mode, parse_trigger_mode, should_signal_switch_map, sum_deposit_cash,
+    BenchmarkRow, CapitalCalc, CurvePoint, DailyBar, DepositAction, MonthlySwitchRow, OrderMode,
+    TargetAllocation, TriggerMode, YearlyRow,
 };
 
 pub const ETF_SYMBOLS: [&str; 7] = ["VTI", "QQQ", "GLD", "TLT", "SHLD", "XLE", "SGOV"];
@@ -31,6 +32,8 @@ pub struct EtfQuery {
     pub deposits: Option<String>,
     pub assets: Option<String>,
     pub order_mode: Option<String>,
+    pub trigger_mode: Option<String>,
+    pub signal_buffer_pct: Option<f64>,
     pub fresh: Option<bool>,
 }
 
@@ -293,6 +296,9 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
     let mut eq_series: Vec<(String, f64, f64, f64)> = Vec::with_capacity(eval_indices.len());
     let mut monthly_map: BTreeMap<String, (Vec<String>, f64)> = BTreeMap::new();
     let order_mode = parse_order_mode(q.order_mode.as_deref());
+    let trigger_mode = parse_trigger_mode(q.trigger_mode.as_deref());
+    let signal_buf = q.signal_buffer_pct.unwrap_or(3.0).clamp(0.0, 25.0) / 100.0;
+    let first_eval_idx = eval_indices[0];
     let mut rebal_step: usize = 0;
 
     let canonical_etf = |raw: &str| -> Option<String> {
@@ -387,19 +393,29 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
             }
         }
 
-        if rebal_dates.contains_key(d) || force_rebal {
-            let weights = if let Some(ref locked) = active_override {
+        let is_sched = rebal_dates.contains_key(d);
+        let use_signal = trigger_mode == TriggerMode::Signal
+            && order_mode != OrderMode::Sequence
+            && active_override.is_none();
+        let should_eval = if use_signal {
+            true
+        } else {
+            is_sched || force_rebal
+        };
+
+        let chosen_weights: Option<HashMap<String, f64>> = if should_eval {
+            if let Some(ref locked) = active_override {
                 let mut w = HashMap::new();
                 if adj_maps.get(locked).and_then(|m| m.get(d)).is_some() {
                     w.insert(locked.clone(), 1.0);
                 } else {
                     w.insert("SGOV".to_string(), 1.0);
                 }
-                w
+                Some(w)
             } else {
-                let is_sched = rebal_dates.contains_key(d);
                 let use_ordered = order_mode == OrderMode::Sequence
                     || (order_mode == OrderMode::StartFirst && rebal_step == 0);
+                let mut do_switch = true;
                 let w = if use_ordered {
                     build_ordered_weights(
                         &active_assets,
@@ -411,13 +427,48 @@ pub fn run_etf_bars(bars: Vec<DailyBar>, q: &EtfQuery) -> Result<EtfResponse, St
                 } else {
                     let (scores, _) = calc_etf_scores(&adj_maps, &dates, i);
                     let bull = adj_maps["VTI"][d] > regime_sma[i].unwrap_or(f64::MAX);
-                    select_etf_weights(&scores, bull, top_k, &allowed_set)
+                    let desired = select_etf_weights(&scores, bull, top_k, &allowed_set);
+                    if use_signal && i != first_eval_idx && !force_rebal {
+                        let hurdle = scores.get("SGOV").copied().unwrap_or(0.0);
+                        let eligible_scores: HashMap<String, f64> = RISK_ETFS
+                            .iter()
+                            .filter_map(|&s| {
+                                if !allowed_set.contains(s) {
+                                    return None;
+                                }
+                                let sc = *scores.get(s)?;
+                                if sc > hurdle && sc > 0.0 && (bull || DEFENSIVE_ETFS.contains(&s)) {
+                                    Some((s.to_string(), sc))
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
+                        let cur_held: HashSet<String> = pos
+                            .iter()
+                            .filter(|(_, &u)| u > 1e-9)
+                            .map(|(s, _)| s.clone())
+                            .collect();
+                        do_switch = should_signal_switch_map(
+                            &cur_held,
+                            &desired,
+                            &eligible_scores,
+                            &["SGOV"],
+                            signal_buf,
+                        );
+                    }
+                    desired
                 };
-                if is_sched || rebal_step == 0 {
+                if do_switch && (is_sched || use_signal || rebal_step == 0) {
                     rebal_step += 1;
                 }
-                w
-            };
+                if do_switch { Some(w) } else { None }
+            }
+        } else {
+            None
+        };
+
+        if let Some(weights) = chosen_weights {
 
             let held: Vec<String> = pos.keys().cloned().collect();
             for s in held {

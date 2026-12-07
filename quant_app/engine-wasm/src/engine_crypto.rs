@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 use crate::common::{
     calc_cagr, calc_capital_plan, calc_yearly_rows_cf, collect_held_assets, compute_ema,
     downsample_curve, finalize_monthly_switches, i18n, normalize_ym, parse_asset_filter,
-    parse_deposit_events, parse_order_mode, pick_ordered_targets, sum_deposit_cash, BenchmarkRow,
-    CapitalCalc, CryptoBar, CurvePoint, DepositAction, MonthlySwitchRow, OrderMode,
-    TargetAllocation, YearlyRow,
+    parse_deposit_events, parse_order_mode, parse_trigger_mode, pick_ordered_targets,
+    should_signal_switch_map, sum_deposit_cash, BenchmarkRow, CapitalCalc, CryptoBar, CurvePoint,
+    DepositAction, MonthlySwitchRow, OrderMode, TargetAllocation, TriggerMode, YearlyRow,
 };
 
 pub const CRYPTO_SYMBOLS: [&str; 6] = [
@@ -32,6 +32,8 @@ pub struct CryptoQuery {
     pub deposits: Option<String>,
     pub assets: Option<String>,
     pub order_mode: Option<String>,
+    pub trigger_mode: Option<String>,
+    pub signal_buffer_pct: Option<f64>,
     pub fresh: Option<bool>,
 }
 
@@ -239,6 +241,8 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
     let mut eq_series: Vec<(i64, f64, f64, f64)> = Vec::with_capacity(eval_indices.len());
     let mut monthly_map: BTreeMap<String, (Vec<String>, f64)> = BTreeMap::new();
     let order_mode = parse_order_mode(q.order_mode.as_deref());
+    let trigger_mode = parse_trigger_mode(q.trigger_mode.as_deref());
+    let signal_buf = q.signal_buffer_pct.unwrap_or(3.0).clamp(0.0, 25.0) / 100.0;
     let mut rebal_step: usize = 0;
 
     for &i in &eval_indices {
@@ -391,32 +395,68 @@ pub fn run_crypto_bars(all_bars: Vec<CryptoBar>, q: &CryptoQuery) -> Result<Cryp
         }
 
         let scheduled_rebal = (i - first_eval_idx) % rebal_bars == 0;
+        let use_signal = trigger_mode == TriggerMode::Signal
+            && order_mode != OrderMode::Sequence
+            && active_override.is_none();
+        let signal_check = use_signal && (i - first_eval_idx) % BARS_PER_DAY_4H == 0;
         let auto_eq_now = auto_val(t, cash, &pos, debt);
-        if (scheduled_rebal || force_rebal) && auto_eq_now > 10.0 {
-            let targets = if let Some(ref locked) = active_override {
-                if locked == "USDT" {
-                    Vec::new()
+        let chosen_targets: Option<Vec<String>> =
+            if (scheduled_rebal || signal_check || force_rebal) && auto_eq_now > 10.0 {
+                if let Some(ref locked) = active_override {
+                    if locked == "USDT" {
+                        Some(Vec::new())
+                    } else {
+                        Some(vec![locked.clone()])
+                    }
                 } else {
-                    vec![locked.clone()]
+                    let use_ordered = order_mode == OrderMode::Sequence
+                        || (order_mode == OrderMode::StartFirst && rebal_step == 0);
+                    let mut do_switch = true;
+                    let chosen = if use_ordered {
+                        pick_ordered_targets(&active_assets, top_k, rebal_step)
+                            .into_iter()
+                            .filter(|s| close_maps.get(s).and_then(|m| m.get(&t)).is_some())
+                            .collect()
+                    } else {
+                        let (scores, _) = calc_scores(&close_maps, &timestamps, i);
+                        let btc_bull = close_maps["BTCUSDT"][&t] > btc_ema[i].unwrap_or(f64::MAX);
+                        let desired = select_targets(&scores, btc_bull, top_k, &allowed_set);
+                        if use_signal && i != first_eval_idx && !force_rebal {
+                            let eligible_scores: HashMap<String, f64> = scores
+                                .iter()
+                                .filter(|(s, &sc)| sc > 0.0 && allowed_set.contains(s.as_str()))
+                                .filter(|(s, _)| btc_bull || s.as_str() == SAFE_ASSET)
+                                .map(|(s, &sc)| (s.clone(), sc))
+                                .collect();
+                            let desired_map: HashMap<String, f64> = desired
+                                .iter()
+                                .map(|s| (s.clone(), 1.0 / desired.len().max(1) as f64))
+                                .collect();
+                            let cur_held: HashSet<String> = pos
+                                .iter()
+                                .filter(|(_, &q)| q > 1e-9)
+                                .map(|(s, _)| s.clone())
+                                .collect();
+                            do_switch = should_signal_switch_map(
+                                &cur_held,
+                                &desired_map,
+                                &eligible_scores,
+                                &["USDT"],
+                                signal_buf,
+                            );
+                        }
+                        desired
+                    };
+                    if do_switch && (scheduled_rebal || use_signal || rebal_step == 0) {
+                        rebal_step += 1;
+                    }
+                    if do_switch { Some(chosen) } else { None }
                 }
             } else {
-                let use_ordered = order_mode == OrderMode::Sequence
-                    || (order_mode == OrderMode::StartFirst && rebal_step == 0);
-                let chosen = if use_ordered {
-                    pick_ordered_targets(&active_assets, top_k, rebal_step)
-                        .into_iter()
-                        .filter(|s| close_maps.get(s).and_then(|m| m.get(&t)).is_some())
-                        .collect()
-                } else {
-                    let (scores, _) = calc_scores(&close_maps, &timestamps, i);
-                    let btc_bull = close_maps["BTCUSDT"][&t] > btc_ema[i].unwrap_or(f64::MAX);
-                    select_targets(&scores, btc_bull, top_k, &allowed_set)
-                };
-                if scheduled_rebal || rebal_step == 0 {
-                    rebal_step += 1;
-                }
-                chosen
+                None
             };
+
+        if let Some(targets) = chosen_targets {
 
             let held_keys: Vec<String> = pos.keys().cloned().collect();
             for s in held_keys {

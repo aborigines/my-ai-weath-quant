@@ -478,6 +478,74 @@ pub fn build_daily_rebal_dates(
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum TriggerMode {
+    Calendar,
+    Signal,
+}
+
+pub fn parse_trigger_mode(raw: Option<&str>) -> TriggerMode {
+    match raw.map(str::trim).unwrap_or("") {
+        "signal" => TriggerMode::Signal,
+        _ => TriggerMode::Calendar,
+    }
+}
+
+pub fn should_signal_switch_map(
+    current_held: &std::collections::HashSet<String>,
+    desired_targets: &std::collections::HashMap<String, f64>,
+    eligible_scores: &std::collections::HashMap<String, f64>,
+    cash_codes: &[&str],
+    buffer: f64,
+) -> bool {
+    let cur_risk: std::collections::HashSet<&str> = current_held
+        .iter()
+        .map(String::as_str)
+        .filter(|s| !cash_codes.contains(s))
+        .collect();
+    let des_risk: std::collections::HashSet<&str> = desired_targets
+        .iter()
+        .filter(|(s, &w)| w > 1e-6 && !cash_codes.contains(&s.as_str()))
+        .map(|(s, _)| s.as_str())
+        .collect();
+
+    if cur_risk == des_risk {
+        return false;
+    }
+    if des_risk.is_empty() || cur_risk.is_empty() {
+        return true;
+    }
+
+    let dropped: Vec<&str> = cur_risk.difference(&des_risk).copied().collect();
+    if dropped.is_empty() {
+        return true;
+    }
+
+    let mut min_dropped = f64::INFINITY;
+    for h in &dropped {
+        let Some(&sc) = eligible_scores.get(*h) else {
+            return true;
+        };
+        if sc <= 0.0 {
+            return true;
+        }
+        if sc < min_dropped {
+            min_dropped = sc;
+        }
+    }
+
+    let challengers: Vec<&str> = des_risk.difference(&cur_risk).copied().collect();
+    if challengers.is_empty() {
+        return true;
+    }
+    let max_challenger = challengers
+        .iter()
+        .filter_map(|c| eligible_scores.get(*c).copied())
+        .fold(f64::NEG_INFINITY, f64::max);
+
+    max_challenger >= min_dropped + buffer
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum OrderMode {
     Momentum,
     StartFirst,

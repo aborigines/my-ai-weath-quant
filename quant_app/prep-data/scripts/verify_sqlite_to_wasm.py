@@ -143,6 +143,21 @@ assert.ok(Number.isFinite(e1.roi_pct) && Number.isFinite(e1.cagr_pct));
 assert.ok(e1.switches > 0);
 console.log(`PASS | SQLite->WASM ETF Top-1 | End=$${{e1.final_equity.toFixed(2)}} | ROI=${{e1.roi_pct.toFixed(1)}}% | Sw=${{e1.switches}}`);
 
+const csig = engine.runCrypto(cryptoCsv, {{ capital: 1000, top_k: 2, trigger_mode: 'signal', signal_buffer_pct: 3.0, order_mode: 'momentum' }});
+assert.ok(Number.isFinite(csig.final_equity) && csig.final_equity > 0);
+assert.notEqual(csig.switches, c1.switches);
+console.log(`PASS | Signal Mode Crypto Top-2 | End=$${{csig.final_equity.toFixed(2)}} | Sw=${{csig.switches}}`);
+
+const wsig = engine.runWealthx(wealthxCsv, {{ capital: 35000, top_k: 1, cash_fund: 'TLUSGOV', trigger_mode: 'signal', signal_buffer_pct: 3.0, order_mode: 'momentum' }});
+assert.ok(Number.isFinite(wsig.final_equity_thb) && wsig.final_equity_thb > 0);
+assert.notEqual(wsig.switches, w1.switches);
+console.log(`PASS | Signal Mode WealthX TLUSGOV | End=${{wsig.final_equity_thb.toFixed(2)}} THB | Sw=${{wsig.switches}}`);
+
+const esig = engine.runEtf(etfCsv, {{ capital: 1000, top_k: 2, trigger_mode: 'signal', signal_buffer_pct: 3.0, order_mode: 'momentum' }});
+assert.ok(Number.isFinite(esig.final_equity) && esig.final_equity > 0);
+assert.notEqual(esig.switches, e2.switches);
+console.log(`PASS | Signal Mode ETF Top-2 | End=$${{esig.final_equity.toFixed(2)}} | Sw=${{esig.switches}}`);
+
 console.log('ALL SQLITE -> WASM PARITY CHECKS PASSED!');
 """,
             encoding="utf-8",
