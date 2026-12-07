@@ -126,6 +126,7 @@ def main():
     # SRI hash on the sql.js script tag
     index_html = (PUBLIC / "index.html").read_text(encoding="utf-8")
     check("sql-wasm.js SRI integrity", 'integrity="sha384-' in index_html and "sql-wasm.js" in index_html)
+    check("echarts SRI integrity (Apache ECharts via CDN)", 'integrity="sha384-' in index_html and "echarts.min.js" in index_html)
 
     # No Thai in Rust sources
     thai_hits = []

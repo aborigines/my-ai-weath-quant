@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-56 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-57 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -309,7 +309,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 - **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js/ECharts CDNs (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
 - **Naming Convention (`kebab-case`):** Use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, Cargo package names, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs` mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` inside Rust only for module/symbol identifiers (`mod engine_daily;`) or existing legacy v1 paths.
 - **Hygiene, Encoding & i18n:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`.
-- **DaisyUI-First Styling:** Always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`).
+- **DaisyUI-First Styling:** Always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`). **Charts — Apache ECharts:** every chart uses Apache ECharts (CDN, SRI-pinned), themed from DaisyUI tokens read at render time; no hand-rolled SVG/canvas chart code.
 - **Icons & Info-on-Demand:** Inline SVG from Flowbite Icons (outline set, `currentColor`) only — no text-glyph icons or hand-drawn paths. Every labeled control group carries an info button immediately beside its label that opens one shared DaisyUI modal with localized explanation text (copy from i18n keys, never hardcoded text).
 - **Responsive & Mobile-First:** Below `lg` controls stack above results full-width and header controls form one horizontally scrollable row; no horizontal page overflow at any width (wide content scrolls in-card); touch targets at least 40px on coarse pointers; text at least 12px (fixed-size badge glyphs exempt); no hover-only actions — everything must work by tap/click; verify at mobile width and desktop.
 - **Required Verification Gates Before Any Commit:**

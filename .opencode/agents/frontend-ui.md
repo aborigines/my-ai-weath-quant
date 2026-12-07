@@ -22,6 +22,7 @@ You are the Frontend & UX engineer for `rebalance/cloudflare/public/`.
 - **Unified Workspace:** One `Rebalance` workspace covers every market in `markets.json` (`daily_markets[]` + `crypto_markets[]`) behind the same layout and Core Settings (`Initial Capital`, `Top-K`, `Trigger Mode`, `Switch Buffer %` / `Rebalance Days`, `Cash Park`), KPI grid (`Switches / Fees`), charts, and tables. No Margin/Leverage controls, no Daily Target, no RMF mode.
 - **i18n Regions/Markets:** Render localized Region/Market selectors (`TH`, `US`, `Global`) from `markets.json` (`region_key`, `name_key`, `desc_key`) and `i18n/*.json`.
 - **Offline-First:** Always boot in `Offline` mode; only call `/api/live` when the user selects `Online`, with graceful fallback to `Offline` DB on error.
+- **Charts — Apache ECharts:** Render every chart with Apache ECharts (CDN, SRI-pinned in `index.html`), colored from DaisyUI theme tokens read at render time. Never hand-roll SVG/canvas chart drawing.
 - **Responsive / Mobile Web (Always):** Mobile-first (stacked below `lg`), no page-level horizontal overflow at any width, >=40px touch targets on coarse pointers, >=12px text (badge glyphs exempt), and no hover-only interactions — tap/click must always work. Verify UI changes at a mobile width and on desktop.
 - **Icons — Flowbite Icons (SVG):** Copy inline SVGs verbatim from Flowbite Icons (outline set, `currentColor`); never text glyphs or hand-drawn paths. Decorative icons get `aria-hidden="true"`; icon-only buttons get an `aria-label`.
 - **UI/UX Proportions & FinTech Layout:**
