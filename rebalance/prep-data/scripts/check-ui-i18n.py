@@ -43,7 +43,7 @@ def find_node():
 def main():
     # JS syntax
     node = find_node()
-    js_files = sorted(PUBLIC.glob("js/*.js")) + [PUBLIC / "wasm-bridge.js"]
+    js_files = sorted(PUBLIC.glob("js/*.js")) + [PUBLIC / "wasm-bridge.js", ROOT / "cloudflare" / "src" / "index.js"]
     if node:
         tmp = ROOT / "_check_tmp.mjs"
         all_ok = True
@@ -110,6 +110,11 @@ def main():
 
     # No Thai in Rust sources
     thai_hits = []
+    worker_js = ROOT / "cloudflare" / "src" / "index.js"
+    if worker_js.exists():
+        for i, line in enumerate(worker_js.read_text(encoding="utf-8").splitlines()):
+            if THAI.search(line):
+                thai_hits.append(f"cloudflare/src/index.js:{i + 1}")
     for src_dir in [ROOT / "engine-wasm" / "src", ROOT / "cloudflare" / "src"]:
         for rs in src_dir.rglob("*.rs"):
             for i, line in enumerate(rs.read_text(encoding="utf-8").splitlines()):

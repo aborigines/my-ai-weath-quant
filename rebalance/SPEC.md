@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-12 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-13 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -49,10 +49,10 @@ rebalance/
 │       ├── check-ui-i18n.py         # UI & i18n gate (JS syntax, locale parity, encoding hygiene)
 │       └── verify-sqlite-to-wasm.py # End-to-end SQLite -> WASM verification across all markets & modes
 └── cloudflare/
-    ├── Cargo.toml                   # workers-rs (worker = "0.9"), no extra HTTP/date crates
-    ├── wrangler.toml                # R2 QUANT_R2, ASSETS binding, watch_dir = "src"
+    ├── package.json                 # Dependency-free JS worker (wrangler dev/deploy scripts only)
+    ├── wrangler.toml                # R2 QUANT_R2, ASSETS binding (run_worker_first), main = src/index.js
     ├── src/
-    │   └── lib.rs                   # Auth gate, /api/db (R2 + ETag), /api/live (config-driven quotes)
+    │   └── index.js                 # JavaScript worker: auth gate, /api/db (R2 + ETag), /api/live (config-driven quotes)
     └── public/
         ├── index.html               # Clean Tailwind v4 + DaisyUI v5 HTML shell (zero inline onclick)
         ├── quant-wasm.wasm          # Built output from engine-wasm/
@@ -270,13 +270,14 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 6. Cloudflare Worker (`cloudflare/src/lib.rs`)
+## 6. Cloudflare Worker (`cloudflare/src/index.js`, JavaScript)
 
-- Reads `config/markets.json` at compile time via `include_str!("../../config/markets.json")`.
+- **Plain JavaScript, no Rust:** a dependency-free module Worker (`export default { fetch }`); no `worker-build`, no Cargo toolchain, no npm dependencies. `wrangler.toml` sets `main = "src/index.js"` with no `[build]` command.
+- Imports `config/markets.json` at bundle time (`import marketsConfig from "../../config/markets.json"`).
 - **Routes:**
-  - `GET | HEAD /api/db`: Streams `quant.sqlite` from R2 (`QUANT_R2`), stripping `W/` and quotes from `If-None-Match`.
-  - `GET /api/live?market=<id>`: Looks up `<id>` dynamically from embedded `markets.json` (any entry in `crypto_markets[]` → Binance Vision ticker price endpoint; any entry in `daily_markets[]` → union of its Yahoo Finance chart symbols) and returns `{ market, fetched_at_utc, ts_ms, date_utc, quotes: [{ symbol, price }] }` with `Cache-Control: no-store`.
-  - Optional HMAC-SHA256 cookie auth (`quant_auth`) guarding `/api/*` and static assets when `QUANT_PASS` / `AUTH_SECRET` secret is set.
+  - `GET | HEAD /api/db`: Streams `quant.sqlite` from R2 (`QUANT_R2`), stripping `W/` and quotes from `If-None-Match` and passing `etagDoesNotMatch` to the R2 get; matching ETags return `304`.
+  - `GET /api/live?market=<id>`: Looks up `<id>` dynamically from the bundled `markets.json` (any entry in `crypto_markets[]` → Binance Vision ticker price endpoint; any entry in `daily_markets[]` → union of its Yahoo Finance chart symbols) and returns `{ market, fetched_at_utc, ts_ms, date_utc, quotes: [{ symbol, price }] }` with `Cache-Control: no-store`.
+  - Optional HMAC-SHA256 cookie auth (`quant_auth`, Web Crypto) guarding `/api/*` and static assets when `QUANT_PASS` / `AUTH_SECRET` is set.
   - Static asset serving via `ASSETS` binding (`run_worker_first = true`).
 
 ---
@@ -294,14 +295,14 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 3. **Decision & Analytics Panels:**
    - Decision Banner with badges (`Regime`, `Signal-Driven` / `Calendar {d}d`, `Offline • DB` / `Online • Live`, `Dashboard Only (Manual)`), allocation progress cards, unified Spot KPIs (including `Switches / Fees`), interactive SVG Equity Curve with Lead Asset (`#1`) toggle/overlay, Sortable Momentum Scores (`By Score` / `By Basket`), Year-by-Year Returns, Benchmark Comparison, and Monthly Rotation Timeline (Benchmarks/Scores/Yearly tables and the timeline scroll with a 5-row viewport and sticky headers; all months newest-first, `From → To` transfers + MoM return %).
 4. **Local Development DX:**
-   - Keep `watch_dir = "src"` in `wrangler.toml` for Rust Worker hot rebuilds.
+   - `wrangler dev` watches `src/index.js` and reloads automatically (no build step).
    - Keep `startDevAutoReload()` in `js/main.js` (active strictly on `localhost` / `127.0.0.1`) polling `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, and `quant-wasm.wasm`.
 
 ---
 
 ## 8. Non-Functional Requirements & Verification Gates
 
-- **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/Cargo.toml` adds no new crates; frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js CDN (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
+- **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js CDN (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
 - **Naming Convention (`kebab-case`):** Use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, Cargo package names, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs` mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` inside Rust only for module/symbol identifiers (`mod engine_daily;`) or existing legacy v1 paths.
 - **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`.
 - **Required Verification Gates Before Any Commit:**
@@ -312,15 +313,15 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–12)
+## 9. Implementation Roadmap (Phases 1–13)
 
-Phases 1-12 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-13 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
 | **Phase 1** | Config & Data Pipeline | `rebalance/config/markets.json`, v2 `sync-sqlite.py` (deduplicated `daily_bars` without `lake`), `sync-r2.{ps1,sh}`, seeded local `quant.sqlite` (`schema_version = 2`). |
 | **Phase 2** | Unified Rust WASM Engine | `engine-wasm/` with `config.rs`, unified `engine-daily.rs`, Spot-only `engine-crypto.rs`, `wasm-api.rs` (`runDaily`, `runCrypto`) mapped in `lib.rs` via `#[path = "..."]`, plus `verify-sqlite-to-wasm.py` passing for `th_fund`, `us_etf`, `crypto_global_4h`. |
-| **Phase 3** | Data-Driven Worker | `rebalance/cloudflare/` (`workers-rs` embedding `config/markets.json` for `/api/live`, R2 `/api/db`, auth gate, `wrangler.toml`). |
+| **Phase 3** | Data-Driven Worker (superseded by Phase 13) | `rebalance/cloudflare/` (`workers-rs` embedding `config/markets.json` for `/api/live`, R2 `/api/db`, auth gate, `wrangler.toml`). |
 | **Phase 4** | Modular Multi-Market UI | Split `public/index.html` + `public/js/*.js` + `public/i18n/{locales,en,th}.json`, featuring the unified `Rebalance` workspace, i18n Type/Region/Market selectors (`Fund`/`TH`, `Fund`/`US`, `Crypto`/`Global`), `Offline/Online` toggle, `Signal-Driven`/`Calendar` modes, and dev auto-reload. |
 | **Phase 5** | Docs, Verification & Cutover | `rebalance/README.md`, full verification pass, R2 `--remote` & `wrangler deploy` testing before retiring v1 `quant_app/` and legacy CLIs. |
 | **Phase 6** | Unify Workspace & Drop RMF | Single `Rebalance` workspace covering both `daily_markets[]` and `crypto_markets[]`; remove RMF/alt-code (`alt_id`, `use_alt_codes`, `allow_alt_code_toggle`) from `markets.json`, Rust engine, UI and i18n; update this SPEC and re-run all four verification gates. |
@@ -330,3 +331,4 @@ Phases 1-12 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 10** | FX / Display-Currency Refresh Fix | FX chip and display-currency switch live-refresh every converted amount: results panels, equity-curve axis, and SQLite Search prices (USD-native symbols, except `THB=X` quoted in THB). |
 | **Phase 11** | FX Refresh for Engine-Built Strings | `action_summary` amounts and benchmark fee notes are re-decoded in JS with display-currency amounts (`decodeAction` + token overrides); add the multiline `eng.*.actionItem` / `eng.*.bhNoteFees` i18n keys and make the UI gate catch multiline engine keys. |
 | **Phase 12** | FX Equivalent Line | The Final Equity KPI shows the opposite-currency equivalent converted with the header FX multiplier (`fmtOther`), so editing the FX chip visibly rescales an equivalent amount in every display mode. |
+| **Phase 13** | Cloudflare Worker in JavaScript | Replace the Rust `workers-rs` worker with a dependency-free JS worker (`src/index.js`): same `/api/db` (R2 + ETag), config-driven `/api/live`, HMAC cookie auth (`QUANT_PASS`/`AUTH_SECRET`), ASSETS serving; delete `cloudflare/Cargo.*` and `src/lib.rs`; `wrangler.toml` drops the `worker-build` command. Engine WASM stays Rust. Re-run all verification gates. |

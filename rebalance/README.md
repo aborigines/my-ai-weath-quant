@@ -14,7 +14,7 @@ v2 coexists with v1 `quant_app/` on `main`. The legacy Python DuckDB CLIs
 | Config (single source of truth) | `config/markets.json` | Markets, assets, cash options, fees, FX, presets. Adding a market = entry here + i18n keys + data sync. |
 | Data pipeline | `prep-data/` | `scripts/sync-sqlite.py` (stdlib only) builds a deduplicated `quant.sqlite` (`schema_version = 2`, no `lake` column). `sync-r2.ps1` / `.sh` wrap the build and optional R2 upload. |
 | Rust WASM engine | `engine-wasm/` | Unified config-driven `engine-daily.rs` (TH fund + US ETF) and spot-only `engine-crypto.rs` (4H, no leverage/liquidation). Raw-buffer ABI: `runDaily` / `runCrypto`. |
-| Worker | `cloudflare/` | workers-rs: `/api/db` (R2 stream + ETag), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes), optional HMAC auth, static assets. |
+| Worker | `cloudflare/` | dependency-free JavaScript (`src/index.js`): `/api/db` (R2 stream + ETag), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes), optional HMAC cookie auth, static assets. |
 | Frontend | `cloudflare/public/` | Vanilla ESM modules (`js/`), Tailwind v4 + DaisyUI v5, EN/TH i18n (1:1 keys). One unified `Rebalance` workspace covering all `daily_markets[]` + `crypto_markets[]`, plus `SQLite Search`. No RMF/alt-code mode. Offline-first (IndexedDB-cached DB), Online live overlay on demand. |
 
 Currency symbols are stored once: shared tickers (`SGOV`, `SHLD`, `XLE`, `THB=X`, …)
