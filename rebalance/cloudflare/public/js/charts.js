@@ -57,7 +57,7 @@ function curveSvg(curve, t, lead, fmtAxis, nativeCurrency) {
     <line id="hover-line" x1="0" y1="${PT}" x2="0" y2="${H - PB}" style="stroke:var(--color-primary)" stroke-width="1.2" opacity="0.7" visibility="hidden"/>
     <circle id="hover-dot" cx="0" cy="0" r="4.2" style="fill:var(--color-success); stroke:var(--color-base-100)" stroke-width="2" visibility="hidden"/>
   </svg>
-  <div class="mono-num flex justify-between text-[11px] text-base-content/60" style="padding-left:8%">
+  <div class="mono-num flex justify-between text-xs text-base-content/60" style="padding-left:8%">
     <span>${escapeHtml(curve[0].label || '')}</span><span>${escapeHtml(curve[Math.floor(curve.length / 2)].label || '')}</span><span>${escapeHtml(curve[curve.length - 1].label || '')}</span>
   </div>`;
 }
@@ -145,7 +145,7 @@ export function renderResults(container, response, ctx) {
     .join('');
 
   const benchRows = [...(response.benchmarks || [])]
-    .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-[11px] font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note, feeOverrides))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
+    .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-xs font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note, feeOverrides))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
     .join('');
 
   const monthlyRaw = Array.isArray(response.monthly_switches) ? response.monthly_switches : [];
@@ -260,9 +260,9 @@ export function renderResults(container, response, ctx) {
           ${escapeHtml(t('chart.leadToggle'))}
         </label>
       </div>
-      <div id="rq-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-base-content/70 mb-1">${legendHtml(true)}</div>
+      <div id="rq-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70 mb-1">${legendHtml(true)}</div>
       <div id="rq-curve">${curveSvg(response.curve, t, lead, fmtAxis, response.currency)}</div>
-      <div id="hover-readout" class="mono-num text-[11px] text-base-content/60 h-4 mt-1">${escapeHtml(t('chart.hoverHint'))}</div>
+      <div id="hover-readout" class="mono-num text-xs text-base-content/60 h-4 mt-1">${escapeHtml(t('chart.hoverHint'))}</div>
     </div>
 
     <div class="grid lg:grid-cols-2 gap-2 items-start">

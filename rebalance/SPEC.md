@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-33 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-34 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -304,7 +304,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 - **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js CDN (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
 - **Naming Convention (`kebab-case`):** Use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, Cargo package names, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs` mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` inside Rust only for module/symbol identifiers (`mod engine_daily;`) or existing legacy v1 paths.
-- **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`. **DaisyUI-first styling:** always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`).
+- **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`. **DaisyUI-first styling:** always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`). **Responsive/mobile-first:** below `lg` controls stack above results full-width; no horizontal page overflow at any width (wide content scrolls in-card); touch targets at least 40px on coarse pointers; text at least 12px (fixed-size badge glyphs exempt); no hover-only actions — everything must work by tap/click; verify at mobile width and desktop.
 - **Required Verification Gates Before Any Commit:**
   1. `cd rebalance/cloudflare; cargo check --target wasm32-unknown-unknown` → `0` errors.
   2. `cd rebalance; .\engine-wasm\build-wasm.ps1` → builds `cloudflare/public/quant-wasm.wasm`.
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–33)
+## 9. Implementation Roadmap (Phases 1–34)
 
-Phases 1-33 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-34 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -352,3 +352,4 @@ Phases 1-33 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 31** | DaisyUI-First Ground Rule | Record the standing rule in `AGENTS.md`, this SPEC (§8), and the `frontend-ui` agent guide: DaisyUI defaults first, custom CSS layout-only, no hardcoded colors (gate-enforced). |
 | **Phase 32** | Banner/KPI Readability | Solid DaisyUI badges in the decision banner (no washed-out soft variants), larger/darker KPI labels and allocation text, bolder action line, and no duplicated cash badge in the allocation heading. |
 | **Phase 33** | Mobile / Responsive Layout | Below `lg` the dashboard stacks controls above results at full width (sticky/scrolling aside only on desktop), tables keep a readable minimum width and scroll horizontally inside their cards, and the equity chart scales by width on small screens. |
+| **Phase 34** | Responsive/Mobile Ground Rule | Record the mobile-first ground rule in `AGENTS.md`, this SPEC (§8), and the `frontend-ui` agent guide; compliance sweep: label text raised to >=12px, coarse-pointer touch targets >=40px, and tap-friendly basket reorder buttons (move left/right) so ordering works without drag-and-drop. |

@@ -53,6 +53,20 @@
         height: auto;
       }
     }
+    @media (pointer: coarse) {
+      .btn-sm,
+      .select-sm,
+      .input-sm {
+        min-height: 2.5rem;
+      }
+      [data-basket-chip] {
+        min-height: 2.5rem;
+      }
+      [data-chip-move] {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+      }
+    }
     #rq-curve {
       min-height: 245px;
     }
@@ -110,9 +124,9 @@
           <option value="th">TH</option>
         </select>
         <label class="flex items-center gap-1 rounded-lg border border-base-300 bg-base-100 px-2 h-8">
-          <span class="text-[11px] font-bold text-base-content/70">1$ =</span>
+          <span class="text-xs font-bold text-base-content/70">1$ =</span>
           <input id="nav-fx" type="number" step="0.01" min="1" class="w-16 bg-transparent text-sm font-bold outline-none mono-num" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
-          <span class="text-[11px] font-bold text-base-content/70">฿</span>
+          <span class="text-xs font-bold text-base-content/70">฿</span>
         </label>
         <select id="nav-currency" class="select select-sm select-bordered font-semibold" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
           <option value="USD">USD</option>
@@ -130,7 +144,7 @@
   <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-3 grid gap-3 items-start lg:grid-cols-[340px_minmax(0,1fr)]">
     <aside id="controls-bar" class="card bg-base-100 border border-base-300 shadow-sm p-3 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">
       <div id="controls-root"></div>
-      <div class="text-[11px] text-base-content/60 border-t border-base-300 mt-3 pt-2 flex flex-col gap-0.5">
+      <div class="text-xs text-base-content/60 border-t border-base-300 mt-3 pt-2 flex flex-col gap-0.5">
         <span id="run-status">…</span>
         <span id="sys-info" class="mono-num">…</span>
       </div>

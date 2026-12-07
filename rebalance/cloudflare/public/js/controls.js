@@ -96,6 +96,7 @@ export function renderControls(container, ctx) {
   const CHIP_BASE = 'cursor-grab select-none rounded-lg border px-2 py-1 text-xs font-semibold';
   const CHIP_ON = 'border-primary bg-primary text-primary-content';
   const CHIP_OFF = 'border-base-300 bg-base-100 text-base-content/60';
+  const totalSelected = assetIds.filter((id) => selected.has(id)).length;
   let selSeq = 0;
   const chips = orderedChips
     .map((id) => {
@@ -106,7 +107,7 @@ export function renderControls(container, ctx) {
       const role = asset.role_key ? t(asset.role_key) : '';
       return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
         class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
-        <span data-chip-num class="rq-seq mr-1 bg-base-100 text-base-content ring-2 ring-primary ring-inset ${isSel ? '' : 'hidden'}">${seq}</span> ${escapeHtml(id)}${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
+        <span data-chip-num class="rq-seq mr-1 bg-base-100 text-base-content ring-2 ring-primary ring-inset ${isSel ? '' : 'hidden'}">${seq}</span> ${escapeHtml(id)}<span data-chip-moves class="inline-flex items-center ml-1 ${isSel ? '' : 'hidden'}"><button type="button" data-chip-move="-1" class="btn btn-xs btn-ghost p-0 w-5 h-5 min-h-5" aria-label="Move left" ${isSel && seq > 1 ? '' : 'disabled'}>‹</button><button type="button" data-chip-move="1" class="btn btn-xs btn-ghost p-0 w-5 h-5 min-h-5" aria-label="Move right" ${isSel && seq < totalSelected ? '' : 'disabled'}>›</button></span>${role ? `<span class="block text-xs font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
       </div>`;
     })
     .join('');
@@ -124,37 +125,37 @@ export function renderControls(container, ctx) {
   container.innerHTML = `
     <div class="flex flex-col gap-3">
       <label class="flex flex-col gap-1 min-w-0">
-        <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>
+        <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>
         <select id="rq-market" class="select select-sm select-bordered w-full font-semibold">${marketOptions}</select>
       </label>
-      <p class="text-[11px] text-base-content/60 -mt-1">${escapeHtml(t(market.desc_key))}</p>
+      <p class="text-xs text-base-content/60 -mt-1">${escapeHtml(t(market.desc_key))}</p>
 
       <div class="flex flex-col gap-1">
-        <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('ctrl.presets'))}</span>
+        <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.presets'))}</span>
         <div class="flex flex-wrap gap-1.5">${presetButtons}</div>
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('ctrl.basket'))}</span>
+        <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.basket'))}</span>
         <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
-        <span class="text-[10px] text-base-content/50">${escapeHtml(t('ctrl.basketHint'))}</span>
+        <span class="text-xs text-base-content/50">${escapeHtml(t('ctrl.basketHint'))}</span>
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('ctrl.triggerMode'))}</span>
+        <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('ctrl.triggerMode'))}</span>
         <div class="join w-full" role="group">
           <button type="button" data-trig="signal" class="btn btn-sm join-item flex-1 ${trig === 'signal' ? 'btn-primary' : 'btn-outline'}">${escapeHtml(t('ctrl.trigSignal'))}</button>
           <button type="button" data-trig="calendar" class="btn btn-sm join-item flex-1 ${trig === 'calendar' ? 'btn-primary' : 'btn-outline'}">${escapeHtml(t('ctrl.trigCalendar'))}</button>
         </div>
         <div id="rq-trig-signal-fields" class="${trig === 'signal' ? '' : 'hidden'}">
           <label class="flex flex-col gap-1 min-w-0 mt-1">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.signalBuffer'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.signalBuffer'))}</span>
             <input id="rq-buffer" type="number" step="0.5" min="0" max="25" value="${settings.signal_buffer_pct}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
         </div>
         <div id="rq-trig-calendar-fields" class="${trig === 'calendar' ? '' : 'hidden'}">
           <label class="flex flex-col gap-1 min-w-0 mt-1">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.rebalDays'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.rebalDays'))}</span>
             <input id="rq-rebal" type="number" step="1" min="1" max="365" value="${settings.rebal_days}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
         </div>
@@ -162,19 +163,19 @@ export function renderControls(container, ctx) {
 
       <div class="grid grid-cols-2 gap-2">
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))}</span>
+          <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.capital'))}</span>
           <input id="rq-capital" type="number" step="any" min="10" value="${settings.capital}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</span>
+          <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.topK'))}</span>
           <select id="rq-topk" class="select select-sm select-bordered w-full font-semibold">${topKOptions}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>
+          <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>
           <select id="rq-cash" class="select select-sm select-bordered w-full font-semibold">${cashOptions}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0 col-span-2">
-          <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.orderMode'))}</span>
+          <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.orderMode'))}</span>
           <select id="rq-order" class="select select-sm select-bordered w-full font-semibold">
             <option value="momentum" ${settings.order_mode === 'momentum' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderMomentum'))}</option>
             <option value="startfirst" ${settings.order_mode === 'startfirst' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderStartFirst'))}</option>
@@ -187,28 +188,28 @@ export function renderControls(container, ctx) {
         <summary class="text-xs font-semibold cursor-pointer">${escapeHtml(t('ctrl.advanced'))}</summary>
         <div class="grid grid-cols-2 gap-2 mt-2">
           <label class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.startYm'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.startYm'))}</span>
             <input id="rq-start" type="text" placeholder="YYYY-MM" value="${escapeHtml(settings.start_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.endYm'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.endYm'))}</span>
             <input id="rq-end" type="text" placeholder="YYYY-MM" value="${escapeHtml(settings.end_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.monthlyDca'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.monthlyDca'))}</span>
             <input id="rq-dca" type="number" step="any" min="0" value="${settings.monthly_dca}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           ${market.allow_fee_override === false ? '' : `
           <label class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.buyFee'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.buyFee'))}</span>
             <input id="rq-buyfee" type="number" step="0.0005" min="0" value="${settings.buy_fee}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.sellFee'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.sellFee'))}</span>
             <input id="rq-sellfee" type="number" step="0.0005" min="0" value="${settings.sell_fee}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.mgmtFee'))}</span>
+            <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.mgmtFee'))}</span>
             <input id="rq-mgmtfee" type="number" step="0.0005" min="0" value="${settings.mgmt_fee_yr}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>`}
         </div>
@@ -255,14 +256,23 @@ export function renderControls(container, ctx) {
     // controls rebuild) so toggling/reordering never flashes the panel.
     const basket = container.querySelector('#rq-basket');
     const renumberBasket = () => {
+      const allChips = [...(basket?.querySelectorAll('[data-basket-chip]') || [])];
+      const totalSelectedNow = allChips.filter((c) => c.dataset.selected === '1').length;
       let n = 0;
-      basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {
+      allChips.forEach((chip) => {
         const isSel = chip.dataset.selected === '1';
         if (isSel) n += 1;
         const numEl = chip.querySelector('[data-chip-num]');
         if (numEl) {
           numEl.textContent = `${n}`;
           numEl.classList.toggle('hidden', !isSel);
+        }
+        const moves = chip.querySelector('[data-chip-moves]');
+        if (moves) {
+          moves.classList.toggle('hidden', !isSel);
+          const [leftBtn, rightBtn] = moves.querySelectorAll('[data-chip-move]');
+          if (leftBtn) leftBtn.disabled = !(isSel && n > 1);
+          if (rightBtn) rightBtn.disabled = !(isSel && n < totalSelectedNow);
         }
       });
       const topkSel = container.querySelector('#rq-topk');
@@ -275,8 +285,29 @@ export function renderControls(container, ctx) {
       }
     };
     let dragId = null;
+    basket?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-chip-move]');
+      if (!btn || btn.disabled) return;
+      const chip = btn.closest('[data-basket-chip]');
+      if (!chip || !basket.contains(chip)) return;
+      const dir = Number(btn.dataset.chipMove);
+      const chips = [...basket.querySelectorAll('[data-basket-chip]')];
+      const idx = chips.indexOf(chip);
+      let target = null;
+      if (dir < 0) {
+        for (let i = idx - 1; i >= 0; i--) { if (chips[i].dataset.selected === '1') { target = chips[i]; break; } }
+      } else {
+        for (let i = idx + 1; i < chips.length; i++) { if (chips[i].dataset.selected === '1') { target = chips[i]; break; } }
+      }
+      if (!target) return;
+      if (dir < 0) basket.insertBefore(chip, target);
+      else basket.insertBefore(chip, target.nextSibling);
+      renumberBasket();
+      fireChange();
+    });
     basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {
-      chip.addEventListener('click', () => {
+      chip.addEventListener('click', (e) => {
+        if (e.target.closest('[data-chip-move]')) return;
         chip.dataset.selected = chip.dataset.selected === '1' ? '0' : '1';
         chip.className = `${CHIP_BASE} ${chip.dataset.selected === '1' ? CHIP_ON : CHIP_OFF}`;
         renumberBasket();

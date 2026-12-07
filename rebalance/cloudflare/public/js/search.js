@@ -24,7 +24,7 @@ function tableHtml(columns, rows, t, formatCell) {
   const body = shown
     .map((r) => `<tr>${r.map((c, ci) => `<td class="mono-num">${escapeHtml(formatCell ? formatCell(columns[ci], c) : fmtCell(c))}</td>`).join('')}</tr>`)
     .join('');
-  return `<div class="text-[11px] text-base-content/60 mb-1">${escapeHtml(t('sql.showFirst', { n: shown.length }))}</div>
+  return `<div class="text-xs text-base-content/60 mb-1">${escapeHtml(t('sql.showFirst', { n: shown.length }))}</div>
     <div class="rq-scroll5 overflow-auto"><table class="table table-xs table-pin-rows w-full min-w-[34rem]"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
@@ -46,19 +46,19 @@ export function renderSearch(container, ctx) {
       <h3 class="text-sm font-extrabold">${escapeHtml(t('search.title'))}</h3>
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 items-end">
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.symbol'))}</span>
+          <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.symbol'))}</span>
           <select id="sq-symbol" class="select select-sm select-bordered w-full font-semibold">${options}</select>
         </label>
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.from'))}</span>
+          <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.from'))}</span>
           <input id="sq-from" type="date" value="${escapeHtml(state.from)}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.to'))}</span>
+          <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.to'))}</span>
           <input id="sq-to" type="date" value="${escapeHtml(state.to)}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
         </label>
         <label class="flex flex-col gap-1 min-w-0">
-          <span class="text-[11px] font-semibold text-base-content/70">${escapeHtml(t('search.limit'))}</span>
+          <span class="text-xs font-semibold text-base-content/70">${escapeHtml(t('search.limit'))}</span>
           <select id="sq-limit" class="select select-sm select-bordered w-full font-semibold">
             ${[50, 100, 200, 500].map((n) => `<option value="${n}" ${state.limit === n ? 'selected' : ''}>${n}</option>`).join('')}
           </select>
@@ -103,14 +103,14 @@ export function renderSearch(container, ctx) {
         rangeHtml = `${fmtCell(oldest[dateIdx])} → ${fmtCell(latest[dateIdx])}`;
       }
       const card = (label, value) =>
-        `<div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-[11px] font-semibold text-base-content/60 truncate">${escapeHtml(label)}</div><div class="kpi-val text-lg font-extrabold mt-0.5 truncate">${escapeHtml(value)}</div></div>`;
+        `<div class="card bg-base-100 border border-base-300 shadow-sm p-3"><div class="text-xs font-semibold text-base-content/60 truncate">${escapeHtml(label)}</div><div class="kpi-val text-lg font-extrabold mt-0.5 truncate">${escapeHtml(value)}</div></div>`;
       if (kpis) {
         const symType = res.kind === 'crypto' ? 'crypto_bars' : 'daily_bars';
         kpis.innerHTML = card(t('search.symbol'), `${state.symbol} (${symType})`) + card(t('search.rangeChange'), changeHtml) + card(t('search.latest'), latestHtml);
       }
       const priceColumns = new Set(['open', 'high', 'low', 'close', 'adj_close']);
       const formatCell = fmtPrice ? (col, val) => (priceColumns.has(col) && Number.isFinite(Number(val)) ? fmtPrice(val, state.symbol) : fmtCell(val)) : null;
-      if (out) out.innerHTML = tableHtml(res.columns, res.rows, t, formatCell) + (rangeHtml !== '-' ? `<div class="text-[11px] text-base-content/60 mt-1">${escapeHtml(t('sql.kpiRange'))}: ${escapeHtml(rangeHtml)}</div>` : '');
+      if (out) out.innerHTML = tableHtml(res.columns, res.rows, t, formatCell) + (rangeHtml !== '-' ? `<div class="text-xs text-base-content/60 mt-1">${escapeHtml(t('sql.kpiRange'))}: ${escapeHtml(rangeHtml)}</div>` : '');
     } catch (err) {
       if (out) out.innerHTML = `<div class="alert alert-error alert-soft text-xs">${escapeHtml(err.message || String(err))}</div>`;
     }
