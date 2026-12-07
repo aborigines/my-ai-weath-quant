@@ -170,6 +170,5 @@
   "ctrl.advancedInfo": "Period restricts the backtest range. Monthly DCA adds cash every month (invested at the next rebalance or signal switch). Fee overrides replace the engine fallbacks for assets without their own fee.",
   "ctrl.cash": "Cash",
   "eng.wx.roleMmf": "THB Money Market",
-  "eng.etf.roleSgov": "T-Bill (SGOV)",
-  "ctrl.clear": "Clear"
+  "eng.etf.roleSgov": "T-Bill (SGOV)"
 }

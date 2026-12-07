@@ -20,6 +20,8 @@ You are the Frontend & UX engineer for `rebalance/cloudflare/public/`.
 ## Ground Rules (from `rebalance/SPEC.md`, `AGENTS.md`, `GEMINI.md`)
 - Use `kebab-case` (`-`) for filenames and UTF-8 (no BOM, LF) for all source/JSON files.
 - **Unified Workspace:** One `Rebalance` workspace covers every market in `markets.json` (`daily_markets[]` + `crypto_markets[]`) behind the same layout and Core Settings (`Initial Capital`, `Top-K`, `Trigger Mode`, `Switch Buffer %` / `Rebalance Days`, `Cash Park`), KPI grid (`Switches / Fees`), charts, and tables. No Margin/Leverage controls, no Daily Target, no RMF mode.
+- **Trigger Mode ↔ Advanced:** Selecting `Calendar` auto-opens the Advanced `<details>`; selecting `Signal-Driven` folds it — only on an actual mode switch (guard with `modeChanged`), so re-tapping the active mode never fights a manually opened Advanced. Initial render derives open state from the saved trigger mode.
+- **Asset-id Renames:** Mirror any asset `id` rename in both `markets.json` copies (`config/` + `cloudflare/public/config/`, kept identical) and the SPEC §3 snippet, and migrate cookie-saved baskets via a legacy alias in `sanitizeSettings()` (`state.js`).
 - **i18n Regions/Markets:** Render localized Region/Market selectors (`TH`, `US`, `Global`) from `markets.json` (`region_key`, `name_key`, `desc_key`) and `i18n/*.json`.
 - **Offline-First:** Always boot in `Offline` mode; only call `/api/live` when the user selects `Online`, with graceful fallback to `Offline` DB on error.
 - **Charts — Apache ECharts:** Render every chart with Apache ECharts (CDN, SRI-pinned in `index.html`), colored from DaisyUI theme tokens read at render time. Never hand-roll SVG/canvas chart drawing.

@@ -105,7 +105,9 @@ function sanitizeSettings(market, raw) {
   base.end_ym = typeof raw.end_ym === 'string' ? raw.end_ym : '';
   base.monthly_dca = Math.max(0, num(raw.monthly_dca, 0));
   if (Array.isArray(raw.assets)) {
-    const picked = [...new Set(raw.assets.filter((id) => validIds.has(id)))];
+    // TLUSHD was renamed to its full fund code TLUSHD-UH; migrate saved baskets.
+    const LEGACY_ASSET_ALIASES = { TLUSHD: 'TLUSHD-UH' };
+    const picked = [...new Set(raw.assets.map((id) => LEGACY_ASSET_ALIASES[id] || id).filter((id) => validIds.has(id)))];
     base.assets = picked;
   }
   if (Array.isArray(raw.deposits)) {

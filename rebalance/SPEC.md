@@ -152,7 +152,7 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/index.js` via static JSON impo
         { "id": "ONE-GOLD-X-UH", "data_symbol": "GLDM", "role_key": "eng.wx.roleGold", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": true, "note_key": "eng.wx.noteOneam" },
         { "id": "TLDEFENSE", "data_symbol": "SHLD", "role_key": "eng.wx.roleDefense", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.daily.noteSwitchFund" },
         { "id": "SCBSEMI(A)", "data_symbol": "SMH", "role_key": "eng.wx.roleSemi", "buy_fee": 0.0107, "sell_fee": 0.0, "drag_yr": 0.0116, "defensive": false, "note_key": "eng.wx.noteScbam" },
-        { "id": "TLUSHD", "data_symbol": "SCHD", "role_key": "eng.wx.roleHighDiv", "buy_fee": 0.01, "sell_fee": 0.0, "drag_yr": 0.0148, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLUSHD-UH", "data_symbol": "SCHD", "role_key": "eng.wx.roleHighDiv", "buy_fee": 0.01, "sell_fee": 0.0, "drag_yr": 0.0148, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
         { "id": "TUSTREASURY", "data_symbol": "GOVT", "role_key": "eng.wx.roleTreasury", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.wx.noteTisco" },
         { "id": "KT-ENERGY", "data_symbol": "XLE", "role_key": "eng.wx.roleEnergy", "buy_fee": 0.015, "sell_fee": 0.0, "drag_yr": 0.0156, "defensive": true, "note_key": "eng.wx.noteKtam" },
         { "id": "TLUSGOV", "data_symbol": "SGOV", "role_key": "eng.daily.hurdleRole", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0015, "defensive": true, "note_key": "eng.daily.noteUsgov" },
@@ -291,7 +291,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 2. **Unified Controls & Localized Type/Region/Market Selector:**
    - All markets share the exact same UI pipeline and Core Settings layout: **Type / Region / Market Selector** → **Top-K Basket (Draggable & Tap-Reorderable)** → **Trigger Mode (`Signal-Driven` + `Switch Buffer %` or `Calendar` + `Rebalance Days`)** → **`Initial Capital`, `Top-K`, `Cash Park`**, plus **Advanced (`Period` / `Monthly DCA` / `Fee Overrides`)** (no Strategy Presets block, no Margin/Leverage dropdown, no RMF/alt-code toggle, and no status footer under the controls aside).
    - `Initial Capital` and `Monthly DCA` are entered in the active display currency (`$` / `฿`) and converted to the market's native currency using the header FX rate before invoking the WASM engine.
-   - Selecting **`Calendar`** trigger mode automatically expands the **Advanced** section (and renders it expanded when loading a saved Calendar configuration).
+   - Selecting **`Calendar`** trigger mode automatically expands the **Advanced** section (and renders it expanded when loading a saved Calendar configuration); selecting **`Signal-Driven`** folds it. The open/fold only applies on an actual mode switch — re-tapping the already-active mode leaves a manually toggled Advanced section as-is.
    - Every labeled control group places a proportional `(i)` info button (`ghost`, `text-base-content`) immediately beside its label (`gap-1`) that opens one shared DaisyUI modal with localized help text from `i18n/{en,th}.json` (including option notes for `Cash Park` and descriptions for each market).
    - Regions and markets (`TH`, `US`, `Global`, etc.) are grouped and labeled dynamically from `config/markets.json` (`region_key`, `name_key`; `desc_key` text appears in the Market info modal) via `i18n/{en,th}.json` — switching `EN ↔ TH` immediately updates all region and market names (e.g., `TH • Thai Fund`, `US • US ETF`, `Global • Crypto 4H`, localized via `name_key` / `region_key`).
    - Persists one active market ID (`activeMarket.rebalance`) and per-market settings inside the `rq_v2_sim` cookie (`markets[marketId]`); old `activeMarket.fund`/`.crypto` cookies are migrated to `activeMarket.rebalance`.
@@ -313,6 +313,8 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 - **DaisyUI-First Styling:** Always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`). **Charts — Apache ECharts:** every chart uses Apache ECharts (CDN, SRI-pinned), themed from DaisyUI tokens read at render time; no hand-rolled SVG/canvas chart code.
 - **Icons & Info-on-Demand:** Inline SVG from Flowbite Icons (outline set, `currentColor`) only — no text-glyph icons or hand-drawn paths. Every labeled control group carries an info button immediately beside its label that opens one shared DaisyUI modal with localized explanation text (copy from i18n keys, never hardcoded text).
 - **Responsive & Mobile-First:** Below `lg` controls stack above results full-width and header controls form one horizontally scrollable row; no horizontal page overflow at any width (wide content scrolls in-card); touch targets at least 40px on coarse pointers; text at least 12px (fixed-size badge glyphs exempt); no hover-only actions — everything must work by tap/click; verify at mobile width and desktop.
+- **Trigger Mode ↔ Advanced:** Selecting `Calendar` auto-opens the Advanced section and selecting `Signal-Driven` folds it — but only when the trigger mode actually changes; re-tapping the active mode must not fight a manually toggled `<details>`. Initial render derives the open state from the saved trigger mode.
+- **Asset-id Renames (`markets.json`):** When renaming an asset `id`, update both identical copies (`config/markets.json` + `cloudflare/public/config/markets.json`) and the SPEC §3 snippet together, and add a legacy alias in `sanitizeSettings()` (`state.js`) so cookie-saved baskets migrate instead of silently dropping the asset. Keep `data_symbol`/fees unchanged unless the rename is meant to change them.
 - **Required Verification Gates Before Any Commit:**
   1. `cd rebalance/engine-wasm; cargo check --target wasm32-unknown-unknown` → `0` errors (and `node --check rebalance/cloudflare/src/index.js`).
   2. `cd rebalance; .\engine-wasm\build-wasm.ps1` → builds `cloudflare/public/quant-wasm.wasm`.
@@ -323,7 +325,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ## 9. Implementation Status & Changelog
 
-Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–55 committed incrementally on `feat/rebalance-build`, not yet pushed or merged to `main`).
+Phases 1–66 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–66 committed incrementally on `feat/rebalance-build`, not yet pushed or merged to `main`).
 
 - **Current Scope:** Unified `Rebalance` workspace + `SQLite Search`, config-driven `config/markets.json`, deduplicated `quant.sqlite` (`schema_version = 2`), unified Rust WASM `engine-daily.rs` + Spot-only `engine-crypto.rs`, dependency-free JS Cloudflare Worker (`cloudflare/src/index.js`), and DaisyUI v5 / Flowbite / mobile-first frontend UI.
-- **Full Phase History (Phases 1–54):** See [CHANGELOG.md](./CHANGELOG.md).
+- **Full Phase History (Phases 1–66):** See [CHANGELOG.md](./CHANGELOG.md).

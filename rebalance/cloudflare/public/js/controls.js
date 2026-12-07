@@ -106,8 +106,6 @@ export function renderControls(container, ctx) {
 
   const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
   const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-circle btn-ghost p-0 w-5 h-5 min-h-5 shrink-0 text-base-content/60" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
-  const CLEAR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="M6 18L17.94 6M18 18L6.06 6"/></svg>';
-  const clearBtn = (inputId, hasValue) => `<button type="button" data-clear-for="${inputId}" class="btn btn-xs btn-ghost btn-circle p-0 w-6 h-6 min-h-6 absolute right-1 top-1/2 -translate-y-1/2 text-base-content/60 ${hasValue ? '' : 'hidden'}" aria-label="${escapeHtml(t('ctrl.clear'))}">${CLEAR_ICON}</button>`;
 
   container.innerHTML = `
     <div class="flex flex-col gap-3">
@@ -165,17 +163,11 @@ export function renderControls(container, ctx) {
         <div class="grid grid-cols-2 gap-2 mt-2">
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.startYm'))}</span>
-            <div class="relative">
-              <input id="rq-start" type="month" value="${escapeHtml(settings.start_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold pr-9" />
-              ${clearBtn('rq-start', settings.start_ym)}
-            </div>
+            <input id="rq-start" type="month" value="${escapeHtml(settings.start_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.endYm'))}</span>
-            <div class="relative">
-              <input id="rq-end" type="month" value="${escapeHtml(settings.end_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold pr-9" />
-              ${clearBtn('rq-end', settings.end_ym)}
-            </div>
+            <input id="rq-end" type="month" value="${escapeHtml(settings.end_ym || '')}" class="input input-sm input-bordered w-full bg-base-100 font-semibold" />
           </label>
           <label class="flex flex-col gap-1 min-w-0">
             <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.monthlyDca'))}</span>
@@ -245,11 +237,10 @@ export function renderControls(container, ctx) {
     });
     container.querySelectorAll('[data-trig]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const modeChanged = container.dataset.triggerMode !== btn.dataset.trig;
         container.dataset.triggerMode = btn.dataset.trig;
-        if (btn.dataset.trig === 'calendar') {
-          const adv = container.querySelector('#rq-advanced');
-          if (adv) adv.open = true;
-        }
+        const adv = container.querySelector('#rq-advanced');
+        if (adv && modeChanged) adv.open = btn.dataset.trig === 'calendar';
         container.querySelector('#rq-trig-signal-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'signal');
         container.querySelector('#rq-trig-calendar-fields')?.classList.toggle('hidden', btn.dataset.trig !== 'calendar');
         container.querySelectorAll('[data-trig]').forEach((b) => {
@@ -262,20 +253,8 @@ export function renderControls(container, ctx) {
     });
 
 
-    container.addEventListener('click', (e) => {
-      const clear = e.target.closest('[data-clear-for]');
-      if (!clear) return;
-      const input = container.querySelector(`#${CSS.escape(clear.dataset.clearFor)}`);
-      if (!input) return;
-      input.value = '';
-      clear.classList.add('hidden');
-      fireChange();
-    });
     container.addEventListener('change', (e) => {
       if (e.target.closest('#rq-market, [data-trig]')) return;
-      if (e.target.id === 'rq-start' || e.target.id === 'rq-end') {
-        container.querySelector(`[data-clear-for="${CSS.escape(e.target.id)}"]`)?.classList.toggle('hidden', !e.target.value);
-      }
       fireChange();
     });
 
