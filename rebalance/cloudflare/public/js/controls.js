@@ -92,13 +92,16 @@ export function renderControls(container, ctx) {
         .join('')
     : `<span class="text-xs text-base-content/60">${escapeHtml(t('ctrl.noPresets'))}</span>`;
 
+  const CHIP_BASE = 'cursor-grab select-none rounded-lg border px-2 py-1 text-xs font-semibold';
+  const CHIP_ON = 'border-primary bg-primary text-white';
+  const CHIP_OFF = 'border-base-300 bg-base-100 text-base-content/60';
   const chips = orderedChips
     .map((id) => {
       const asset = assetById.get(id) || {};
       const isSel = selected.has(id);
       const role = asset.role_key ? t(asset.role_key) : '';
       return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
-        class="cursor-grab select-none rounded-lg border px-2 py-1 text-xs font-semibold ${isSel ? 'border-primary bg-primary/15 text-primary-content bg-primary text-white' : 'border-base-300 bg-base-100 text-base-content/60'}">
+        class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
         ${escapeHtml(id)}${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
       </div>`;
     })
@@ -247,9 +250,7 @@ export function renderControls(container, ctx) {
     basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         chip.dataset.selected = chip.dataset.selected === '1' ? '0' : '1';
-        chip.className = chip.className.replaceAll('border-primary bg-primary/15 text-primary-content bg-primary text-white', 'border-base-300 bg-base-100 text-base-content/60');
-        if (chip.dataset.selected === '1') chip.classList.add('border-primary', 'bg-primary', 'text-white');
-        else chip.classList.remove('border-primary', 'bg-primary', 'text-white');
+        chip.className = `${CHIP_BASE} ${chip.dataset.selected === '1' ? CHIP_ON : CHIP_OFF}`;
         fireChange();
       });
       chip.addEventListener('dragstart', (e) => {

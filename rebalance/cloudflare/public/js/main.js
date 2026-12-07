@@ -159,6 +159,8 @@ function activeMarket() {
 function renderControlsNow() {
   const market = activeMarket();
   if (!market || !controlsEl()) return;
+  const aside = el('controls-bar');
+  const asideScroll = aside?.scrollTop || 0;
   renderControls(controlsEl(), {
     t,
     markets,
@@ -177,6 +179,7 @@ function renderControlsNow() {
       runActive();
     }
   });
+  if (aside) aside.scrollTop = asideScroll;
 }
 
 function renderLastResults(runMs = 0) {
@@ -249,10 +252,12 @@ async function runActive() {
       ? engine.runCrypto(csv, market, query)
       : engine.runDaily(csv, market, query);
     const ms = Math.round(performance.now() - t0);
+    const pageScroll = window.scrollY;
     lastResponse = response;
     lastMarketId = market.id;
     lastTriggerMode = settings.trigger_mode;
     renderLastResults(ms);
+    window.scrollTo(0, pageScroll);
     setStatus(t('status.ready'));
     const meta = getDbMeta();
     setSysInfo(`${meta.bytes ? `${(meta.bytes / 1024 / 1024).toFixed(2)} MB` : ''} · schema v2${meta.etag ? ` · ETag ${meta.etag.slice(0, 12)}…` : ''}`);
