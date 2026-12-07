@@ -1,6 +1,6 @@
-# Rebalance Quant (v2) — Implementation Changelog (Phases 1–76)
+# Rebalance Quant (v2) — Implementation Changelog (Phases 1–77)
 
-Phases 1–76 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–76 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
+Phases 1–77 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–77 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -80,3 +80,4 @@ Phases 1–76 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 74** | Basket Chevron Up at Top-Right | The heading indicator becomes a static Flowbite `chevron-up` (pointing up in both folded and unfolded states) ordered before the folded-state preview pills, so it stays on the top row at the right edge instead of wrapping below them on narrow screens. |
 | **Phase 75** | Basket Chevron Direction by State | Top-right position from Phase 74 stays, but direction follows state again: `chevron-down` pointing down while folded, rotating 180° to point up while unfolded (`#rq-basket-details[open] .rq-basket-chevron`). |
 | **Phase 76** | Cash Label and Notes Simplified | Cash target cards show just `Cash` (no `THB —`/`USD —`/`USDT —` code prefix in `charts.js`); the cash-park/no-yield notes for THB, USD, and USDT are removed in both locales (empty `eng.daily.noteThb`/`eng.etf.noteUsd`/`eng.crypto.noteUsdt`), and Top-K info now says empty slots stay in Cash. |
+| **Phase 77** | Remove v1 and Legacy CLIs | Deleted `quant_app/` (v1 dashboard), `crypto_quant/`, and `etf_quant/` plus their agent skills (`quant-rotation-desk`, `crypto-momentum-rotation`, `etf-dual-momentum`); root README/AGENTS, `.gitignore`, and rebalance README/SPEC status updated. `wealthx_quant/` remains. |

@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-63 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-77 complete on branch `feat/rebalance-build` (not yet merged to `main`); the v1 `quant_app/` dashboard and legacy `crypto_quant/`/`etf_quant/` CLIs have been removed from the repo. The `wealthx_quant/` CLI is omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -326,7 +326,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ## 9. Implementation Status & Changelog
 
-Phases 1–76 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–76 committed incrementally on `feat/rebalance-build`, not yet pushed or merged to `main`).
+Phases 1–77 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–77 committed incrementally on `feat/rebalance-build`, not yet pushed or merged to `main`).
 
 - **Current Scope:** Unified `Rebalance` workspace + `SQLite Search`, config-driven `config/markets.json`, deduplicated `quant.sqlite` (`schema_version = 2`), unified Rust WASM `engine-daily.rs` + Spot-only `engine-crypto.rs`, dependency-free JS Cloudflare Worker (`cloudflare/src/index.js`), and DaisyUI v5 / Flowbite / mobile-first frontend UI.
-- **Full Phase History (Phases 1–76):** See [CHANGELOG.md](./CHANGELOG.md).
+- **Full Phase History (Phases 1–77):** See [CHANGELOG.md](./CHANGELOG.md).

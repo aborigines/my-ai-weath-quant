@@ -4,8 +4,7 @@ Data-driven multi-market **Rebalance Dashboard with Quant**: generates rebalance
 recommendations, momentum signals, target allocations, and fee-adjusted simulations
 for Thai funds, US ETFs, and crypto — **dashboard only (manual execution)**, 100% spot.
 
-v2 coexists with v1 `quant_app/` on `main`. The legacy Python DuckDB CLIs
-(`crypto_quant/`, `etf_quant/`, `wealthx_quant/`) are not part of v2.
+The legacy Python DuckDB CLI (`wealthx_quant/`) is not part of v2.
 
 ## Architecture
 
