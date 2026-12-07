@@ -127,9 +127,9 @@
           <option value="en">EN</option>
           <option value="th">TH</option>
         </select>
-        <label class="flex flex-none items-center gap-1 rounded-lg border border-base-300 bg-base-100 px-2 h-8">
+        <label class="flex flex-none items-center gap-1 rounded-box border border-base-300 bg-base-100 px-2.5 h-8">
           <span class="text-xs font-bold text-base-content/70">1$ =</span>
-          <input id="nav-fx" type="number" step="0.01" min="1" class="w-16 bg-transparent text-sm font-bold outline-none mono-num" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
+          <input id="nav-fx" type="number" step="0.01" min="1" class="w-14 bg-transparent text-sm font-bold outline-none mono-num text-right" data-i18n-aria="nav.fxLabel" aria-label="USD/THB rate" />
           <span class="text-xs font-bold text-base-content/70">฿</span>
         </label>
         <select id="nav-currency" class="select select-sm select-bordered font-semibold w-auto flex-none" data-i18n-aria="nav.displayCurrency" aria-label="Display currency">
@@ -145,15 +145,15 @@
     </div>
   </header>
 
-  <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-3 grid gap-3 items-start lg:grid-cols-[340px_minmax(0,1fr)]">
-    <aside id="controls-bar" class="card bg-base-100 border border-base-300 shadow-sm p-3 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">
+  <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-4 grid gap-3.5 items-start lg:grid-cols-[348px_minmax(0,1fr)]">
+    <aside id="controls-bar" class="card card-border bg-base-100 shadow-sm p-3.5 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">
       <div id="controls-root"></div>
-      <div class="text-xs text-base-content/60 border-t border-base-300 mt-3 pt-2 flex flex-col gap-0.5">
+      <div class="text-xs text-base-content/60 border-t border-base-300 mt-3 pt-2.5 flex flex-col gap-0.5">
         <span id="run-status">…</span>
         <span id="sys-info" class="mono-num">…</span>
       </div>
     </aside>
-    <section id="results-view" class="flex flex-col gap-2 min-w-0"></section>
+    <section id="results-view" class="flex flex-col gap-3 min-w-0"></section>
   </main>
 
   <section id="search-view" class="max-w-[1620px] mx-auto px-4 py-3 hidden flex-col gap-2"></section>

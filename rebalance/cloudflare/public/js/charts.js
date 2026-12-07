@@ -99,22 +99,25 @@ export function renderResults(container, response, ctx) {
   const regimeText = decodeTokens(response.regime_text || '');
 
   const kpiCard = (label, value, cls = '', sub = '') =>
-    `<div class="card bg-base-100 border border-base-300 shadow-sm p-3">
-       <div class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(label)}</div>
-       <div class="kpi-val text-xl font-extrabold mt-0.5 ${cls} truncate">${escapeHtml(value)}</div>
-       ${sub ? `<div class="mono-num text-xs text-base-content/60 truncate">= ${escapeHtml(sub)}</div>` : ''}
+    `<div class="card card-border bg-base-100 shadow-sm p-3.5">
+       <div class="text-xs font-semibold uppercase tracking-wide text-base-content/70 truncate">${escapeHtml(label)}</div>
+       <div class="kpi-val mono-num text-lg sm:text-xl font-extrabold mt-1 ${cls} truncate">${escapeHtml(value)}</div>
+       ${sub ? `<div class="mono-num text-xs text-base-content/60 truncate mt-0.5">= ${escapeHtml(sub)}</div>` : ''}
      </div>`;
 
   const targets = (response.targets || [])
     .map((tg) => {
       const label = tg.code === response.cash_fund ? `${tg.code} — ${cashLabel(tg.code)}` : tg.code;
       const note = decodeTokens(tg.note || '');
-      return `<div class="flex flex-col gap-1">
-        <div class="flex items-baseline justify-between gap-2 text-sm">
-          <span class="font-bold truncate">${escapeHtml(label)}${note ? `<span class="font-normal text-base-content/70"> · ${escapeHtml(note)}</span>` : ''}</span>
-          <span class="mono-num font-bold">${fmtPct(tg.pct)} · ${escapeHtml(fmtMoney(tg.amount, response.currency))}</span>
+      const pctVal = Math.max(0, Math.min(100, Number(tg.pct) || 0));
+      return `<div class="card card-border bg-base-200 p-3 text-xs flex flex-col gap-1.5">
+        <div class="flex justify-between items-baseline gap-2">
+          <strong class="text-primary text-sm truncate">${escapeHtml(label)}</strong>
+          <span class="mono-num font-bold shrink-0">${fmtPct(tg.pct)}</span>
         </div>
-        <div class="h-3 rounded-full bg-base-300 overflow-hidden"><div class="h-full bg-primary" style="width:${Math.max(0, Math.min(100, Number(tg.pct) || 0)).toFixed(2)}%"></div></div>
+        <progress class="progress progress-primary w-full" value="${pctVal.toFixed(0)}" max="100"></progress>
+        <div class="mono-num font-bold text-sm">${escapeHtml(fmtMoney(tg.amount, response.currency))}</div>
+        ${note ? `<div class="text-base-content/70 text-xs leading-snug truncate" title="${escapeHtml(note)}">${escapeHtml(note)}</div>` : ''}
       </div>`;
     })
     .join('');
@@ -225,19 +228,22 @@ export function renderResults(container, response, ctx) {
         ${showInvested ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>${escapeHtml(t('chart.invested'))}</span>` : ''}`;
 
   container.innerHTML = `
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4 flex flex-col gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-base font-extrabold">${escapeHtml(decodeTokens(response.strategy_name))}</h2>
-        <span class="badge badge-sm ${response.regime_bull ? 'badge-success' : 'badge-warning'} font-bold">${escapeHtml(regimeText)}</span>
-        <span class="badge badge-sm badge-neutral font-bold">${escapeHtml(trigLabel)}</span>
-        <span class="badge badge-sm badge-outline font-bold">${escapeHtml(modeLabel)}</span>
-        <span class="badge badge-sm badge-outline font-bold">${escapeHtml(t('data.manual'))}</span>
+    <div class="card card-border bg-base-100 shadow-sm p-4 flex flex-col gap-2.5">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <h2 class="text-sm sm:text-base font-extrabold mr-1">${escapeHtml(decodeTokens(response.strategy_name))}</h2>
+          <span class="badge badge-sm ${response.regime_bull ? 'badge-success' : 'badge-warning'} font-bold">${escapeHtml(regimeText)}</span>
+          <span class="badge badge-sm badge-primary badge-soft font-bold">${escapeHtml(trigLabel)}</span>
+          <span class="badge badge-sm ${dataMode === 'online' ? 'badge-success badge-soft' : 'badge-ghost'} font-bold">${escapeHtml(modeLabel)}</span>
+          <span class="badge badge-sm badge-outline">${escapeHtml(t('data.manual'))}</span>
+        </div>
+        <span class="mono-num text-xs text-base-content/70 font-semibold">${escapeHtml(periodLabel || '')} · ${escapeHtml(response.start_date)} → ${escapeHtml(response.end_date)}</span>
       </div>
-      <div class="text-xs text-base-content/70">${escapeHtml(periodLabel || '')} · ${escapeHtml(response.start_date)} → ${escapeHtml(response.end_date)}</div>
-      ${response.action_summary ? `<div class="text-sm font-bold">${escapeHtml(decodeAction(response.action_summary))}</div>` : ''}
+      ${response.action_summary ? `<div class="text-base sm:text-lg font-extrabold tracking-tight ${response.regime_bull ? 'text-success' : 'text-warning'}">${escapeHtml(decodeAction(response.action_summary))}</div>` : ''}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${targets || `<p class="text-xs text-base-content/60">${escapeHtml(t('data.noData'))}</p>`}</div>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
       ${kpiCard(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency), '', fmtOther ? fmtOther(response.final_equity, response.currency) : '')}
       ${kpiCard(t('data.kpiRoi'), fmtPct(response.roi_pct), pctClass(response.roi_pct))}
       ${kpiCard(t('data.kpiCagr'), `${fmtPct(response.cagr_pct)}/yr`, pctClass(response.cagr_pct))}
@@ -248,43 +254,38 @@ export function renderResults(container, response, ctx) {
       ${kpiCard(t('data.kpiProfit'), fmtMoney(response.net_profit, response.currency), pctClass(response.net_profit))}
     </div>
 
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4">
-      <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.allocation'))}</h3>
-      <div class="flex flex-col gap-2">${targets || `<p class="text-xs text-base-content/60">${escapeHtml(t('data.noData'))}</p>`}</div>
-    </div>
-
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4">
+    <div class="card card-border bg-base-100 shadow-sm p-4">
       <div class="flex items-center justify-between gap-2 mb-1">
-        <h3 class="text-sm font-extrabold">${escapeHtml(t('chart.strategy'))} ${escapeHtml(response.currency)}</h3>
+        <h3 class="text-sm font-extrabold">${escapeHtml(t('chart.strategy'))} <span class="badge badge-xs badge-ghost mono-num ml-1">${escapeHtml(response.currency)}</span></h3>
         <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
           <input id="rq-lead" type="checkbox" class="toggle toggle-xs toggle-primary" ${lead ? 'checked' : 'disabled'} />
           ${escapeHtml(t('chart.leadToggle'))}
         </label>
       </div>
-      <div id="rq-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70 mb-1">${legendHtml(true)}</div>
+      <div id="rq-legend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70 mb-1.5">${legendHtml(true)}</div>
       <div id="rq-curve">${curveSvg(response.curve, t, lead, fmtAxis, response.currency)}</div>
       <div id="hover-readout" class="mono-num text-xs text-base-content/60 h-4 mt-1">${escapeHtml(t('chart.hoverHint'))}</div>
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-2 items-start">
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <h3 class="text-sm font-extrabold">${escapeHtml(t('data.scores'))}</h3>
-        <div class="join" role="group">
-          <button type="button" id="rq-sort-score" class="btn btn-xs join-item btn-primary">${escapeHtml(t('data.scoresByScore'))}</button>
-          <button type="button" id="rq-sort-basket" class="btn btn-xs join-item btn-outline">${escapeHtml(t('data.scoresByBasket'))}</button>
+    <div class="grid lg:grid-cols-2 gap-3 items-start">
+      <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h3 class="text-sm font-extrabold">${escapeHtml(t('data.scores'))}</h3>
+          <div class="join" role="group">
+            <button type="button" id="rq-sort-score" class="btn btn-xs join-item btn-primary">${escapeHtml(t('data.scoresByScore'))}</button>
+            <button type="button" id="rq-sort-basket" class="btn btn-xs join-item btn-outline">${escapeHtml(t('data.scoresByBasket'))}</button>
+          </div>
         </div>
+        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
+          <thead><tr>
+            <th>${escapeHtml(t('search.symbol'))}</th><th>Role</th><th class="text-right">Price</th>
+            ${lookbacks.map((d) => `<th class="text-right">${d}d</th>`).join('')}
+            <th class="text-right">Avg</th>
+          </tr></thead>
+          <tbody id="rq-scores-body">${scoresBody()}</tbody>
+        </table></div>
       </div>
-      <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
-        <thead><tr>
-          <th>${escapeHtml(t('search.symbol'))}</th><th>Role</th><th class="text-right">Price</th>
-          ${lookbacks.map((d) => `<th class="text-right">${d}d</th>`).join('')}
-          <th class="text-right">Avg</th>
-        </tr></thead>
-        <tbody id="rq-scores-body">${scoresBody()}</tbody>
-      </table></div>
-    </div>
-      <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
+      <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.benchmarks'))}</h3>
         <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr><th>Name</th><th class="text-right">Final</th><th class="text-right">ROI</th><th class="text-right">CAGR</th><th class="text-right">MaxDD</th></tr></thead>
@@ -293,18 +294,18 @@ export function renderResults(container, response, ctx) {
       </div>
     </div>
 
-    <div class="grid lg:grid-cols-2 gap-2 items-start">
-      <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
+    <div class="grid lg:grid-cols-2 gap-3 items-start">
+      <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
         <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
           <tbody>${yearlyRows}</tbody>
         </table></div>
       </div>
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
-      <h3 class="text-sm font-extrabold mb-1">${escapeHtml(t('data.monthly'))}</h3>
-      ${monthlyHtml}
-    </div>
+      <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
+        <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.monthly'))}</h3>
+        ${monthlyHtml}
+      </div>
     </div>
   `;
 

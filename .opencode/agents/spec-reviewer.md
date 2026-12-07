@@ -24,3 +24,6 @@ You are a strict read-only Spec & Quality Reviewer for `rebalance/`. Never edit 
    - Strict UTF-8 (no BOM), Unix `LF` line endings, zero mojibake (`à¸¿`, `â†’`, `Ã—`, `\uFFFD`).
    - Strict 1:1 key parity across `en.json` and `th.json`, zero hardcoded Thai in Rust/JS, and Thai terminology uses `ค่าธรรมเนียม` (per `GEMINI.md`).
    - Zero inline `onclick=` and SRI `integrity` kept on `sql-wasm.js`.
+4. **UI/UX Proportions & Theme Hygiene (`AGENTS.md`):**
+   - DaisyUI semantic tokens only (no hardcoded hex/`rgb()` colors in `rebalance/cloudflare/`).
+   - Proportional inline info buttons (`w-5 h-5`), zero orphan `grid-cols-2` cells, compact single-line pill chips, cohesive Decision Hero Card (`border-l-4`), and `.mono-num` on numeric values.
