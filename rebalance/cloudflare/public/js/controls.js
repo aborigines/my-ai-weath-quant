@@ -23,8 +23,6 @@ export function collectSettings(container, market, settings) {
   next.signal_buffer_pct = Math.min(25, Math.max(0, numValue(get('rq-buffer'), next.signal_buffer_pct)));
   const cashEl = get('rq-cash');
   if (cashEl?.value) next.cash_fund = cashEl.value;
-  const orderEl = get('rq-order');
-  if (orderEl?.value) next.order_mode = orderEl.value;
   next.start_ym = get('rq-start')?.value?.trim() || '';
   next.end_ym = get('rq-end')?.value?.trim() || '';
   next.monthly_dca = Math.max(0, numValue(get('rq-dca'), next.monthly_dca));
@@ -173,14 +171,6 @@ export function renderControls(container, ctx) {
         <label class="flex flex-col gap-1 min-w-0">
           <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>
           <select id="rq-cash" class="select select-sm select-bordered w-full font-semibold">${cashOptions}</select>
-        </label>
-        <label class="flex flex-col gap-1 min-w-0 col-span-2">
-          <span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.orderMode'))}</span>
-          <select id="rq-order" class="select select-sm select-bordered w-full font-semibold">
-            <option value="momentum" ${settings.order_mode === 'momentum' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderMomentum'))}</option>
-            <option value="startfirst" ${settings.order_mode === 'startfirst' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderStartFirst'))}</option>
-            <option value="sequence" ${settings.order_mode === 'sequence' ? 'selected' : ''}>${escapeHtml(t('ctrl.orderSequence'))}</option>
-          </select>
         </label>
       </div>
 

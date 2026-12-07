@@ -4,11 +4,11 @@ use chrono::{DateTime, Datelike};
 use serde::Deserialize;
 
 use crate::common::{
-    build_ordered_weights, calc_cagr, calc_yearly_rows_cf, collect_held_assets,
+    calc_cagr, calc_yearly_rows_cf, collect_held_assets,
     compute_ema, compute_sma, downsample_curve, finalize_monthly_switches,
-    finite_or, i18n, normalize_ym, parse_deposit_events, parse_order_mode, parse_trigger_mode,
+    finite_or, i18n, normalize_ym, parse_deposit_events, parse_trigger_mode,
     should_signal_switch_map, sum_deposit_cash, BenchmarkRow, CryptoBar, CurvePoint, DepositAction,
-    EngineResponse, OrderMode, ScoreRow, TargetAllocation, TriggerMode,
+    EngineResponse, ScoreRow, TargetAllocation, TriggerMode,
 };
 use crate::config::{AssetConfig, CashOptionConfig, CryptoMarketConfig};
 
@@ -28,7 +28,6 @@ pub struct CryptoQuery {
     pub monthly_dca: Option<f64>,
     pub deposits: Option<String>,
     pub assets: Option<String>,
-    pub order_mode: Option<String>,
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
     pub rebal_days: Option<usize>,
@@ -321,12 +320,6 @@ pub fn run_crypto_bars(
     let monthly_dca = nonnegative(query.monthly_dca, 0.0);
     let deposit_events = parse_deposit_events(query.deposits.as_deref());
     let extra_deposits = sum_deposit_cash(&deposit_events);
-    let order_mode = parse_order_mode(
-        query
-            .order_mode
-            .as_deref()
-            .or(Some(cfg.default_order_mode.as_str())),
-    );
     let trigger_mode = parse_trigger_mode(
         query
             .trigger_mode
@@ -438,7 +431,6 @@ pub fn run_crypto_bars(
     let mut switches = 0_usize;
     let mut total_fees = 0.0_f64;
     let mut last_seen_ym = String::new();
-    let mut rebal_step = 0_usize;
     let mut eq_series: Vec<(i64, f64, f64, f64)> = Vec::with_capacity(eval_indices.len());
     let mut monthly_map: BTreeMap<String, (Vec<String>, f64)> = BTreeMap::new();
     let cash_codes: Vec<&str> = cfg.cash_options.iter().map(|cash| cash.id.as_str()).collect();
@@ -573,7 +565,6 @@ pub fn run_crypto_bars(
 
         let scheduled = (index - first_eval_idx) % rebal_bars == 0;
         let use_signal = trigger_mode == TriggerMode::Signal
-            && order_mode != OrderMode::Sequence
             && active_override.is_none();
         let signal_check = use_signal && (index - first_eval_idx) % bars_per_day == 0;
         let should_eval = (scheduled || signal_check || force_rebal) && auto_value(cash, &positions) > 10.0;
@@ -583,18 +574,8 @@ pub fn run_crypto_bars(
                 weights.insert(locked.clone(), 1.0);
                 Some(weights)
             } else {
-                let ordered = order_mode == OrderMode::Sequence
-                    || (order_mode == OrderMode::StartFirst && rebal_step == 0);
                 let mut do_switch = true;
-                let weights = if ordered {
-                    build_ordered_weights(
-                        &active_assets,
-                        top_k,
-                        rebal_step,
-                        |code| price_of(code).is_some(),
-                        &cash_fund,
-                    )
-                } else {
+                let weights = {
                     let (scores, _) = calc_scores(cfg, &close_maps, &timestamps, index, bars_per_day);
                     let bull = regime_series[index] > regime_ma[index].unwrap_or(f64::MAX);
                     let mut desired = select_weights(cfg, &scores, bull, top_k, &allowed, &cash_fund);
@@ -635,9 +616,6 @@ pub fn run_crypto_bars(
                     }
                     desired
                 };
-                if do_switch && (scheduled || use_signal || rebal_step == 0) {
-                    rebal_step += 1;
-                }
                 if do_switch {
                     Some(weights)
                 } else {

@@ -4,11 +4,11 @@ use chrono::NaiveDate;
 use serde::Deserialize;
 
 use crate::common::{
-    build_daily_rebal_dates, build_ordered_weights, calc_cagr, calc_yearly_rows_cf,
+    build_daily_rebal_dates, calc_cagr, calc_yearly_rows_cf,
     collect_held_assets, compute_ema, compute_sma, downsample_curve,
     finalize_monthly_switches, finite_or, i18n, normalize_ym, parse_deposit_events,
-    parse_order_mode, parse_trigger_mode, should_signal_switch_map, sum_deposit_cash,
-    BenchmarkRow, CurvePoint, DailyBar, DepositAction, EngineResponse, OrderMode,
+    parse_trigger_mode, should_signal_switch_map, sum_deposit_cash,
+    BenchmarkRow, CurvePoint, DailyBar, DepositAction, EngineResponse,
     ScoreRow, TargetAllocation, TriggerMode,
 };
 use crate::config::{AssetConfig, CashOptionConfig, DailyMarketConfig};
@@ -31,7 +31,6 @@ pub struct DailyQuery {
     pub monthly_dca: Option<f64>,
     pub deposits: Option<String>,
     pub assets: Option<String>,
-    pub order_mode: Option<String>,
     pub trigger_mode: Option<String>,
     pub signal_buffer_pct: Option<f64>,
     pub rebal_days: Option<usize>,
@@ -320,12 +319,6 @@ pub fn run_daily_bars(
     let monthly_dca = nonnegative(query.monthly_dca, 0.0);
     let deposit_events = parse_deposit_events(query.deposits.as_deref());
     let extra_deposits = sum_deposit_cash(&deposit_events);
-    let order_mode = parse_order_mode(
-        query
-            .order_mode
-            .as_deref()
-            .or(Some(cfg.default_order_mode.as_str())),
-    );
     let trigger_mode = parse_trigger_mode(
         query
             .trigger_mode
@@ -533,7 +526,6 @@ pub fn run_daily_bars(
     let mut last_seen_ym = String::new();
     let mut eq_series: Vec<(String, f64, f64, f64)> = Vec::with_capacity(eval_indices.len());
     let mut monthly_map: BTreeMap<String, (Vec<String>, f64)> = BTreeMap::new();
-    let mut rebal_step = 0_usize;
     let trade_threshold = if th_fund_defaults { 50.0 } else { 1.0 };
     let cash_codes: Vec<&str> = cfg.cash_options.iter().map(|cash| cash.id.as_str()).collect();
 
@@ -647,7 +639,6 @@ pub fn run_daily_bars(
 
         let scheduled = rebal_dates.contains_key(date);
         let use_signal = trigger_mode == TriggerMode::Signal
-            && order_mode != OrderMode::Sequence
             && active_override.is_none();
         let should_eval = if use_signal {
             true
@@ -665,18 +656,8 @@ pub fn run_daily_bars(
                 }
                 Some(weights)
             } else {
-                let ordered = order_mode == OrderMode::Sequence
-                    || (order_mode == OrderMode::StartFirst && rebal_step == 0);
                 let mut do_switch = true;
-                let weights = if ordered {
-                    build_ordered_weights(
-                        &active_assets,
-                        top_k,
-                        rebal_step,
-                        |code| nav_maps.get(code).and_then(|map| map.get(date)).is_some(),
-                        &cash_fund,
-                    )
-                } else {
+                let weights = {
                     let (scores, _) = calc_scores(cfg, &master_maps, &dates, index);
                     let bull = regime_series[index] > regime_ma[index].unwrap_or(f64::MAX);
                     let mut desired = select_weights(cfg, &scores, bull, top_k, &allowed, &cash_fund);
@@ -727,9 +708,6 @@ pub fn run_daily_bars(
                     }
                     desired
                 };
-                if do_switch && (scheduled || use_signal || rebal_step == 0) {
-                    rebal_step += 1;
-                }
                 if do_switch {
                     Some(weights)
                 } else {

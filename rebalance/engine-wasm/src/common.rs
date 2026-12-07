@@ -511,65 +511,6 @@ pub fn should_signal_switch_map(
     max_challenger >= min_dropped + buffer
 }
 
-#[derive(Copy, Clone, Debug, Eq, PartialEq)]
-pub enum OrderMode {
-    Momentum,
-    StartFirst,
-    Sequence,
-}
-
-pub fn parse_order_mode(raw: Option<&str>) -> OrderMode {
-    match raw.map(str::trim).unwrap_or("") {
-        "start_first" => OrderMode::StartFirst,
-        "sequence" => OrderMode::Sequence,
-        _ => OrderMode::Momentum,
-    }
-}
-
-pub fn pick_ordered_targets(
-    active_assets: &[String],
-    top_k: usize,
-    step_idx: usize,
-) -> Vec<String> {
-    let n = active_assets.len();
-    if n == 0 {
-        return Vec::new();
-    }
-    let k = top_k.clamp(1, n);
-    let start = step_idx % n;
-    let mut out = Vec::with_capacity(k);
-    for offset in 0..k {
-        out.push(active_assets[(start + offset) % n].clone());
-    }
-    out
-}
-
-pub fn build_ordered_weights<F>(
-    active_assets: &[String],
-    top_k: usize,
-    step_idx: usize,
-    is_available: F,
-    fallback: &str,
-) -> std::collections::HashMap<String, f64>
-where
-    F: Fn(&str) -> bool,
-{
-    let picks: Vec<String> = pick_ordered_targets(active_assets, top_k, step_idx)
-        .into_iter()
-        .filter(|sym| is_available(sym))
-        .collect();
-    let mut w = std::collections::HashMap::new();
-    if picks.is_empty() {
-        w.insert(fallback.to_string(), 1.0);
-    } else {
-        let each = 1.0 / picks.len() as f64;
-        for sym in picks {
-            w.insert(sym, each);
-        }
-    }
-    w
-}
-
 pub fn collect_held_assets(
     a: &std::collections::HashMap<String, f64>,
     b: &std::collections::HashMap<String, f64>,

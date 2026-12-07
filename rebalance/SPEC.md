@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-41 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-42 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -35,7 +35,7 @@ rebalance/
 │   ├── build-wasm.sh
 │   └── src/
 │       ├── lib.rs
-│       ├── common.rs                # Shared stats, TriggerMode, OrderMode, hysteresis, DCA, curves, i18n tokens
+│       ├── common.rs                # Shared stats, TriggerMode, hysteresis, DCA, curves, i18n tokens
 │       ├── config.rs                # Serde structs deserializing MarketConfig passed from JS/JSON
 │       ├── engine-daily.rs          # Unified daily Spot rotation engine (TH Fund, US ETF, any future region/market)
 │       ├── engine-crypto.rs         # 4H Spot crypto rotation engine (1x Spot only; no leverage/liquidation)
@@ -101,7 +101,6 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "default_rebal_days": 7,
       "default_trigger_mode": "signal",
       "default_signal_buffer_pct": 3.0,
-      "default_order_mode": "momentum",
       "allow_fee_override": true,
       "regime": { "symbol": "BTCUSDT", "ma_type": "EMA", "period": 200 },
       "lookbacks_days": [20, 30, 45],
@@ -136,7 +135,6 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "default_rebal_days": 30,
       "default_trigger_mode": "signal",
       "default_signal_buffer_pct": 3.0,
-      "default_order_mode": "momentum",
       "allow_fee_override": true,
       "regime": { "symbol": "IVV", "ma_type": "SMA", "period": 200 },
       "lookbacks_days": [21, 63, 126],
@@ -176,7 +174,6 @@ Every consumer (`sync-sqlite.py`, `cloudflare/src/lib.rs` via `include_str!`, `e
       "default_rebal_days": 30,
       "default_trigger_mode": "signal",
       "default_signal_buffer_pct": 3.0,
-      "default_order_mode": "momentum",
       "allow_fee_override": true,
       "regime": { "symbol": "VTI", "ma_type": "SMA", "period": 200 },
       "lookbacks_days": [21, 63, 126],
@@ -257,16 +254,16 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
   1. `csv_text: &str` — rows filtered/queried from `daily_bars` for the selected market's required symbols.
   2. `market_cfg_json: &str` — `DailyMarketConfig` from `config/markets.json`.
   3. `query_json: &str` — `DailyQuery`:
-     `capital`, `top_k`, `buy_fee`, `sell_fee`, `mgmt_fee_yr`, `cash_fund`, `start_ym`, `end_ym`, `monthly_dca`, `deposits`, `assets`, `order_mode`, `trigger_mode`, `signal_buffer_pct`, `rebal_days`.
+     `capital`, `top_k`, `buy_fee`, `sell_fee`, `mgmt_fee_yr`, `cash_fund`, `start_ym`, `end_ym`, `monthly_dca`, `deposits`, `assets`, `trigger_mode`, `signal_buffer_pct`, `rebal_days`.
 - **Execution Behavior:**
   - Converts prices to market currency (`price * fx` if `fx_symbol` is set, else `price`) and applies annualized drag `(1.0 - drag_yr).powf(yrs)`.
   - Aligns calendar dates on `core_alignment_symbols`; assets with shorter histories (`SHLD`, newer funds) join cleanly once their warmup lookback completes.
   - Supports **`TriggerMode::Signal`** (daily check, instant exit on regime/hurdle failure, `signal_buffer_pct` hysteresis on risk-to-risk rotation) and **`TriggerMode::Calendar`** (`rebal_days` 1–365).
-  - Supports **`OrderMode::Momentum`** (default), `StartFirst`, and `Sequence`.
+  - Momentum selection only: the first rebalance always buys basket[0] at 100%; later rebalances follow dual-momentum scores (no Order Mode).
   - Produces unified `DailyResponse` (equity curve, KPIs, yearly table, benchmark buy-and-hold rows, live momentum scores, target allocations, monthly timeline) using `[[@@key|k=v]]` i18n tokens.
 
 ### `engine-crypto.rs` (Spot-Only)
-- Keeps 4H bar handling, USD Spot valuation, and fee accounting using `CryptoMarketConfig` JSON from `config/markets.json` and `cash_options` (`USDT`), supporting the same `TriggerMode`, `OrderMode`, `Monthly DCA`, and `Extra Rounds` as `engine-daily.rs`.
+- Keeps 4H bar handling, USD Spot valuation, and fee accounting using `CryptoMarketConfig` JSON from `config/markets.json` and `cash_options` (`USDT`), supporting the same `TriggerMode`, `Monthly DCA`, and `Extra Rounds` as `engine-daily.rs`.
 - **Removed in v2:** No `leverage`, `borrow_apr`, `total_interest`, `liq_count`, `liq_dates`, or `low_maps` liquidation — outputs align symmetrically with `DailyResponse` KPIs (`Switches / Fees`).
 
 ---
@@ -290,7 +287,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
    - 2 Primary Tabs: **`Rebalance`** (one workspace covering every market type) · **`SQLite Search`**.
    - Global Controls: Sidebar toggle, Language toggle (`EN`/`TH`, default `en`), Theme selector (`35` DaisyUI themes, default `light`), editable `1$=XX.XX฿` FX chip (`fxRate`), `USD`/`THB` display switcher, **`Offline / Online`** toggle (**default `Offline`**), and **`Sync DB` / `Refresh Live`** button.
 2. **Unified Controls & Localized Type/Region/Market Selector:**
-   - All markets share the exact same UI pipeline and Core Settings layout: **Type / Region / Market Selector** → **Strategy Presets** → **Top-K Basket (Draggable + Order Mode)** → **Trigger Mode (`Signal-Driven` + `Switch Buffer %` or `Calendar` + `Rebalance Days`)** → **`Initial Capital`, `Top-K`, `Cash Park`**, plus Advanced **Period / DCA / Fee Overrides** (no Margin/Leverage dropdown, no RMF/alt-code toggle).
+   - All markets share the exact same UI pipeline and Core Settings layout: **Type / Region / Market Selector** → **Strategy Presets** → **Top-K Basket (Draggable)** → **Trigger Mode (`Signal-Driven` + `Switch Buffer %` or `Calendar` + `Rebalance Days`)** → **`Initial Capital`, `Top-K`, `Cash Park`**, plus Advanced **Period / DCA / Fee Overrides** (no Margin/Leverage dropdown, no RMF/alt-code toggle).
    - Regions and markets (`TH`, `US`, `Global`, etc.) are grouped and labeled dynamically from `config/markets.json` (`region_key`, `name_key`, `desc_key`) via `i18n/{en,th}.json` — switching `EN ↔ TH` immediately updates all region and market names (e.g., `TH • Thai Fund`, `US • US ETF`, `Global • Crypto 4H`, localized via `name_key` / `region_key`).
    - Persists one active market ID (`activeMarket.rebalance`) and per-market settings inside the `rq_v2_sim` cookie (`markets[marketId]`); old `activeMarket.fund`/`.crypto` cookies are migrated to `activeMarket.rebalance`.
 3. **Decision & Analytics Panels:**
@@ -314,9 +311,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–41)
+## 9. Implementation Roadmap (Phases 1–42)
 
-Phases 1-41 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-42 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -361,3 +358,4 @@ Phases 1-41 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 39** | First Buy Is Basket[0] | The first momentum rebalance always buys the first selected basket asset at 100% (starting fiat goes into basket[0] before hurdle/regime rules apply; Sequence/StartFirst already start there), so the monthly timeline opens `Start <capital> -> basket[0]` (the START row always shows basket[0] as the first buy, even when signal-mode trading changes holdings later in the first month). |
 | **Phase 40** | Fiat Cash Park Option (TH Fund) | Thai-fund Cash Park gains a pure fiat THB option (`THB`, no yield) alongside TLUSGOV/TLMMF-A, mirroring the USD cash option already available for US ETF. |
 | **Phase 41** | Capital Entered in Display Currency | Initial Capital (and Monthly DCA) are entered in the displayed currency (default USD: entering `100` means $100) and converted to the market's native currency at the FX rate before running the engine; the label shows the active symbol ($/฿). |
+| **Phase 42** | Remove Order Mode | Delete the Order Mode dropdown and all `order_mode` plumbing (config, UI state, engine query/branches, i18n): Momentum is the only selection mode, with the Phase 39 first-buy-basket[0] rule. Sequence/StartFirst were redundant (all markets defaulted to Momentum; StartFirst duplicated the first-buy rule). |

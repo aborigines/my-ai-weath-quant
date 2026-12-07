@@ -149,7 +149,6 @@ function buildQuery(market, settings) {
     rebal_days: settings.rebal_days,
     trigger_mode: settings.trigger_mode,
     signal_buffer_pct: settings.signal_buffer_pct,
-    order_mode: settings.order_mode,
     cash_fund: settings.cash_fund || undefined,
     buy_fee: settings.buy_fee,
     sell_fee: settings.sell_fee,

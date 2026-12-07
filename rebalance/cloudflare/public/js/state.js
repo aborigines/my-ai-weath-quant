@@ -69,7 +69,6 @@ export function defaultSettingsForMarket(market) {
     rebal_days: market.default_rebal_days ?? 30,
     trigger_mode: market.default_trigger_mode ?? 'signal',
     signal_buffer_pct: market.default_signal_buffer_pct ?? 3.0,
-    order_mode: market.default_order_mode ?? 'momentum',
     cash_fund: market.cash_options?.[0]?.id ?? null,
     buy_fee: isThFund ? 0.001 : isCrypto ? 0.001 : 0.0005,
     sell_fee: isThFund ? 0.003 : isCrypto ? 0.001 : 0.0005,
@@ -97,7 +96,6 @@ function sanitizeSettings(market, raw) {
   base.rebal_days = Math.min(365, Math.max(1, Math.round(num(raw.rebal_days, base.rebal_days))));
   if (raw.trigger_mode === 'signal' || raw.trigger_mode === 'calendar') base.trigger_mode = raw.trigger_mode;
   base.signal_buffer_pct = Math.min(25, Math.max(0, num(raw.signal_buffer_pct, base.signal_buffer_pct)));
-  if (['momentum', 'startfirst', 'sequence'].includes(raw.order_mode)) base.order_mode = raw.order_mode;
   const cashIds = new Set((market.cash_options || []).map((c) => c.id));
   if (cashIds.has(raw.cash_fund)) base.cash_fund = raw.cash_fund;
   base.buy_fee = Math.max(0, num(raw.buy_fee, base.buy_fee));

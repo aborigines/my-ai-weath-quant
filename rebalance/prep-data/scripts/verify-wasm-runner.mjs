@@ -73,7 +73,6 @@ for (const market of config.daily_markets) {
       rebal_days: market.default_rebal_days,
       trigger_mode: mode,
       signal_buffer_pct: market.default_signal_buffer_pct,
-      order_mode: market.default_order_mode,
       cash_fund: market.cash_options[0].id,
     };
     const response = invoke(exp.runDaily, dailyCsv, market, query);
@@ -90,7 +89,6 @@ for (const market of config.crypto_markets) {
       rebal_days: market.default_rebal_days,
       trigger_mode: mode,
       signal_buffer_pct: market.default_signal_buffer_pct,
-      order_mode: market.default_order_mode,
       cash_fund: market.cash_options[0].id,
     };
     const response = invoke(exp.runCrypto, cryptoCsv, market, query);
