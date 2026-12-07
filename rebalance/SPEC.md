@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-30 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-31 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -304,7 +304,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 - **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js CDN (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
 - **Naming Convention (`kebab-case`):** Use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, Cargo package names, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs` mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` inside Rust only for module/symbol identifiers (`mod engine_daily;`) or existing legacy v1 paths.
-- **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`.
+- **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`. **DaisyUI-first styling:** always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`).
 - **Required Verification Gates Before Any Commit:**
   1. `cd rebalance/cloudflare; cargo check --target wasm32-unknown-unknown` → `0` errors.
   2. `cd rebalance; .\engine-wasm\build-wasm.ps1` → builds `cloudflare/public/quant-wasm.wasm`.
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–30)
+## 9. Implementation Roadmap (Phases 1–31)
 
-Phases 1-30 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-31 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -349,3 +349,4 @@ Phases 1-30 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 28** | Top-K Capped to Basket Size | The Holdings (Top-K) selector only offers up to the number of selected basket assets and the value is clamped to match, so Top-3 with a 2-asset basket can no longer silently behave like Top-2. |
 | **Phase 29** | Pair Dashboard Panels | Momentum Scores sits beside Benchmark Comparison, and Year-by-Year Returns sits beside Monthly Rotation Timeline (two-column rows, top-aligned). |
 | **Phase 30** | Dropdowns Use DaisyUI Defaults | Remove the custom translucent `bg-base-200/70` override from every select (the gray haze was ours, not DaisyUI); selects render with DaisyUI's default solid background, and the FX chip uses solid `bg-base-100` to match. |
+| **Phase 31** | DaisyUI-First Ground Rule | Record the standing rule in `AGENTS.md`, this SPEC (§8), and the `frontend-ui` agent guide: DaisyUI defaults first, custom CSS layout-only, no hardcoded colors (gate-enforced). |

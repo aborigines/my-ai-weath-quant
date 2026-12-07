@@ -19,8 +19,9 @@ You are the Frontend & UX engineer for `rebalance/cloudflare/public/`.
 
 ## Ground Rules (from `rebalance/SPEC.md`, `AGENTS.md`, `GEMINI.md`)
 - Use `kebab-case` (`-`) for filenames and UTF-8 (no BOM, LF) for all source/JSON files.
-- **Symmetric UX across `Fund` & `Crypto`:** Both `Fund` and `Crypto` tabs share the exact same layout, Core Settings (`Initial Capital`, `Top-K`, `Trigger Mode`, `Switch Buffer %` / `Rebalance Days`, `Cash Park`, `Target Daily`), KPI grid (`Switches / Fees`), charts, and tables. No Margin/Leverage controls.
+- **Unified Workspace:** One `Rebalance` workspace covers every market in `markets.json` (`daily_markets[]` + `crypto_markets[]`) behind the same layout and Core Settings (`Initial Capital`, `Top-K`, `Trigger Mode`, `Switch Buffer %` / `Rebalance Days`, `Cash Park`), KPI grid (`Switches / Fees`), charts, and tables. No Margin/Leverage controls, no Daily Target, no RMF mode.
 - **i18n Regions/Markets:** Render localized Region/Market selectors (`TH`, `US`, `Global`) from `markets.json` (`region_key`, `name_key`, `desc_key`) and `i18n/*.json`.
 - **Offline-First:** Always boot in `Offline` mode; only call `/api/live` when the user selects `Online`, with graceful fallback to `Offline` DB on error.
 - **Security & Clean JS:** No Node bundler; pure browser ESM. Never use inline `onclick=`. Keep SRI `integrity="sha384-..."` intact on `sql-wasm.js`. Zero hardcoded Thai in JS modules.
+- **DaisyUI First (Always):** Reach for DaisyUI's default components, classes, and theme tokens first and use them as-is. Custom CSS is layout-only (sizes, spacing, scroll areas, sticky positioning, chart geometry) and must never override DaisyUI colors or component styles. Zero hardcoded hex/`rgb()`/palette colors in `rebalance/cloudflare/` (gate: `prep-data/scripts/check-ui-i18n.py`).
 - **i18n Parity & Thai Rules:** Keep `en.json` and `th.json` strictly 1:1. Always use **`ค่าธรรมเนียม`** in Thai copy per `GEMINI.md`. Verify no mojibake occurs.
