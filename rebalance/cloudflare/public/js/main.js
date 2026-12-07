@@ -216,9 +216,11 @@ async function runActive() {
   const settings = sim.markets[market.id];
   if (!settings.assets?.length) {
     setStatus(t('ctrl.emptyBasket'));
-    renderResults(resultsEl(), null, {
-      t, decodeTokens, fmtMoney, fmtAxis, fmtOther, market, triggerMode: settings.trigger_mode, dataMode: dataMode(), runMs: 0, periodLabel: ''
-    });
+    lastResponse = null;
+    lastMarketId = null;
+    if (resultsEl()) {
+      resultsEl().innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm font-semibold text-warning">${escapeHtml(t('ctrl.emptyBasket'))}</p></div>`;
+    }
     return;
   }
   const syncBtn = el('sync-btn');
