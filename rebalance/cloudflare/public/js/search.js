@@ -25,7 +25,7 @@ function tableHtml(columns, rows, t, formatCell) {
     .map((r) => `<tr>${r.map((c, ci) => `<td class="mono-num">${escapeHtml(formatCell ? formatCell(columns[ci], c) : fmtCell(c))}</td>`).join('')}</tr>`)
     .join('');
   return `<div class="text-[11px] text-base-content/60 mb-1">${escapeHtml(t('sql.showFirst', { n: shown.length }))}</div>
-    <div class="rq-scroll5 overflow-auto"><table class="table table-xs table-pin-rows w-full"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    <div class="rq-scroll5 overflow-auto"><table class="table table-xs table-pin-rows w-full min-w-[34rem]"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 export function renderSearch(container, ctx) {

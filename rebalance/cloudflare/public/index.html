@@ -48,6 +48,11 @@
       height: 245px;
       display: block;
     }
+    @media (max-width: 639px) {
+      svg.eq-svg {
+        height: auto;
+      }
+    }
     #rq-curve {
       min-height: 245px;
     }
@@ -122,8 +127,8 @@
     </div>
   </header>
 
-  <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-3 grid gap-3 items-start" style="grid-template-columns: 340px minmax(0, 1fr);">
-    <aside id="controls-bar" class="card bg-base-100 border border-base-300 shadow-sm p-3 sticky top-[57px] max-h-[calc(100vh-70px)] overflow-y-auto">
+  <main id="backtest-view" class="max-w-[1620px] mx-auto px-4 py-3 grid gap-3 items-start lg:grid-cols-[340px_minmax(0,1fr)]">
+    <aside id="controls-bar" class="card bg-base-100 border border-base-300 shadow-sm p-3 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">
       <div id="controls-root"></div>
       <div class="text-[11px] text-base-content/60 border-t border-base-300 mt-3 pt-2 flex flex-col gap-0.5">
         <span id="run-status">…</span>

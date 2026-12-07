@@ -165,7 +165,7 @@ export function renderResults(container, response, ctx) {
   const monthlyRows = monthlyEnriched.slice().reverse();
   const monthlyHtml = monthlyRows.length === 0
     ? `<p class="text-xs text-base-content/60">${escapeHtml(t('monthly.empty'))}</p>`
-    : `<div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
+    : `<div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
         <thead><tr><th class="text-left">${escapeHtml(t('monthly.month'))}</th><th class="text-left">${escapeHtml(t('monthly.transfer'))}</th><th class="text-left">${escapeHtml(t('monthly.holdings'))}</th><th class="text-right">${escapeHtml(t('monthly.ret'))}</th></tr></thead>
         <tbody>${monthlyRows.map((r) => {
           let transferHtml = `<span class="badge badge-xs badge-ghost">${escapeHtml(t('monthly.hold'))}</span>`;
@@ -274,7 +274,7 @@ export function renderResults(container, response, ctx) {
           <button type="button" id="rq-sort-basket" class="btn btn-xs join-item btn-outline">${escapeHtml(t('data.scoresByBasket'))}</button>
         </div>
       </div>
-      <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
+      <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
         <thead><tr>
           <th>${escapeHtml(t('search.symbol'))}</th><th>Role</th><th class="text-right">Price</th>
           ${lookbacks.map((d) => `<th class="text-right">${d}d</th>`).join('')}
@@ -285,7 +285,7 @@ export function renderResults(container, response, ctx) {
     </div>
       <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.benchmarks'))}</h3>
-        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
+        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr><th>Name</th><th class="text-right">Final</th><th class="text-right">ROI</th><th class="text-right">CAGR</th><th class="text-right">MaxDD</th></tr></thead>
           <tbody>${benchRows}</tbody>
         </table></div>
@@ -295,7 +295,7 @@ export function renderResults(container, response, ctx) {
     <div class="grid lg:grid-cols-2 gap-2 items-start">
       <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
-        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
+        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
           <tbody>${yearlyRows}</tbody>
         </table></div>
