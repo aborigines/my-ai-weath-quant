@@ -77,6 +77,7 @@ export function defaultSettingsForMarket(market) {
     end_ym: '',
     monthly_dca: 0,
     deposits: [],
+    basket_open: true,
     assets: (market.assets || []).map((a) => a.id)
   };
 }
@@ -104,6 +105,9 @@ function sanitizeSettings(market, raw) {
   base.start_ym = typeof raw.start_ym === 'string' ? raw.start_ym : '';
   base.end_ym = typeof raw.end_ym === 'string' ? raw.end_ym : '';
   base.monthly_dca = Math.max(0, num(raw.monthly_dca, 0));
+  // Basket fold state: accept only real booleans (default true = expanded,
+  // matching the pre-persist always-open behavior).
+  if (typeof raw.basket_open === 'boolean') base.basket_open = raw.basket_open;
   if (Array.isArray(raw.assets)) {
     // TLUSHD was renamed to its full fund code TLUSHD-UH; migrate saved baskets.
     const LEGACY_ASSET_ALIASES = { TLUSHD: 'TLUSHD-UH' };

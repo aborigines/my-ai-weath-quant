@@ -43,7 +43,7 @@ export function collectSettings(container, market, settings) {
 
 
 export function renderControls(container, ctx) {
-  const { t, markets, activeMarketId, settings, onChange, onMarketChange } = ctx;
+  const { t, markets, activeMarketId, settings, onChange, onMarketChange, onBasketToggle } = ctx;
   const market = markets.find((m) => m.id === activeMarketId) || markets[0];
   if (!market) {
     container.innerHTML = `<p class="text-sm text-error">${escapeHtml(t('ctrl.emptyBasket'))}</p>`;
@@ -122,7 +122,7 @@ export function renderControls(container, ctx) {
       </label>
 
       <div class="border-t border-base-300 pt-3">
-        <details id="rq-basket-details" open>
+        <details id="rq-basket-details"${settings.basket_open === false ? '' : ' open'}>
           <summary class="text-xs font-bold uppercase tracking-wider text-base-content/70 cursor-pointer select-none flex flex-wrap items-center gap-1"><span class="truncate">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}<span class="rq-basket-chevron btn btn-sm btn-circle btn-ghost p-0 ml-auto shrink-0 pointer-events-none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="rq-basket-preview inline-flex flex-wrap items-center gap-1 min-w-0">${basketPreview}</span></summary>
           <div class="flex flex-col gap-1.5 mt-1.5">
             <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
@@ -219,13 +219,25 @@ export function renderControls(container, ctx) {
       if (next) onMarketChange(next.type, next.id);
     });
 
+    // Basket fold/unfold persists per market without triggering an engine
+    // recompute or a controls re-render (folding changes no inputs). The
+    // lastOpen guard also skips the synthetic toggle some browsers queue
+    // when the open attribute is present at parse time.
+    const basketDetails = container.querySelector('#rq-basket-details');
+    let basketOpen = settings.basket_open !== false;
+    basketDetails?.addEventListener('toggle', (e) => {
+      if (e.target.open === basketOpen) return;
+      basketOpen = e.target.open;
+      onBasketToggle?.(market.id, e.target.open);
+    });
+
     const infoTopics = {
       market: () => ({ title: t('ctrl.market'), html: `<p>${escapeHtml(t(market.desc_key))} (${escapeHtml(market.currency)})</p><p>${escapeHtml(t('ctrl.marketHint'))}</p>` }),
-      basket: () => ({ title: t('ctrl.basket'), html: `<p>${escapeHtml(t('ctrl.basketInfo'))}</p>` }),
-      trigger: () => ({ title: t('ctrl.triggerMode'), html: `<p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigSignal'))}</span>${escapeHtml(t('ctrl.trigSignalHint'))}</p><p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigCalendar'))}</span>${escapeHtml(t('ctrl.trigCalendarHint'))}</p>` }),
+      basket: () => ({ title: t('ctrl.basket'), html: `<p>${escapeHtml(t('ctrl.basketInfo'))}</p><ul class="list-disc pl-5 flex flex-col gap-1"><li>${escapeHtml(t('ctrl.basketInfoSelect'))}</li><li>${escapeHtml(t('ctrl.basketInfoOrder'))}</li><li>${escapeHtml(t('ctrl.basketInfoReorder'))}</li><li>${escapeHtml(t('ctrl.basketInfoFold'))}</li></ul>` }),
+      trigger: () => ({ title: t('ctrl.triggerMode'), html: `<p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigSignal'))}</span>${escapeHtml(t('ctrl.trigSignalHint'))}</p><p><span class="badge badge-secondary font-bold mr-1">${escapeHtml(t('ctrl.trigCalendar'))}</span>${escapeHtml(t('ctrl.trigCalendarHint'))}</p>` }),
       capital: () => ({ title: t('ctrl.capital'), html: `<p>${escapeHtml(t('ctrl.capitalInfo'))}</p>` }),
       topk: () => ({ title: t('ctrl.topK'), html: `<p>${escapeHtml(t('ctrl.topKInfo'))}</p>` }),
-      advanced: () => ({ title: t('ctrl.advanced'), html: `<p>${escapeHtml(t('ctrl.advancedInfo'))}</p>` })
+      advanced: () => ({ title: t('ctrl.advanced'), html: `<p>${escapeHtml(t('ctrl.advancedInfo'))}</p><ul class="list-disc pl-5 flex flex-col gap-1"><li>${escapeHtml(t('ctrl.advancedInfoRange'))}</li><li>${escapeHtml(t('ctrl.advancedInfoDca'))}</li><li>${escapeHtml(t('ctrl.advancedInfoFees'))}</li></ul>` })
     };
     const showInfo = (topic) => {
       const make = infoTopics[topic];

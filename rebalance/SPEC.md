@@ -3,7 +3,7 @@
 > **Project:** `wealth-rebalance-dashboard` (`rebalance/`, Spec-Driven & AI-Coded)  
 > **Boundary:** Dashboard Only — Manual Execution, **100% Spot-Only**  
 > **Stack:** `config/markets.json` -> `quant.sqlite` (`schema_version = 2`) -> Rust WASM (`rebalance-quant-wasm`) -> Cloudflare JS Worker (`src/index.js`) -> Vanilla ESM + Tailwind v4 + DaisyUI v5 + Apache ECharts  
-> **Runbook:** [README.md](./README.md) · **History (Phases 1–77):** [CHANGELOG.md](./CHANGELOG.md)
+> **Runbook:** [README.md](./README.md) · **History (Phases 1–80):** [CHANGELOG.md](./CHANGELOG.md)
 
 ---
 

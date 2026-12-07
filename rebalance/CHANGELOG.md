@@ -1,6 +1,6 @@
-# Wealth Rebalance — Implementation Changelog (Phases 1–77)
+# Wealth Rebalance — Implementation Changelog (Phases 1–80)
 
-Phases 1–77 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–77 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
+Phases 1–80 are implemented on `main`. For the current authoritative specification, see [SPEC.md](./SPEC.md).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -81,3 +81,6 @@ Phases 1–77 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 75** | Basket Chevron Direction by State | Top-right position from Phase 74 stays, but direction follows state again: `chevron-down` pointing down while folded, rotating 180° to point up while unfolded (`#rq-basket-details[open] .rq-basket-chevron`). |
 | **Phase 76** | Cash Label and Notes Simplified | Cash target cards show just `Cash` (no `THB —`/`USD —`/`USDT —` code prefix in `charts.js`); the cash-park/no-yield notes for THB, USD, and USDT are removed in both locales (empty `eng.daily.noteThb`/`eng.etf.noteUsd`/`eng.crypto.noteUsdt`), and Top-K info now says empty slots stay in Cash. |
 | **Phase 77** | Remove v1 and Legacy CLIs | Deleted `quant_app/` (v1 dashboard), `crypto_quant/`, and `etf_quant/` plus their agent skills (`quant-rotation-desk`, `crypto-momentum-rotation`, `etf-dual-momentum`); root README/AGENTS, `.gitignore`, and rebalance README/SPEC status updated. `wealthx_quant/` remains. |
+| **Phase 78** | Basket Info Rewritten as Bullets | The Basket info modal was one long run-on paragraph; it now shows a one-line intro plus a 4-bullet list (select, order priority, reorder, collapse/expand with folded first-3 preview) via new `ctrl.basketInfoSelect/Order/Reorder/Fold` keys in both locales. |
+| **Phase 79** | Info-Modals Audit Rewrite | Full info-modal audit fixes: Market hint drops the stale user-facing "cash-park options" (idle money parks in Cash automatically); Advanced modal becomes intro + 3 bullets (range/DCA/fees, new `ctrl.advancedInfoRange/Dca/Fees` keys, "empty = full history"); Basket order bullet fixed for Top-K (higher ranks funded first) with Thai loanwords cleaned; Calendar hint notes it auto-opens Advanced; Capital notes the minimum-10 clamp; Calendar badge is `badge-secondary` for scannability. |
+| **Phase 80** | Basket Fold State Persists in Cookie | The Basket `<details>` open/folded state persists per market in the `rq_v2_sim` cookie (`basket_open`, default `true`); toggling fires a native `toggle` listener into a recompute-free `onBasketToggle` path (`sim` + `saveSim` only), and initial render restores the saved state. |
