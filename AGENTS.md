@@ -24,6 +24,8 @@
 - `.gitattributes` enforces LF (`eol=lf`) for text; keep shell scripts LF. On Windows, the agent shell is PowerShell; prefer the `.ps1` scripts over `.sh`.
 
 ## Conventions / existing instructions
+- **Naming (`kebab-case`):** For all new/`rebalance` work, use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files, Cargo package names, and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs`, etc., mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` only inside Rust for module/symbol identifiers (`pub mod engine_daily;`) or importable Python package names.
 - Follow `GEMINI.md`: in Thai text/UI/docs use `ค่าธรรมเนียม` (never transliterate English "fee" as `ฟี...`); prefer natural Thai financial terms.
-- Keep source/docs/UI text in UTF-8 (no mojibake like `à¸¿`, `â†’`, `Ã—`). Verify Thai/symbol characters render correctly before finishing.
+- **Encoding & Multi-Language Text (`UTF-8`):** Keep all source/docs/UI/JSON/HTML files as **UTF-8 (no BOM, LF)** to support all languages (Thai, CJK, emoji, 20+ locales), and pass explicit UTF-8 encoding in Windows PowerShell/Python to prevent mojibake (`à¸¿`, `â†’`, `Ã—`). Use `Intl` formatters for locale-aware numbers/dates and verify Thai/symbol characters render correctly before finishing.
+- **OpenCode Multi-Agent (`.opencode/agents/`):** `orchestrator` (`mode: primary`) + specialized subagents (`data-pipeline`, `engine-rust`, `frontend-ui`, read-only `spec-reviewer`). When running OpenCode on `rebalance/`, auto-delegate subtasks by domain (max 1–2 concurrent subagents on free tiers) and finish with `spec-reviewer`.
 - No CI workflows or test runner config detected; verification is script-based (parity scripts above). Don't invent commands not present in scripts/manifests.
