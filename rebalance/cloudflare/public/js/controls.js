@@ -93,7 +93,7 @@ export function renderControls(container, ctx) {
       const role = asset.role_key ? t(asset.role_key) : '';
       return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
         class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
-        <span data-chip-num class="rq-seq mr-1 bg-base-100 text-base-content ring-2 ring-primary ring-inset ${isSel ? '' : 'hidden'}">${seq}</span> ${escapeHtml(id)}<span data-chip-moves class="inline-flex items-center ml-1 ${isSel ? '' : 'hidden'}"><button type="button" data-chip-move="-1" class="btn btn-xs btn-ghost p-0 w-8 h-8 min-h-8" aria-label="Move left" ${isSel && seq > 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="size-4 shrink-0" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" data-chip-move="1" class="btn btn-xs btn-ghost p-0 w-8 h-8 min-h-8" aria-label="Move right" ${isSel && seq < totalSelected ? '' : 'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="size-4 shrink-0" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></span>${role ? `<span class="block text-xs font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
+        <span data-chip-num class="rq-seq mr-1 bg-base-100 text-base-content ring-2 ring-primary ring-inset ${isSel ? '' : 'hidden'}">${seq}</span> ${escapeHtml(id)}<span data-chip-moves class="inline-flex items-center ml-1 ${isSel ? '' : 'hidden'}"><button type="button" data-chip-move="-1" class="btn btn-xs btn-ghost p-0 w-8 h-8 min-h-8" aria-label="Move left" ${isSel && seq > 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m14 8l-4 4l4 4"/></svg></button><button type="button" data-chip-move="1" class="btn btn-xs btn-ghost p-0 w-8 h-8 min-h-8" aria-label="Move right" ${isSel && seq < totalSelected ? '' : 'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m10 16l4-4l-4-4"/></svg></button></span>${role ? `<span class="block text-xs font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
       </div>`;
     })
     .join('');
@@ -108,7 +108,7 @@ export function renderControls(container, ctx) {
     .map((n) => `<option value="${n}" ${clampedTopK === n ? 'selected' : ''}>${n === 1 ? 'Top-1' : `Top-${n}`}</option>`)
     .join('');
 
-  const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-6 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>';
+  const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-6 shrink-0" aria-hidden="true"><path d="M10 11h2v5m-2 0h4m-2.592-8.5h.01M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0"/></svg>';
   const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-circle p-0 w-10 h-10 min-h-10 text-base-content/70" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
 
   container.innerHTML = `

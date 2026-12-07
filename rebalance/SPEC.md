@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-48 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-49 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -302,7 +302,7 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 - **Zero Extra Dependencies:** `sync-sqlite.py` uses Python stdlib only; `cloudflare/` is dependency-free JavaScript (no npm or Rust dependencies); frontend uses native browser ES modules + Tailwind/DaisyUI/sql.js CDN (`sql-wasm.js` pinned with SRI `integrity="sha384-..."`).
 - **Naming Convention (`kebab-case`):** Use **`kebab-case` (`-`)** instead of `snake_case` (`_`) for **all** files and directories — including scripts (`.ps1`, `.sh`, `.py`), JS/web/WASM assets, Cargo package names, and Rust source files (`engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs` mapped in `lib.rs` via `#[path = "..."]`). Keep `snake_case` inside Rust only for module/symbol identifiers (`mod engine_daily;`) or existing legacy v1 paths.
-- **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`. **DaisyUI-first styling:** always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`). **Info-on-demand:** every labeled control group carries an info button that opens a DaisyUI modal with its explanation (copy from i18n keys, never hardcoded text). **Responsive/mobile-first:** below `lg` controls stack above results full-width; no horizontal page overflow at any width (wide content scrolls in-card); touch targets at least 40px on coarse pointers; text at least 12px (fixed-size badge glyphs exempt); no hover-only actions — everything must work by tap/click; verify at mobile width and desktop.
+- **Hygiene, Encoding & Security:** Unix `LF` line endings and **UTF-8 (no BOM)** across all text files (using `Intl` formatters for 20+ locales); zero inline `onclick=`, zero hardcoded Thai in Rust or JS, 1:1 key parity across `en.json` and `th.json`, and proper Thai terminology (**`ค่าธรรมเนียม`**) per `GEMINI.md`. **DaisyUI-first styling:** always use DaisyUI default components/classes/theme tokens first; custom CSS is layout-only and must never override DaisyUI colors or component styles (zero hardcoded hex/`rgb()`/palette colors in `cloudflare/`, enforced by `check-ui-i18n.py`). **Icons:** inline SVG from Flowbite Icons (outline set, `currentColor`) only — no text-glyph icons or hand-drawn paths. **Info-on-demand:** every labeled control group carries an info button that opens a DaisyUI modal with its explanation (copy from i18n keys, never hardcoded text). **Responsive/mobile-first:** below `lg` controls stack above results full-width; no horizontal page overflow at any width (wide content scrolls in-card); touch targets at least 40px on coarse pointers; text at least 12px (fixed-size badge glyphs exempt); no hover-only actions — everything must work by tap/click; verify at mobile width and desktop.
 - **Required Verification Gates Before Any Commit:**
   1. `cd rebalance/cloudflare; cargo check --target wasm32-unknown-unknown` → `0` errors.
   2. `cd rebalance; .\engine-wasm\build-wasm.ps1` → builds `cloudflare/public/quant-wasm.wasm`.
@@ -311,9 +311,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–48)
+## 9. Implementation Roadmap (Phases 1–49)
 
-Phases 1-48 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-49 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -365,3 +365,4 @@ Phases 1-48 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 46** | Larger Info Buttons | Info buttons use the `btn-sm` circle size with a 20px primary-colored icon (was `btn-xs`/14px in label gray, which read as a faint dot); on coarse pointers the ground-rule media query already raises them to 40px targets. |
 | **Phase 47** | Bigger Info Buttons, Neutral Color | Info buttons are 40px circular targets with a 24px icon in neutral `base-content` color (dense-layout sizing per Material icon-button guidance; DaisyUI pattern uses inline SVG at fixed utility sizes) — size was the visibility problem, not color; supersedes the Phase 46 primary-color sizing. |
 | **Phase 48** | Remove Unused Market Desc + Presets UI | Drop the market description line under the selector and the always-empty Strategy Presets block (every market has `presets: []`); the market description remains available in the Market info modal. |
+| **Phase 49** | Flowbite Icons Ground Rule | All UI icons are inline SVG copies from Flowbite Icons (outline set): info-circle, chevron-left/right, bars, chart-outline replace hand-drawn paths; recorded in `AGENTS.md`, §8, and the `frontend-ui` agent guide. |
