@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-49 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-50 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -311,9 +311,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–49)
+## 9. Implementation Roadmap (Phases 1–50)
 
-Phases 1-49 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-50 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -366,3 +366,4 @@ Phases 1-49 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 47** | Bigger Info Buttons, Neutral Color | Info buttons are 40px circular targets with a 24px icon in neutral `base-content` color (dense-layout sizing per Material icon-button guidance; DaisyUI pattern uses inline SVG at fixed utility sizes) — size was the visibility problem, not color; supersedes the Phase 46 primary-color sizing. |
 | **Phase 48** | Remove Unused Market Desc + Presets UI | Drop the market description line under the selector and the always-empty Strategy Presets block (every market has `presets: []`); the market description remains available in the Market info modal. |
 | **Phase 49** | Flowbite Icons Ground Rule | All UI icons are inline SVG copies from Flowbite Icons (outline set): info-circle, chevron-left/right, bars, chart-outline replace hand-drawn paths; recorded in `AGENTS.md`, §8, and the `frontend-ui` agent guide. |
+| **Phase 50** | Info Buttons Without Circle Disc | Info buttons drop the `btn-circle` modifier (the visible disc was ours, from that DaisyUI modifier) and use ghost square buttons instead; the Flowbite info-circle glyph itself is unchanged. |
