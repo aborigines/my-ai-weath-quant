@@ -123,7 +123,7 @@ export function renderControls(container, ctx) {
 
       <div class="border-t border-base-300 pt-3">
         <details id="rq-basket-details" open>
-          <summary class="text-xs font-bold uppercase tracking-wider text-base-content/70 cursor-pointer select-none flex flex-wrap items-center gap-1"><span class="truncate">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}<span class="rq-basket-preview inline-flex flex-wrap items-center gap-1 min-w-0">${basketPreview}</span><span class="btn btn-sm btn-circle btn-ghost p-0 ml-auto shrink-0 pointer-events-none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+          <summary class="text-xs font-bold uppercase tracking-wider text-base-content/70 cursor-pointer select-none flex flex-wrap items-center gap-1"><span class="truncate">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}<span class="rq-basket-chevron btn btn-sm btn-circle btn-ghost p-0 ml-auto shrink-0 pointer-events-none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="rq-basket-preview inline-flex flex-wrap items-center gap-1 min-w-0">${basketPreview}</span></summary>
           <div class="flex flex-col gap-1.5 mt-1.5">
             <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
           </div>

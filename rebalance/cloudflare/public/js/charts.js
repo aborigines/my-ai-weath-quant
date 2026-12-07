@@ -58,7 +58,7 @@ export function renderResults(container, response, ctx) {
 
   const targets = (response.targets || [])
     .map((tg) => {
-      const label = tg.code === response.cash_fund ? `${tg.code} — ${cashLabel(tg.code)}` : tg.code;
+      const label = tg.code === response.cash_fund ? cashLabel(tg.code) : tg.code;
       const note = decodeTokens(tg.note || '');
       const pctVal = Math.max(0, Math.min(100, Number(tg.pct) || 0));
       return `<div class="card card-border bg-base-200 p-3 text-xs flex flex-col gap-1.5">

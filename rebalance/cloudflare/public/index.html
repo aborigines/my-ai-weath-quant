@@ -102,6 +102,12 @@
       overflow-y: auto;
       overflow-x: auto;
     }
+    .rq-basket-chevron {
+      transition: transform 0.2s ease;
+    }
+    #rq-basket-details[open] .rq-basket-chevron {
+      transform: rotate(180deg);
+    }
     #rq-basket-details[open] .rq-basket-preview {
       display: none;
     }

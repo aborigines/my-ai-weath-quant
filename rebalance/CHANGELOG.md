@@ -1,6 +1,6 @@
-# Rebalance Quant (v2) — Implementation Changelog (Phases 1–73)
+# Rebalance Quant (v2) — Implementation Changelog (Phases 1–76)
 
-Phases 1–73 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–73 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
+Phases 1–76 are implemented on branch `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2–76 committed incrementally on `feat/rebalance-build`, not yet pushed or merged). For the current authoritative specification, see [SPEC.md](./SPEC.md).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -77,3 +77,6 @@ Phases 1–73 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 71** | Remove Basket Show-All Toggle | The first-3-chips preview limit and its **Show all / Show less** button are removed (handler, preview constant, and `ctrl.basketShowAll`/`ctrl.basketShowLess` keys); all basket chips show again. The collapsible heading, chevron, and info-modal hint remain. |
 | **Phase 72** | Collapsed Basket Preview (First 3) | Folding Basket now previews the first 3 chips in its heading (non-interactive spans with selected-state colors, hidden while open via `#rq-basket-details[open] .rq-basket-preview`); expanded still shows all real chips. Preview spans carry no `data-basket-chip`, so selection/order logic is untouched. |
 | **Phase 73** | Static Basket Chevron | The Basket heading chevron no longer rotates — it points the same direction whether the section is folded or unfolded (rotation/transition CSS removed); the whole heading row remains the tap target. |
+| **Phase 74** | Basket Chevron Up at Top-Right | The heading indicator becomes a static Flowbite `chevron-up` (pointing up in both folded and unfolded states) ordered before the folded-state preview pills, so it stays on the top row at the right edge instead of wrapping below them on narrow screens. |
+| **Phase 75** | Basket Chevron Direction by State | Top-right position from Phase 74 stays, but direction follows state again: `chevron-down` pointing down while folded, rotating 180° to point up while unfolded (`#rq-basket-details[open] .rq-basket-chevron`). |
+| **Phase 76** | Cash Label and Notes Simplified | Cash target cards show just `Cash` (no `THB —`/`USD —`/`USDT —` code prefix in `charts.js`); the cash-park/no-yield notes for THB, USD, and USDT are removed in both locales (empty `eng.daily.noteThb`/`eng.etf.noteUsd`/`eng.crypto.noteUsdt`), and Top-K info now says empty slots stay in Cash. |
