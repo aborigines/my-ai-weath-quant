@@ -105,7 +105,7 @@ export function renderControls(container, ctx) {
       const role = asset.role_key ? t(asset.role_key) : '';
       return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
         class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
-        <span data-chip-num class="${isSel ? '' : 'hidden'} opacity-75 mono-num text-[10px]">#${seq}</span> ${escapeHtml(id)}<span data-chip-start class="badge badge-warning badge-xs font-bold ${isSel && seq === 1 ? '' : 'hidden'}">${escapeHtml(t('ctrl.basketStart'))}</span>${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
+        <span data-chip-num class="${isSel ? '' : 'hidden'} opacity-75 mono-num text-[10px]">${seq}</span> ${escapeHtml(id)}${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
       </div>`;
     })
     .join('');
@@ -248,7 +248,7 @@ export function renderControls(container, ctx) {
     });
 
     // Basket: click toggles selection; drag reorders chips.
-    // Sequence numbers + START badge are renumbered in place (no full
+    // Sequence numbers are renumbered in place (no full
     // controls rebuild) so toggling/reordering never flashes the panel.
     const basket = container.querySelector('#rq-basket');
     const renumberBasket = () => {
@@ -258,10 +258,9 @@ export function renderControls(container, ctx) {
         if (isSel) n += 1;
         const numEl = chip.querySelector('[data-chip-num]');
         if (numEl) {
-          numEl.textContent = `#${n}`;
+          numEl.textContent = `${n}`;
           numEl.classList.toggle('hidden', !isSel);
         }
-        chip.querySelector('[data-chip-start]')?.classList.toggle('hidden', !(isSel && n === 1));
       });
     };
     let dragId = null;

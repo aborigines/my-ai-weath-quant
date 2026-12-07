@@ -150,28 +150,47 @@ export function renderResults(container, response, ctx) {
     .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-[11px] font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note, feeOverrides))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
     .join('');
 
-  const monthlyRows = [...(response.monthly_switches || [])].reverse();
-  const monthlyHtml = monthlyRows
-    .map((m, idx) => {
-      const older = monthlyRows[idx + 1];
-      const cur = new Set(m.holdings || []);
-      const prev = new Set(older?.holdings || []);
-      const outList = older ? [...prev].filter((h) => !cur.has(h)) : [];
-      const inList = older ? [...cur].filter((h) => !prev.has(h)) : [];
-      const badges = (list, cls) => list.map((h) => `<span class="badge badge-xs ${cls} font-bold">${escapeHtml(h)}</span>`).join(' ');
-      const transfer = !older
-        ? `<span class="badge badge-xs badge-info badge-soft font-bold">${escapeHtml(t('monthly.start'))}</span>`
-        : outList.length || inList.length
-          ? `<span class="inline-flex flex-wrap items-center gap-1">${badges(outList, 'badge-error badge-soft')}<span class="text-base-content/60 font-bold">→</span>${badges(inList, 'badge-success badge-soft')}</span>`
-          : `<span class="text-base-content/40">—</span>`;
-      return `<div class="flex flex-wrap items-center gap-2 py-1.5 border-b border-base-200 last:border-0">
-        <span class="mono-num text-xs font-bold w-16">${escapeHtml(m.ym)}</span>
-        <span class="flex flex-wrap gap-1">${badges(m.holdings || [], 'badge-neutral badge-soft')}</span>
-        ${transfer}
-        <span class="ml-auto mono-num text-xs font-bold ${pctClass(m.month_ret_pct)}">${fmtPct(m.month_ret_pct)}</span>
-      </div>`;
-    })
-    .join('');
+  const monthlyRaw = Array.isArray(response.monthly_switches) ? response.monthly_switches : [];
+  const fmtAssetBadges = (list, cls) =>
+    (list || []).map((h) => `<span class="badge badge-xs ${cls}">${escapeHtml(h)}</span>`).join('');
+  const monthlyEnriched = monthlyRaw.map((r, idx) => {
+    const isFirst = idx === 0;
+    const prev = idx > 0 ? monthlyRaw[idx - 1].holdings || [] : [];
+    const curr = r.holdings || [];
+    return {
+      ...r,
+      isFirst,
+      outList: isFirst ? [] : prev.filter((h) => !curr.includes(h)),
+      inList: isFirst ? curr : curr.filter((h) => !prev.includes(h))
+    };
+  });
+  const monthlyRows = monthlyEnriched.slice().reverse();
+  const monthlyHtml = monthlyRows.length === 0
+    ? `<p class="text-xs text-base-content/60">${escapeHtml(t('monthly.empty'))}</p>`
+    : `<div class="rq-scroll5"><table class="table table-xs w-full">
+        <thead><tr><th class="text-left">${escapeHtml(t('monthly.month'))}</th><th class="text-left">${escapeHtml(t('monthly.transfer'))}</th><th class="text-left">${escapeHtml(t('monthly.holdings'))}</th><th class="text-right">${escapeHtml(t('monthly.ret'))}</th></tr></thead>
+        <tbody>${monthlyRows.map((r) => {
+          let transferHtml = `<span class="badge badge-xs badge-ghost">${escapeHtml(t('monthly.hold'))}</span>`;
+          if (r.isFirst) {
+            transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="badge badge-xs badge-info badge-soft font-bold">${escapeHtml(t('monthly.start'))}</span><span>→</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;
+          } else if (r.changed) {
+            if (r.outList.length > 0 && r.inList.length > 0) {
+              transferHtml = `<span class="inline-flex flex-wrap items-center gap-1">${fmtAssetBadges(r.outList, 'badge-error badge-soft font-semibold')}<span class="text-base-content/60 font-bold">→</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;
+            } else if (r.inList.length > 0) {
+              transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="text-success font-bold">+</span>${fmtAssetBadges(r.inList, 'badge-success badge-soft font-bold')}</span>`;
+            } else if (r.outList.length > 0) {
+              transferHtml = `<span class="inline-flex flex-wrap items-center gap-1"><span class="text-error font-bold">-</span>${fmtAssetBadges(r.outList, 'badge-error badge-soft font-semibold')}</span>`;
+            }
+          }
+          const badges = fmtAssetBadges(r.holdings, `${r.changed ? 'badge-primary badge-soft font-bold' : 'badge-ghost'} mr-1`);
+          return `<tr class="${r.changed ? 'bg-warning/5' : ''} hover">
+            <td class="text-left mono-num font-semibold whitespace-nowrap">${escapeHtml(r.ym)}</td>
+            <td class="text-left">${transferHtml}</td>
+            <td class="text-left">${badges}</td>
+            <td class="text-right mono-num font-semibold ${r.month_ret_pct >= 0 ? 'text-success' : 'text-error'}">${fmtPct(r.month_ret_pct)}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
 
   container.innerHTML = `
     <div class="card bg-base-100 border border-base-300 shadow-sm p-4 flex flex-col gap-2">
@@ -248,9 +267,9 @@ export function renderResults(container, response, ctx) {
       </div>
     </div>
 
-    <div class="card bg-base-100 border border-base-300 shadow-sm p-4">
+    <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
       <h3 class="text-sm font-extrabold mb-1">${escapeHtml(t('data.monthly'))}</h3>
-      <div class="rq-scroll5">${monthlyHtml}</div>
+      ${monthlyHtml}
     </div>
   `;
 

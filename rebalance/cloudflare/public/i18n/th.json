@@ -88,7 +88,6 @@
   "chart.leadToggle": "แสดงสินทรัพย์นำ",
   "monthly.transfer": "การโอนย้าย (จาก → ไป)",
   "monthly.start": "เริ่มต้น",
-  "monthly.mom": "MoM",
   "search.title": "ค้นหา SQLite",
   "search.symbol": "สัญลักษณ์",
   "search.from": "จาก (YYYY-MM-DD)",
@@ -166,5 +165,9 @@
   "eng.crypto.actionItem": "{code} {pct}% · {amt}",
   "eng.daily.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}",
   "eng.crypto.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}",
-  "ctrl.basketStart": "เริ่ม"
+  "monthly.month": "เดือน",
+  "monthly.holdings": "สินทรัพย์ที่ถือ",
+  "monthly.ret": "ผลตอบแทน",
+  "monthly.hold": "ถือคงเดิม",
+  "monthly.empty": "ยังไม่มีประวัติรายเดือน"
 }

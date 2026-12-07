@@ -88,7 +88,6 @@
   "chart.leadToggle": "Lead Asset Overlay",
   "monthly.transfer": "Transfer (From → To)",
   "monthly.start": "Start",
-  "monthly.mom": "MoM",
   "search.title": "SQLite Search",
   "search.symbol": "Symbol",
   "search.from": "From (YYYY-MM-DD)",
@@ -166,5 +165,9 @@
   "eng.crypto.actionItem": "{code} {pct}% · {amt}",
   "eng.daily.bhNoteFees": "{n} switches · fees {fees}",
   "eng.crypto.bhNoteFees": "{n} switches · fees {fees}",
-  "ctrl.basketStart": "START"
+  "monthly.month": "Month",
+  "monthly.holdings": "Holdings",
+  "monthly.ret": "Return",
+  "monthly.hold": "Hold",
+  "monthly.empty": "No monthly history yet."
 }
