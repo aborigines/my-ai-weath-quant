@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-36 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-37 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–36)
+## 9. Implementation Roadmap (Phases 1–37)
 
-Phases 1-36 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-37 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -355,3 +355,4 @@ Phases 1-36 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 34** | Responsive/Mobile Ground Rule | Record the mobile-first ground rule in `AGENTS.md`, this SPEC (§8), and the `frontend-ui` agent guide; compliance sweep: label text raised to >=12px, coarse-pointer touch targets >=40px, and tap-friendly basket reorder buttons (move left/right) so ordering works without drag-and-drop. |
 | **Phase 35** | Compact Mobile Header | Below `lg` the header controls form one horizontally scrollable row (theme/language/FX/currency/mode/sync) instead of stacking full-width rows that ate half the first screen; desktop header unchanged. |
 | **Phase 36** | Decode Hurdle Score Label | The hurdle row in Momentum Scores renders its engine token through the locale decoder (was showing raw `[[@@eng.daily.hurdleName|symbol=SGOV]]`), and the locale text placeholder now matches the engine param (`{symbol}`). |
+| **Phase 37** | Monthly Timeline Starts With Capital | The oldest monthly row opens with the starting capital amount in the display currency (`Start ฿35,000.00 → …` / USD equivalent) before the first holdings, instead of the START badge alone. |
