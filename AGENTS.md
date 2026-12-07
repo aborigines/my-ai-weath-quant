@@ -2,7 +2,7 @@
 
 ## Repo map (read these before guessing)
 - Cross-asset momentum-rotation monorepo (no root package manager). Top-level modules: `wealthx_quant/` (Python/DuckDB CLI + `MANUAL.md`/`data/`) and `rebalance/` (production app, v2 dashboard).
-- `rebalance/` layout: `config/markets.json` (single source of truth) -> `engine-wasm/` (Rust WASM engines, `quant_wasm` crate) -> `prep-data/` (market sync + `quant.sqlite` builder + parity checks) -> `cloudflare/` (dependency-free JavaScript worker in `src/index.js`, static SPA in `public/`). See `rebalance/README.md` and `rebalance/SPEC.md` for the authoritative flow and product spec.
+- `rebalance/` layout: `config/markets.json` (single source of truth) -> `engine-wasm/` (Rust WASM engines, `rebalance-quant-wasm` crate) -> `prep-data/` (market sync + `quant.sqlite` builder + parity checks) -> `cloudflare/` (dependency-free JavaScript worker in `src/index.js`, static SPA in `public/`). See `rebalance/README.md` and `rebalance/SPEC.md` for the authoritative flow and product spec.
 - Agent skill runbooks live in `.agents/skills/*/SKILL.md`; `GEMINI.md` contains mandatory Thai terminology rules (apply to any Thai copy/UI/docs).
 
 ## Commands (run from repo root unless noted)

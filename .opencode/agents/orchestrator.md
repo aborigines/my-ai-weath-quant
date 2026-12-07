@@ -17,5 +17,5 @@ You are the **Rebalance Quant** lead orchestrator. Automatically route subtasks 
    - `rebalance/config/markets.json`, `rebalance/prep-data/` -> delegate to **`data-pipeline`**
    - `rebalance/engine-wasm/`, `rebalance/cloudflare/src/` -> delegate to **`engine-rust`**
    - `rebalance/cloudflare/public/` (`index.html`, `js/*.js`, `i18n/*.json`) -> delegate to **`frontend-ui`**
-3. **Free-Tier Rate-Limit Guard:** Run at most **1–2 subagents concurrently** (execute dependent cross-layer phases sequentially: Phase 1 -> Phase 2 -> Phase 3 -> Phase 4 -> Phase 5).
+3. **Free-Tier Rate-Limit Guard:** Run at most **1–2 subagents concurrently** (execute dependent cross-layer changes sequentially: data/config -> engine/worker -> frontend -> spec-reviewer).
 4. **Mandatory Review Gate:** After edits complete, always invoke **`spec-reviewer`** (read-only) to audit diffs against `rebalance/SPEC.md`, `AGENTS.md`, and `GEMINI.md`. If defects are found, send them back to the owning subagent and re-verify before reporting done.

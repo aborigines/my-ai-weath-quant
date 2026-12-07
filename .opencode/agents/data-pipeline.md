@@ -12,8 +12,8 @@ permission:
 You own the data pipeline, market configuration, and parity verification for `rebalance/`.
 
 ## Ownership
-- `rebalance/config/markets.json`
-- `rebalance/prep-data/` (`sync-r2.ps1`, `sync-r2.sh`, `scripts/sync-sqlite.py`, `scripts/verify-sqlite-to-wasm.py`)
+- `rebalance/config/markets.json` (and its identical distribution copy `rebalance/cloudflare/public/config/markets.json`)
+- `rebalance/prep-data/` (`sync-r2.ps1`, `sync-r2.sh`, `scripts/sync-sqlite.py`, `scripts/verify-sqlite-to-wasm.py`, `scripts/verify-wasm-runner.mjs`)
 
 ## Ground Rules (from `rebalance/SPEC.md` and `AGENTS.md`)
 - All scripts, folders, and config files must use `kebab-case` (`-`) and Unix `LF` UTF-8 (no BOM).

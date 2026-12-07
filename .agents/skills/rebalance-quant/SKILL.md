@@ -1,0 +1,100 @@
+---
+name: rebalance-quant
+description: >-
+  Runbook, architecture guide, build/verify commands, and UI/UX ground rules for
+  Rebalance Quant v2 (rebalance/ — config-driven multi-market Dual Momentum
+  dashboard on Cloudflare Workers JS + R2 quant.sqlite + Rust WASM + sql.js +
+  DaisyUI v5 + Apache ECharts). Use when working on rebalance/, adding or tuning
+  markets/assets in config/markets.json, modifying the Rust WASM engines, syncing
+  quant.sqlite/R2, or updating the Cloudflare Worker or frontend SPA.
+---
+
+# Rebalance Quant (v2) Skill Guide
+
+Authoritative references:
+- Product & technical specification: [SPEC.md](../../../rebalance/SPEC.md)
+- Quickstart & deploy guide: [README.md](../../../rebalance/README.md)
+- Phase history (Phases 1–77): [CHANGELOG.md](../../../rebalance/CHANGELOG.md)
+- Single source of truth config: [markets.json](../../../rebalance/config/markets.json)
+- Repo rules & Thai terminology: [AGENTS.md](../../../AGENTS.md) · [GEMINI.md](../../../GEMINI.md)
+
+---
+
+## 1. Architecture & Boundary
+
+- **Boundary:** **Dashboard Only (Manual Execution)** — 100% **Spot-Only** (no leverage, borrow APR, liquidation, or RMF/alt-code mode).
+- **Single Source of Truth (`rebalance/config/markets.json`):** Consumed by `prep-data/scripts/sync-sqlite.py`, `cloudflare/src/index.js`, `engine-wasm/`, and `cloudflare/public/js/`. Also copied identically to `rebalance/cloudflare/public/config/markets.json`.
+- **Active Markets (`schema_version = 2`):**
+  - `crypto_global_4h` (Crypto / Global, 4H Binance, USD, `BTCUSDT > EMA200`, 6 Spot coins, fiat cash `USDT`)
+  - `th_fund` (Fund / TH, Daily Yahoo + `THB=X` FX, THB, `IVV > SMA200`, `SGOV` hurdle, 11 Thai funds incl. `TLUSHD-UH`, `TLUSGOV`, `TLMMF-A`, fiat cash `THB`)
+  - `us_etf` (Fund / US, Daily Yahoo, USD, `VTI > SMA200`, `SGOV` hurdle, 7 ETFs incl. `SGOV`, fiat cash `USD`)
+- **Database (`rebalance/prep-data/data/quant.sqlite`, gitignored):** Deduplicated `daily_bars` (no `lake` column — shared tickers stored once), `crypto_bars`, `sync_meta` (`schema_version = "2"`).
+- **Rust WASM Engine (`rebalance/engine-wasm/`, crate `rebalance-quant-wasm`):**
+  - `engine-daily.rs` (unified config-driven daily engine for all `daily_markets[]`, supports synthetic fixed-yield series like `TLMMF-A`)
+  - `engine-crypto.rs` (Spot-only 4H engine)
+  - `common.rs` (`TriggerMode::Signal` daily hysteresis & `TriggerMode::Calendar` N-day rebalance, Momentum-only with first buy = `basket[0]` at 100%, `EngineResponse` with `[[@@key|k=v]]` i18n tokens)
+  - `wasm-api.rs` (raw-buffer ABI `runDaily` / `runCrypto`, no `wasm-bindgen`)
+- **Cloudflare Worker (`rebalance/cloudflare/src/index.js`):** Dependency-free JavaScript (`wrangler.toml` `main = "src/index.js"`). Serves `/api/db` (R2 `QUANT_R2` stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes, `Cache-Control: no-store`), optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth, and `ASSETS`.
+- **Frontend SPA (`rebalance/cloudflare/public/`):** Vanilla ES modules (`js/{state,db,i18n,controls,charts,search,main}.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned), Flowbite outline SVG icons, strict 1:1 `i18n/{en,th}.json`, Offline-First (IndexedDB-cached `quant.sqlite`) + on-demand Online live overlay.
+
+---
+
+## 2. Core Commands (Windows PowerShell)
+
+> **Windows Sandbox Note:** `python` (Microsoft Store `WindowsApps`) and `node` (`fnm`) may fail inside the sandbox; run Python/Node commands outside the sandbox when needed.
+
+```powershell
+cd rebalance
+
+# 1) Sync Yahoo/Binance bars into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
+.\prep-data\sync-r2.ps1
+# Optional R2 upload:
+# .\prep-data\sync-r2.ps1 -Upload -Bucket quant-rotation-data
+
+# 2) Build Rust WASM -> cloudflare/public/quant-wasm.wasm
+.\engine-wasm\build-wasm.ps1
+
+# 3) Local dev server (seed local R2 once before first run)
+cd cloudflare
+npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
+npx wrangler dev          # serves http://127.0.0.1:8787/
+# npx wrangler deploy     # deploy worker + static assets
+```
+
+---
+
+## 3. Required Verification Gates (Before Any Commit)
+
+Run all 4 gates from `rebalance/` whenever engine, config, worker, or UI files change:
+
+```powershell
+# 1) Rust WASM + Worker syntax check
+cd rebalance\engine-wasm; cargo check --target wasm32-unknown-unknown
+node --check ..\cloudflare\src\index.js
+
+# 2) Rebuild WASM artifact (if engine-wasm/ changed)
+cd ..; .\engine-wasm\build-wasm.ps1
+
+# 3) SQLite -> WASM parity across all markets (Calendar & Signal modes)
+python .\prep-data\scripts\verify-sqlite-to-wasm.py
+
+# 4) UI, JS syntax, i18n 1:1 parity, DaisyUI color gate, SRI & encoding hygiene
+python .\prep-data\scripts\check-ui-i18n.py
+```
+
+Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` and `ALL UI & I18N CHECKS PASSED`).
+
+---
+
+## 4. Non-Negotiable Ground Rules
+
+1. **Naming (`kebab-case`):** All files, scripts, Cargo package names, and Rust source files under `rebalance/` use `kebab-case` (`engine-daily.rs`, mapped via `#[path = "..."]` in `lib.rs`).
+2. **Encoding & i18n:** UTF-8 (no BOM) and Unix `LF` everywhere; zero hardcoded Thai in Rust/worker/JS; 1:1 keys in `en.json` and `th.json`; in Thai text always use **`ค่าธรรมเนียม`** (never transliterate `fee` as `ฟี`).
+3. **DaisyUI First & Zero Hardcoded Colors:** Use DaisyUI v5 default components/classes/theme tokens (`--color-*`, `bg-base-*`, `text-primary-content`, etc.). Custom CSS is layout-only. Zero hex/`rgb()`/Tailwind palette colors in `rebalance/cloudflare/` (enforced by `check-ui-i18n.py`).
+4. **Apache ECharts Only:** All charts use SRI-pinned Apache ECharts themed from live DaisyUI CSS tokens (`getComputedStyle`); no hand-rolled SVG/canvas charts.
+5. **Flowbite Icons & Info-on-Demand:** Inline SVG copies from Flowbite Icons (outline set, `currentColor`) only. Every labeled control group places a proportional `(i)` info button immediately beside its label opening the shared DaisyUI modal.
+6. **Responsive & Mobile-First:** Below `lg`, header controls scroll in one horizontal row and controls stack full-width above results; zero horizontal page overflow; >=40px touch targets on coarse pointers; >=12px text; nothing hover-only. Verify UI edits on `http://127.0.0.1:8787/` (hard-reload) at mobile and desktop widths.
+7. **State & Config Parity:**
+   - **Trigger Mode ↔ Advanced:** Switching to `Calendar` auto-opens Advanced and switching to `Signal-Driven` folds it only when the mode actually changes (`modeChanged`).
+   - **Asset-id Renames:** Update both `rebalance/config/markets.json` and `rebalance/cloudflare/public/config/markets.json` plus `SPEC.md` §3, and add a legacy alias in `sanitizeSettings()` (`js/state.js`).
+   - **Security:** Zero inline `onclick=`; preserve `sql-wasm.js` and `echarts` SRI `integrity="sha384-..."` hashes.
