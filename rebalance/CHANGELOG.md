@@ -64,3 +64,4 @@ Phases 1–55 are implemented on branch `feat/rebalance-build` (Phase 1 committe
 | **Phase 58** | Verification Via User Dev Server | Record the workflow rule (verify at `http://127.0.0.1:8787/`, hard-reload, no ad-hoc test servers) in `AGENTS.md`, SPEC §7, and the `frontend-ui` agent guide. |
 | **Phase 59** | Fiat-Only Cash Park + Funds Join Basket | Cash Park keeps only the fiat option (label `Cash`, no currency words) per market; TLUSGOV/TLMMF-A (TH) and SGOV (US) become regular basket assets — TLMMF-A is a synthetic fixed-yield series generated in the engine (and skipped by the data sync). |
 | **Phase 60** | Remove Cash Park Control | With only the fiat Cash option remaining, the Cash Park Fund dropdown is removed from the UI (engine still parks uninvested money in fiat cash by default). |
+| **Phase 61** | Calendar Month Pickers for Period | Advanced Start/End use native month-picker inputs (`type="month"`, still `YYYY-MM` values) instead of free-text fields. |
