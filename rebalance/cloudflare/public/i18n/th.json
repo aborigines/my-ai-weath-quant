@@ -165,5 +165,6 @@
   "eng.daily.actionItem": "{code} {pct}% · {amt}",
   "eng.crypto.actionItem": "{code} {pct}% · {amt}",
   "eng.daily.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}",
-  "eng.crypto.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}"
+  "eng.crypto.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}",
+  "ctrl.basketStart": "เริ่ม"
 }

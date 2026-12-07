@@ -95,14 +95,17 @@ export function renderControls(container, ctx) {
   const CHIP_BASE = 'cursor-grab select-none rounded-lg border px-2 py-1 text-xs font-semibold';
   const CHIP_ON = 'border-primary bg-primary text-white';
   const CHIP_OFF = 'border-base-300 bg-base-100 text-base-content/60';
+  let selSeq = 0;
   const chips = orderedChips
     .map((id) => {
       const asset = assetById.get(id) || {};
       const isSel = selected.has(id);
+      if (isSel) selSeq += 1;
+      const seq = selSeq;
       const role = asset.role_key ? t(asset.role_key) : '';
       return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
         class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
-        ${escapeHtml(id)}${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
+        <span data-chip-num class="${isSel ? '' : 'hidden'} opacity-75 mono-num text-[10px]">#${seq}</span> ${escapeHtml(id)}<span data-chip-start class="badge badge-warning badge-xs font-bold ${isSel && seq === 1 ? '' : 'hidden'}">${escapeHtml(t('ctrl.basketStart'))}</span>${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
       </div>`;
     })
     .join('');
@@ -245,12 +248,28 @@ export function renderControls(container, ctx) {
     });
 
     // Basket: click toggles selection; drag reorders chips.
-    let dragId = null;
+    // Sequence numbers + START badge are renumbered in place (no full
+    // controls rebuild) so toggling/reordering never flashes the panel.
     const basket = container.querySelector('#rq-basket');
+    const renumberBasket = () => {
+      let n = 0;
+      basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {
+        const isSel = chip.dataset.selected === '1';
+        if (isSel) n += 1;
+        const numEl = chip.querySelector('[data-chip-num]');
+        if (numEl) {
+          numEl.textContent = `#${n}`;
+          numEl.classList.toggle('hidden', !isSel);
+        }
+        chip.querySelector('[data-chip-start]')?.classList.toggle('hidden', !(isSel && n === 1));
+      });
+    };
+    let dragId = null;
     basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {
       chip.addEventListener('click', () => {
         chip.dataset.selected = chip.dataset.selected === '1' ? '0' : '1';
         chip.className = `${CHIP_BASE} ${chip.dataset.selected === '1' ? CHIP_ON : CHIP_OFF}`;
+        renumberBasket();
         fireChange();
       });
       chip.addEventListener('dragstart', (e) => {
@@ -277,6 +296,7 @@ export function renderControls(container, ctx) {
           basket.insertBefore(from, chip);
         }
         dragId = null;
+        renumberBasket();
         fireChange();
       });
     });

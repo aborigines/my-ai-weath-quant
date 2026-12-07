@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-17 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-18 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–17)
+## 9. Implementation Roadmap (Phases 1–18)
 
-Phases 1-17 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-18 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -336,3 +336,4 @@ Phases 1-17 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 15** | Empty-Basket State | Deselecting the last basket chip shows the localized empty-basket message (not the generic no-results text) and clears the cached response so FX/display refreshes cannot resurrect stale results. |
 | **Phase 16** | Keep Layout Mounted (Less Flicker) | During recomputation the previous results stay mounted (dimmed + `aria-busy`) instead of blanking; the equity-curve container keeps a stable minimum height, and control re-renders preserve aside scroll and keyboard focus. |
 | **Phase 17** | Empty Basket Keeps Zeroed Layout | With no asset selected the results column keeps the exact selected-state structure (KPI cards, allocation, curve area, tables) rendered from a zeroed response, instead of collapsing to a lone message card. |
+| **Phase 18** | Basket Sequence Numbers + Start Marker | Selected basket chips show their sequence number (`#1`, `#2`, ...) like v1, and the first selected chip carries a START badge (it is always the sequence start); numbers renumber in place on toggle/reorder without rebuilding the controls panel. |

@@ -165,5 +165,6 @@
   "eng.daily.actionItem": "{code} {pct}% · {amt}",
   "eng.crypto.actionItem": "{code} {pct}% · {amt}",
   "eng.daily.bhNoteFees": "{n} switches · fees {fees}",
-  "eng.crypto.bhNoteFees": "{n} switches · fees {fees}"
+  "eng.crypto.bhNoteFees": "{n} switches · fees {fees}",
+  "ctrl.basketStart": "START"
 }
