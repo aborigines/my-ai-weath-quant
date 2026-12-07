@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-20 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-21 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–20)
+## 9. Implementation Roadmap (Phases 1–21)
 
-Phases 1-20 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-21 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -339,3 +339,4 @@ Phases 1-20 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 18** | Basket Sequence Numbers | Selected basket chips show their bare sequence number (`1`, `2`, ...) like v1; numbers renumber in place on toggle/reorder without rebuilding the controls panel. |
 | **Phase 19** | Basket Numbers Only | Simplify Phase 18: plain `1 2 3` sequence numbers only (no `#` prefix, no START badge, no extra i18n key). |
 | **Phase 20** | Monthly Timeline Matches v1 | Monthly Rotation Timeline is a Month/Transfer/Holdings/Return table like v1 (START row, `From -> To` / `+In` / `-Out` transfers, HOLD badge, changed-row highlight), still inside the 5-row scroll viewport. |
+| **Phase 21** | Circular Basket Numbers | Basket sequence numbers render as theme-matched circles (base-100 fill, primary ring/number) so `1 2 3` stand out against both the chip and every DaisyUI theme. |

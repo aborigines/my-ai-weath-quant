@@ -105,7 +105,7 @@ export function renderControls(container, ctx) {
       const role = asset.role_key ? t(asset.role_key) : '';
       return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
         class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
-        <span data-chip-num class="${isSel ? '' : 'hidden'} opacity-75 mono-num text-[10px]">${seq}</span> ${escapeHtml(id)}${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
+        <span data-chip-num class="rq-seq mr-1 ${isSel ? '' : 'hidden'}">${seq}</span> ${escapeHtml(id)}${role ? `<span class="block text-[10px] font-normal opacity-80">${escapeHtml(role)}</span>` : ''}
       </div>`;
     })
     .join('');
