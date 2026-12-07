@@ -36,7 +36,7 @@ Authoritative references:
   - `common.rs` (`TriggerMode::Signal` daily hysteresis & `TriggerMode::Calendar` N-day rebalance, Momentum-only with first buy = `basket[0]` at 100%, `EngineResponse` with `[[@@key|k=v]]` i18n tokens)
   - `wasm-api.rs` (raw-buffer ABI `runDaily` / `runCrypto`, no `wasm-bindgen`)
 - **Cloudflare Worker (`rebalance/cloudflare/src/index.js`):** Dependency-free JavaScript (`wrangler.toml` `main = "src/index.js"`). Serves `/api/db` (R2 `QUANT_R2` stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes, `Cache-Control: no-store`), optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth, and `ASSETS`.
-- **Frontend SPA (`rebalance/cloudflare/public/`):** Vanilla ES modules (`js/{state,db,i18n,controls,charts,search,main}.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned), Flowbite outline SVG icons, strict 1:1 `i18n/{en,th}.json`, Offline-First (IndexedDB-cached `quant.sqlite`) + on-demand Online live overlay. UI state model: per-market settings + `basket_open` in the `rq_v2_sim` cookie (`js/state.js`); below `lg` a gear button opens a settings modal holding the moved tabs + header controls; multi-part info modals use intro + `<ul>` bullets.
+- **Frontend SPA (`rebalance/cloudflare/public/`):** Vanilla ES modules (`js/{state,db,i18n,controls,charts,search,main}.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned), Flowbite outline SVG icons, strict 1:1 `i18n/{en,th}.json`, Offline-First (IndexedDB-cached `quant.sqlite`) + on-demand Online live overlay.
 
 ---
 
@@ -66,21 +66,21 @@ npx wrangler dev          # serves http://127.0.0.1:8787/
 
 ## 3. Required Verification Gates (Before Any Commit)
 
-Run all 4 gates from `rebalance/` whenever engine, config, worker, or UI files change:
+Run all 4 gates from the **repo root** whenever engine, config, worker, or UI files change (steps 3–4 need Python stdlib + Node):
 
 ```powershell
 # 1) Rust WASM + Worker syntax check
-cd engine-wasm; cargo check --target wasm32-unknown-unknown
-node --check ..\cloudflare\src\index.js
+cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
+node --check rebalance/cloudflare/src/index.js
 
-# 2) Rebuild WASM artifact (if engine-wasm/ changed)
-cd ..; .\engine-wasm\build-wasm.ps1
+# 2) Rebuild WASM artifact (whenever engine-wasm/ changes)
+cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..
 
 # 3) SQLite -> WASM parity across all markets (Calendar & Signal modes)
-python .\prep-data\scripts\verify-sqlite-to-wasm.py
+python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py
 
 # 4) UI, JS syntax, i18n 1:1 parity, DaisyUI color gate, SRI & encoding hygiene
-python .\prep-data\scripts\check-ui-i18n.py
+python rebalance\prep-data\scripts\check-ui-i18n.py
 ```
 
 Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` and `ALL UI & I18N CHECKS PASSED`).
@@ -94,7 +94,7 @@ Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` a
 3. **DaisyUI First & Zero Hardcoded Colors:** Use DaisyUI v5 default components/classes/theme tokens (`--color-*`, `bg-base-*`, `text-primary-content`, etc.). Custom CSS is layout-only. Zero hex/`rgb()`/Tailwind palette colors in `rebalance/cloudflare/` (enforced by `check-ui-i18n.py`). v5 facts: `input`/`select`/`textarea` ship their border by default (there are no `*-bordered` classes — drop them on sight); for labeled/icon inputs use the official `<label class="input">` wrapper pattern instead of hand-rolled bordered boxes.
 4. **Apache ECharts Only:** All charts use SRI-pinned Apache ECharts themed from live DaisyUI CSS tokens (`getComputedStyle`); no hand-rolled SVG/canvas charts.
 5. **Flowbite Icons & Info-on-Demand:** Inline SVG copies from Flowbite Icons (outline set, `currentColor`) only. Every labeled control group places a proportional `(i)` info button immediately beside its label opening the shared DaisyUI modal; multi-part explanations use one-line intro + `<ul>` bullets, never a run-on paragraph.
-6. **Responsive & Mobile-First:** Below `lg`, a gear button (Flowbite cog, far right of the navbar) opens a DaisyUI settings modal holding the tabs + header controls stacked vertically (same nodes moved via `matchMedia`, with close button + backdrop/Esc); on desktop both stay in the header. Zero horizontal page overflow at any width; >=40px touch targets on coarse pointers; >=12px text; nothing hover-only. Verify UI edits on `http://127.0.0.1:8787/` (hard-reload) at mobile and desktop widths.
+6. **Responsive & Mobile-First:** `#sidebar-toggle` hamburger stays fixed left of the brand logo; below `lg`, a far-right gear button (Flowbite cog) opens a DaisyUI settings modal holding the tabs + header controls stacked vertically (same nodes moved via `matchMedia`, close button + backdrop/Esc), and controls stack full-width above results. Zero horizontal page overflow at any width; >=40px touch targets on coarse pointers; >=12px text; nothing hover-only. Verify UI edits on `http://127.0.0.1:8787/` (hard-reload) at mobile and desktop widths.
 7. **State & Config Parity:**
    - **Trigger Mode ↔ Advanced:** Switching to `Calendar` auto-opens Advanced and switching to `Signal-Driven` folds it only when the mode actually changes (`modeChanged`).
    - **Basket Fold State:** The Basket `<details>` open/folded state persists per market in the `rq_v2_sim` cookie (`basket_open`, default `true`) via a recompute-free `onBasketToggle` path (`sim` + `saveSim` only, no engine re-run).
