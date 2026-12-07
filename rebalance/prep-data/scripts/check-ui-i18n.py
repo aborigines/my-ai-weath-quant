@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Rebalance Quant v2 - UI & i18n gate (SPEC section 8, gate 4).
+
+Verifies, with Python stdlib only:
+- JS syntax for public/js/*.js and wasm-bridge.js (via Node.js when available)
+- en.json / th.json parse and 1:1 key parity
+- every i18n key referenced by config/markets.json and Rust engine tokens exists in both locales
+- LF endings, no BOM, no mojibake (U+FFFD / common corrupted sequences)
+- zero inline onclick= in public/, sql.js SRI integrity present
+- zero Thai characters in Rust sources (engine-wasm/src, cloudflare/src)
+- no leverage/liquidation fields in the spot-only crypto engine
+"""
+
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+PUBLIC = ROOT / "cloudflare" / "public"
+THAI = re.compile(r"[\u0e00-\u0e7f]")
+MOJIBAKE = ["à¸¿", "â†’", "Ã—", "\ufffd"]
+failures = []
+
+
+def check(label, ok, detail=""):
+    print(("PASS" if ok else "FAIL"), "|", label, detail if detail else "")
+    if not ok:
+        failures.append(label)
+
+
+def find_node():
+    node = shutil.which("node")
+    if node:
+        return node
+    appdata = pathlib.Path.home() / "AppData" / "Roaming" / "fnm" / "node-versions"
+    matches = sorted(appdata.glob("*/installation/node.exe")) if appdata.exists() else []
+    return str(matches[-1]) if matches else None
+
+
+def main():
+    # JS syntax
+    node = find_node()
+    js_files = sorted(PUBLIC.glob("js/*.js")) + [PUBLIC / "wasm-bridge.js"]
+    if node:
+        tmp = ROOT / "_check_tmp.mjs"
+        all_ok = True
+        for js in js_files:
+            shutil.copy(js, tmp)
+            res = subprocess.run([node, "--check", str(tmp)], capture_output=True, text=True)
+            if res.returncode != 0:
+                all_ok = False
+                print("  JS syntax failed:", js.name, (res.stderr.strip().splitlines() or [""])[0][:160])
+        tmp.unlink(missing_ok=True)
+        check(f"JS syntax ({len(js_files)} modules via {pathlib.Path(node).name})", all_ok)
+    else:
+        print("WARN | node not found - JS syntax check skipped (install Node.js or fnm)")
+
+    # JSON parse + parity
+    en = json.loads((PUBLIC / "i18n" / "en.json").read_text(encoding="utf-8"))
+    th = json.loads((PUBLIC / "i18n" / "th.json").read_text(encoding="utf-8"))
+    check(f"i18n key parity en={len(en)} th={len(th)}", set(en) == set(th))
+
+    # Key coverage: config *_key values + dynamic region keys + Rust i18n("...") keys
+    cfg = json.loads((ROOT / "config" / "markets.json").read_text(encoding="utf-8"))
+    need = {"region.th", "region.us", "region.global"}
+
+    def walk(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k.endswith("_key") and isinstance(v, str):
+                    need.add(v)
+                walk(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                walk(item)
+
+    walk(cfg)
+    for src_dir in [ROOT / "engine-wasm" / "src", ROOT / "cloudflare" / "src"]:
+        for rs in src_dir.rglob("*.rs"):
+            need |= set(re.findall(r'i18n\("([^"]+)"', rs.read_text(encoding="utf-8")))
+    missing_en = sorted(k for k in need if k not in en)
+    missing_th = sorted(k for k in need if k not in th)
+    check("i18n key coverage (config + engine)", not missing_en and not missing_th,
+          f"missing_en={missing_en} missing_th={missing_th}" if (missing_en or missing_th) else f"{len(need)} keys")
+
+    # Text hygiene: BOM / CRLF / mojibake / onclick across public text files
+    bad = []
+    for p in sorted(PUBLIC.rglob("*")):
+        if p.is_dir() or p.suffix == ".wasm":
+            continue
+        raw = p.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            bad.append(f"{p.relative_to(PUBLIC)}:BOM")
+        if b"\r\n" in raw:
+            bad.append(f"{p.relative_to(PUBLIC)}:CRLF")
+        text = raw.decode("utf-8", errors="replace")
+        for pat in MOJIBAKE:
+            if pat in text:
+                bad.append(f"{p.relative_to(PUBLIC)}:{pat!r}")
+        if "onclick=" in text:
+            bad.append(f"{p.relative_to(PUBLIC)}:onclick")
+    check("encoding hygiene + zero onclick", not bad, "; ".join(bad[:8]))
+
+    # SRI hash on the sql.js script tag
+    index_html = (PUBLIC / "index.html").read_text(encoding="utf-8")
+    check("sql-wasm.js SRI integrity", 'integrity="sha384-' in index_html and "sql-wasm.js" in index_html)
+
+    # No Thai in Rust sources
+    thai_hits = []
+    for src_dir in [ROOT / "engine-wasm" / "src", ROOT / "cloudflare" / "src"]:
+        for rs in src_dir.rglob("*.rs"):
+            for i, line in enumerate(rs.read_text(encoding="utf-8").splitlines()):
+                if THAI.search(line):
+                    thai_hits.append(f"{rs.relative_to(ROOT)}:{i + 1}")
+    check("zero Thai in Rust", not thai_hits, "; ".join(thai_hits[:5]))
+
+    # Spot-only crypto engine: no margin/leverage vocabulary
+    crypto_src = (ROOT / "engine-wasm" / "src" / "engine-crypto.rs").read_text(encoding="utf-8").lower()
+    forbidden = [w for w in ["leverage", "borrow_apr", "total_interest", "liq_count", "liq_dates", "low_maps"] if w in crypto_src]
+    check("crypto engine spot-only (no margin fields)", not forbidden, f"found={forbidden}" if forbidden else "")
+
+    if failures:
+        print(f"UI & I18N CHECKS FAILED ({len(failures)})")
+        return 1
+    print("ALL UI & I18N CHECKS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
