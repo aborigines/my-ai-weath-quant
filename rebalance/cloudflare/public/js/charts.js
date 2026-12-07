@@ -51,16 +51,16 @@ function curveSvg(curve, t, leadOn, fmtAxis, nativeCurrency) {
   const last = escapeHtml(curve[curve.length - 1].label || '');
   return `<svg class="eq-svg w-full ${leadOn ? 'lead-on' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">
     ${grid}
-    <polyline class="curve-invested" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4" points="${line('invested')}" />
-    <polyline class="curve-benchmark" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 4" points="${line('benchmark')}" />
-    <polyline class="curve-strategy" fill="none" stroke="#2563eb" stroke-width="2.5" points="${line('strategy')}" />
+    <polyline class="curve-invested" fill="none" style="stroke:color-mix(in srgb, var(--color-base-content) 40%, transparent)" stroke-width="1.5" stroke-dasharray="5 4" points="${line('invested')}" />
+    <polyline class="curve-benchmark" fill="none" style="stroke:var(--color-warning)" stroke-width="2" stroke-dasharray="7 4" points="${line('benchmark')}" />
+    <polyline class="curve-strategy" fill="none" style="stroke:var(--color-primary)" stroke-width="2.5" points="${line('strategy')}" />
     <text x="${padL}" y="${H - 6}" font-size="10" fill="currentColor" opacity="0.6">${first}</text>
     <text x="${W - padR}" y="${H - 6}" font-size="10" fill="currentColor" opacity="0.6" text-anchor="end">${last}</text>
   </svg>
   <div class="flex flex-wrap gap-3 text-[11px] text-base-content/70 mt-1">
-    <span><span class="inline-block w-3 h-[3px] bg-blue-600 align-middle"></span> ${escapeHtml(t('chart.strategy'))}</span>
-    <span><span class="inline-block w-3 h-[3px] bg-amber-500 align-middle"></span> ${escapeHtml(t('chart.benchmark'))}</span>
-    <span><span class="inline-block w-3 h-[3px] bg-gray-400 align-middle"></span> ${escapeHtml(t('chart.invested'))}</span>
+    <span><span class="inline-block w-3 h-[3px] align-middle" style="background:var(--color-primary)"></span> ${escapeHtml(t('chart.strategy'))}</span>
+    <span><span class="inline-block w-3 h-[3px] align-middle" style="background:var(--color-warning)"></span> ${escapeHtml(t('chart.benchmark'))}</span>
+    <span><span class="inline-block w-3 h-[3px] align-middle" style="background:color-mix(in srgb, var(--color-base-content) 40%, transparent)"></span> ${escapeHtml(t('chart.invested'))}</span>
   </div>`;
 }
 
