@@ -104,6 +104,25 @@ def main():
             bad.append(f"{p.relative_to(PUBLIC)}:onclick")
     check("encoding hygiene + zero onclick", not bad, "; ".join(bad[:8]))
 
+    # Zero hardcoded colors: DaisyUI default tokens/utilities only
+    pat_hex = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+    pat_fn = re.compile(r"\b(?:rgb|rgba|hsl|hsla)\(")
+    pat_cls = re.compile(
+        r"\b(?:text|bg|border|ring)-(?:white|black)\b"
+        r"|\b(?:bg|text|border|ring)-(?:blue|red|green|amber|gray|grey|slate|zinc|neutral|stone|orange|yellow|lime|emerald|teal|cyan|sky|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b"
+    )
+    color_bad = []
+    scan_files = [f for f in PUBLIC.rglob("*") if f.is_file() and f.suffix in {".js", ".html"} and f.suffix != ".wasm"]
+    worker_js = ROOT / "cloudflare" / "src" / "index.js"
+    if worker_js.exists():
+        scan_files.append(worker_js)
+    for f in sorted(scan_files):
+        text = f.read_text(encoding="utf-8")
+        for pat in (pat_hex, pat_fn, pat_cls):
+            if pat.search(text):
+                color_bad.append(f"{f.relative_to(ROOT)}:{pat.pattern[:24]}")
+    check("zero hardcoded colors (DaisyUI defaults only)", not color_bad, "; ".join(color_bad[:6]))
+
     # SRI hash on the sql.js script tag
     index_html = (PUBLIC / "index.html").read_text(encoding="utf-8")
     check("sql-wasm.js SRI integrity", 'integrity="sha384-' in index_html and "sql-wasm.js" in index_html)

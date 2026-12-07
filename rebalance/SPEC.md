@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-24 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-25 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–24)
+## 9. Implementation Roadmap (Phases 1–25)
 
-Phases 1-24 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-25 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -343,3 +343,4 @@ Phases 1-24 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 22** | DaisyUI Default Colors Only | Chart series, legend swatches, and lead-overlay stroke use DaisyUI default theme tokens (`--color-primary` / `--color-warning` / `--color-error` / `--color-base-content`) instead of hardcoded hex/Tailwind palette colors; no custom theme colors are introduced anywhere. |
 | **Phase 23** | No Custom CSS Over DaisyUI | Remove our color overrides on DaisyUI components (sticky-header background, lead-overlay stroke color, sequence-number colors); remaining custom CSS is layout-only (sizes, scroll viewport, sticky positioning) and colors come solely from DaisyUI defaults/utilities, so themes such as `emerald` render exactly as DaisyUI defines them. |
 | **Phase 24** | Selected Chip Uses Primary-Content | Selected basket chips use DaisyUI `text-primary-content` (not hardcoded `text-white`) so chip text stays readable on light primaries such as `emerald`. |
+| **Phase 25** | Complete Daisy-Default Color Sweep | No hardcoded colors anywhere in the UI or worker (login page rebuilt with DaisyUI utilities); `check-ui-i18n.py` now fails on hex/rgb()/palette-class colors so custom colors cannot creep back. |

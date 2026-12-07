@@ -77,31 +77,28 @@ function getCookie(request, name) {
 }
 
 function loginHtml(errMsg) {
-  const errBlock = errMsg ? `<div class="err">${escapeHtml(errMsg)}</div>` : "";
+  const errBlock = errMsg
+    ? `<div class="text-error text-sm font-semibold">${escapeHtml(errMsg)}</div>`
+    : "";
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rebalance Quant - Private Login</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #F3F6FC; font-family: system-ui, "Segoe UI", sans-serif; color: #1F1F1F; }
-    .card { width: min(390px, 92vw); background: #FFFFFF; border: 1px solid #DDE3EA; border-radius: 20px; padding: 28px 26px; box-shadow: 0 2px 6px 2px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.10); }
-    h1 { margin: 0 0 6px; font-size: 1.25rem; }
-    p { margin: 0 0 18px; font-size: 0.86rem; color: #5F6368; }
-    input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #C4C7C5; border-radius: 10px; font-size: 0.95rem; margin-bottom: 14px; }
-    input:focus { outline: none; border-color: #0B57D0; box-shadow: 0 0 0 1px #0B57D0; }
-    button { width: 100%; height: 42px; border: none; border-radius: 20px; background: #0B57D0; color: #fff; font-weight: 600; font-size: 0.92rem; cursor: pointer; }
-    .err { color: #C5221F; font-size: 0.84rem; margin-bottom: 12px; font-weight: 600; }
-  </style>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"><\/script>
 </head>
-<body>
-  <form class="card" method="POST" action="/_auth/login">
-    <h1>Rebalance Quant</h1>
-    <p>Private Mode - enter the password to continue.</p>
-    ${errBlock}
-    <input type="password" name="password" placeholder="Password" required autofocus />
-    <button type="submit">Sign in</button>
+<body class="min-h-screen bg-base-200 flex items-center justify-center p-4">
+  <form class="card bg-base-100 border border-base-300 shadow-xl w-[min(390px,92vw)]" method="POST" action="/_auth/login">
+    <div class="card-body">
+      <h1 class="text-xl font-bold">Rebalance Quant</h1>
+      <p class="text-sm text-base-content/70">Private Mode - enter the password to continue.</p>
+      ${errBlock}
+      <input type="password" name="password" placeholder="Password" required autofocus class="input input-bordered w-full" />
+      <button type="submit" class="btn btn-primary w-full">Sign in</button>
+    </div>
   </form>
 </body>
 </html>`;
