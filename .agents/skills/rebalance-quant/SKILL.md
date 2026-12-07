@@ -96,5 +96,5 @@ Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` a
 6. **Responsive & Mobile-First:** Below `lg`, header controls scroll in one horizontal row and controls stack full-width above results; zero horizontal page overflow; >=40px touch targets on coarse pointers; >=12px text; nothing hover-only. Verify UI edits on `http://127.0.0.1:8787/` (hard-reload) at mobile and desktop widths.
 7. **State & Config Parity:**
    - **Trigger Mode ↔ Advanced:** Switching to `Calendar` auto-opens Advanced and switching to `Signal-Driven` folds it only when the mode actually changes (`modeChanged`).
-   - **Asset-id Renames:** Update both `rebalance/config/markets.json` and `rebalance/cloudflare/public/config/markets.json` plus `SPEC.md` §3, and add a legacy alias in `sanitizeSettings()` (`js/state.js`).
+   - **Asset-id Renames:** Update both `rebalance/config/markets.json` and `rebalance/cloudflare/public/config/markets.json`, and add a legacy alias in `sanitizeSettings()` (`js/state.js`).
    - **Security:** Zero inline `onclick=`; preserve `sql-wasm.js` and `echarts` SRI `integrity="sha384-..."` hashes.
