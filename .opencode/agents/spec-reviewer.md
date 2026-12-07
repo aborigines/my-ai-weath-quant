@@ -1,7 +1,7 @@
 ---
 description: Read-only code, spec, and doc-sync reviewer auditing changes against rebalance/SPEC.md, AGENTS.md, SKILL.md, and GEMINI.md
 mode: subagent
-model: opencode-go/glm-5.3-flash
+model: opencode-go/kimi-k3
 temperature: 0.1
 permission:
   edit: deny

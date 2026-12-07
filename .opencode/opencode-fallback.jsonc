@@ -2,16 +2,17 @@
   // Project-level automatic model fallback for OpenCode (opencode-runtime-fallback).
   // Free models only, ordered by coding strength for automatic failover on 429 / quota exhaustion.
   "fallback_models": [
-    "opencode/deepseek-v4.1-flash-free",
     "opencode/big-pickle",
+    "opencode/deepseek-v4.1-flash-free",
     "opencode/flint-40b-free",
-    "opencode/mimo-v2.6-flash-free",
-    "opencode/nemotron-3.5-super-vl-free",
-    "opencode/nemotron-3.5-lightning-free",
     "opencode/hy4-flash-free",
-    "opencode/subq-savant-1.4-free",
     "opencode/iceman-free",
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/nemotron-3.5-super-vl-free",
     "opencode/seaglass-alpha-free",
-    "opencode/tidepool-alpha-free"
+    "opencode/subq-savant-1.4-free",
+    "opencode/tidepool-alpha-free",
+    "opencode/tinsel-alpha-free"
   ]
 }

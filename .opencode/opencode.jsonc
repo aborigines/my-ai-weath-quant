@@ -1,10 +1,19 @@
 {
   "$schema": "https://opencode.ai/config.json",
   // Auto-load Thai financial terminology rules alongside AGENTS.md.
-  "instructions": ["GEMINI.md"],
+  "instructions": [
+    "GEMINI.md"
+  ],
   // Allow nested subagents: primary -> subagent -> sub-subagent (depth 2).
   // The default depth is 1, which prevents a subagent from launching its own subagents.
   "experimental": {
     "subagent_depth": 2
+  },
+  "agent": {
+    "spec-reviewer": {
+      "fallback_models": [
+        "opencode-go/glm-5.3-flash"
+      ]
+    }
   }
 }
