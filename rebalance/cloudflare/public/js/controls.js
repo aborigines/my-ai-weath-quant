@@ -21,8 +21,6 @@ export function collectSettings(container, market, settings) {
   next.top_k = Math.max(1, Math.round(numValue(get('rq-topk'), next.top_k)));
   next.rebal_days = Math.min(365, Math.max(1, Math.round(numValue(get('rq-rebal'), next.rebal_days))));
   next.signal_buffer_pct = Math.min(25, Math.max(0, numValue(get('rq-buffer'), next.signal_buffer_pct)));
-  const cashEl = get('rq-cash');
-  if (cashEl?.value) next.cash_fund = cashEl.value;
   next.start_ym = get('rq-start')?.value?.trim() || '';
   next.end_ym = get('rq-end')?.value?.trim() || '';
   next.monthly_dca = Math.max(0, numValue(get('rq-dca'), next.monthly_dca));
@@ -100,10 +98,6 @@ export function renderControls(container, ctx) {
     })
     .join('');
 
-  const cashOptions = (market.cash_options || [])
-    .map((c) => `<option value="${escapeHtml(c.id)}" ${settings.cash_fund === c.id ? 'selected' : ''}>${escapeHtml(t(c.label_key || 'ctrl.cashFund'))}</option>`)
-    .join('');
-
   const maxTopK = Math.max(1, (settings.assets || []).filter((id) => assetIds.includes(id)).length);
   const clampedTopK = Math.min(Math.max(1, settings.top_k || 1), maxTopK);
   const topKOptions = Array.from({ length: maxTopK }, (_v, i) => i + 1)
@@ -160,10 +154,6 @@ export function renderControls(container, ctx) {
             <select id="rq-topk" class="select select-sm w-full font-semibold">${topKOptions}</select>
           </label>
         </div>
-        <label class="flex flex-col gap-1 min-w-0">
-          <div class="flex items-center gap-1"><span class="text-xs font-semibold text-base-content/70 truncate">${escapeHtml(t('ctrl.cashFund'))}</span>${infoBtn('cash')}</div>
-          <select id="rq-cash" class="select select-sm w-full font-semibold">${cashOptions}</select>
-        </label>
       </div>
 
       <div class="rounded-box border border-base-300 bg-base-200 px-3 py-2">
@@ -225,7 +215,6 @@ export function renderControls(container, ctx) {
       trigger: () => ({ title: t('ctrl.triggerMode'), html: `<p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigSignal'))}</span>${escapeHtml(t('ctrl.trigSignalHint'))}</p><p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigCalendar'))}</span>${escapeHtml(t('ctrl.trigCalendarHint'))}</p>` }),
       capital: () => ({ title: t('ctrl.capital'), html: `<p>${escapeHtml(t('ctrl.capitalInfo'))}</p>` }),
       topk: () => ({ title: t('ctrl.topK'), html: `<p>${escapeHtml(t('ctrl.topKInfo'))}</p>` }),
-      cash: () => ({ title: t('ctrl.cashFund'), html: `<p>${escapeHtml(t('ctrl.cashParkHint'))}</p>` + (market.cash_options || []).map((c) => `<p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t(c.label_key))}</span>${escapeHtml(t(c.note_key))}</p>`).join('') }),
       advanced: () => ({ title: t('ctrl.advanced'), html: `<p>${escapeHtml(t('ctrl.advancedInfo'))}</p>` })
     };
     const showInfo = (topic) => {
