@@ -265,6 +265,7 @@ export function renderResults(container, response, ctx) {
       <div id="hover-readout" class="mono-num text-[11px] text-base-content/60 h-4 mt-1">${escapeHtml(t('chart.hoverHint'))}</div>
     </div>
 
+    <div class="grid lg:grid-cols-2 gap-2 items-start">
     <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
       <div class="flex items-center justify-between gap-2 mb-2">
         <h3 class="text-sm font-extrabold">${escapeHtml(t('data.scores'))}</h3>
@@ -282,15 +283,6 @@ export function renderResults(container, response, ctx) {
         <tbody id="rq-scores-body">${scoresBody()}</tbody>
       </table></div>
     </div>
-
-    <div class="grid lg:grid-cols-2 gap-2">
-      <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
-        <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
-        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
-          <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
-          <tbody>${yearlyRows}</tbody>
-        </table></div>
-      </div>
       <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.benchmarks'))}</h3>
         <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
@@ -300,9 +292,18 @@ export function renderResults(container, response, ctx) {
       </div>
     </div>
 
+    <div class="grid lg:grid-cols-2 gap-2 items-start">
+      <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
+        <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
+        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full">
+          <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
+          <tbody>${yearlyRows}</tbody>
+        </table></div>
+      </div>
     <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
       <h3 class="text-sm font-extrabold mb-1">${escapeHtml(t('data.monthly'))}</h3>
       ${monthlyHtml}
+    </div>
     </div>
   `;
 
