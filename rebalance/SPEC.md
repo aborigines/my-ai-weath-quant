@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-31 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-32 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -313,9 +313,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–31)
+## 9. Implementation Roadmap (Phases 1–32)
 
-Phases 1-31 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-32 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -350,3 +350,4 @@ Phases 1-31 are implemented on `feat/rebalance-build` (Phase 1 committed on `mai
 | **Phase 29** | Pair Dashboard Panels | Momentum Scores sits beside Benchmark Comparison, and Year-by-Year Returns sits beside Monthly Rotation Timeline (two-column rows, top-aligned). |
 | **Phase 30** | Dropdowns Use DaisyUI Defaults | Remove the custom translucent `bg-base-200/70` override from every select (the gray haze was ours, not DaisyUI); selects render with DaisyUI's default solid background, and the FX chip uses solid `bg-base-100` to match. |
 | **Phase 31** | DaisyUI-First Ground Rule | Record the standing rule in `AGENTS.md`, this SPEC (§8), and the `frontend-ui` agent guide: DaisyUI defaults first, custom CSS layout-only, no hardcoded colors (gate-enforced). |
+| **Phase 32** | Banner/KPI Readability | Solid DaisyUI badges in the decision banner (no washed-out soft variants), larger/darker KPI labels and allocation text, bolder action line, and no duplicated cash badge in the allocation heading. |
