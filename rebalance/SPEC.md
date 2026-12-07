@@ -1,7 +1,7 @@
 # Rebalance Quant (v2) — Project Specification
 
 > **Project Name:** `Rebalance Quant` (`rebalance/`)  
-> **Status:** Implemented v2, Phases 1-9 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
+> **Status:** Implemented v2, Phases 1-10 complete on branch `feat/rebalance-build` (not yet merged to `main`). Coexists alongside v1 `quant_app/` on `main`; legacy Python DuckDB CLIs `crypto_quant/`, `etf_quant/`, `wealthx_quant/` are omitted from v2.  
 > **Boundary:** **Dashboard Only (Manual Execution)** — generates rebalance recommendations, Quant signals, target allocations, and fee-adjusted simulations without automated order execution.
 
 ---
@@ -312,9 +312,9 @@ Replaces both `engine_wealthx.rs` and `engine_etf.rs`:
 
 ---
 
-## 9. Implementation Roadmap (Phases 1–9)
+## 9. Implementation Roadmap (Phases 1–10)
 
-Phases 1-9 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
+Phases 1-10 are implemented on `feat/rebalance-build` (Phase 1 committed on `main` as a checkpoint before the branch was cut; Phases 2-9 committed per phase on the branch, not yet pushed or merged).
 
 | Phase | Scope | Deliverable |
 |---|---|---|
@@ -327,3 +327,4 @@ Phases 1-9 are implemented on `feat/rebalance-build` (Phase 1 committed on `main
 | **Phase 7** | Remove Daily Target | Drop `default_target_daily` / `target_daily` and the capital sizing calculator from config, Rust engines, UI, i18n and this SPEC; re-run all four verification gates. |
 | **Phase 8** | Remove Benchmark Comparison (superseded by Phase 9) | Drop the `benchmarks` response array and panel. Superseded the same day by Phase 9, which restores them. |
 | **Phase 9** | Restore Benchmark Comparison (Scrollable) | Bring back the `benchmarks` response array and Benchmark Comparison panel (reverting Phase 8); long tables (Benchmarks, Scores, Yearly) and the monthly timeline scroll with a 5-row viewport (`.rq-scroll5`, sticky headers). Re-run all four verification gates. |
+| **Phase 10** | FX / Display-Currency Refresh Fix | FX chip and display-currency switch live-refresh every converted amount: results panels, equity-curve axis, and SQLite Search prices (USD-native symbols, except `THB=X` quoted in THB). |

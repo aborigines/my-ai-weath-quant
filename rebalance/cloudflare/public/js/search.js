@@ -17,19 +17,19 @@ function fmtCell(v) {
   return String(v);
 }
 
-function tableHtml(columns, rows, t) {
+function tableHtml(columns, rows, t, formatCell) {
   if (!columns.length) return `<p class="text-xs text-base-content/60">${escapeHtml(t('data.noData'))}</p>`;
   const shown = rows.slice(0, 200);
   const head = columns.map((c) => `<th>${escapeHtml(c)}</th>`).join('');
   const body = shown
-    .map((r) => `<tr>${r.map((c) => `<td class="mono-num">${escapeHtml(fmtCell(c))}</td>`).join('')}</tr>`)
+    .map((r) => `<tr>${r.map((c, ci) => `<td class="mono-num">${escapeHtml(formatCell ? formatCell(columns[ci], c) : fmtCell(c))}</td>`).join('')}</tr>`)
     .join('');
   return `<div class="text-[11px] text-base-content/60 mb-1">${escapeHtml(t('sql.showFirst', { n: shown.length }))}</div>
     <div class="rq-scroll5 overflow-auto"><table class="table table-xs w-full"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 export function renderSearch(container, ctx) {
-  const { t, listSymbols, searchBars, runReadonlySql } = ctx;
+  const { t, listSymbols, searchBars, runReadonlySql, fmtPrice } = ctx;
   let syms;
   try {
     syms = listSymbols();
@@ -99,7 +99,7 @@ export function renderSearch(container, ctx) {
           const ch = ((lc / oc - 1) * 100).toFixed(2);
           changeHtml = `${Number(ch) >= 0 ? '+' : ''}${ch}%`;
         }
-        latestHtml = `${fmtCell(latest[closeIdx])} @ ${fmtCell(latest[dateIdx])}`;
+        latestHtml = `${fmtPrice ? fmtPrice(latest[closeIdx], state.symbol) : fmtCell(latest[closeIdx])} @ ${fmtCell(latest[dateIdx])}`;
         rangeHtml = `${fmtCell(oldest[dateIdx])} → ${fmtCell(latest[dateIdx])}`;
       }
       const card = (label, value) =>
@@ -108,7 +108,9 @@ export function renderSearch(container, ctx) {
         const symType = res.kind === 'crypto' ? 'crypto_bars' : 'daily_bars';
         kpis.innerHTML = card(t('search.symbol'), `${state.symbol} (${symType})`) + card(t('search.rangeChange'), changeHtml) + card(t('search.latest'), latestHtml);
       }
-      if (out) out.innerHTML = tableHtml(res.columns, res.rows, t) + (rangeHtml !== '-' ? `<div class="text-[11px] text-base-content/60 mt-1">${escapeHtml(t('sql.kpiRange'))}: ${escapeHtml(rangeHtml)}</div>` : '');
+      const priceColumns = new Set(['open', 'high', 'low', 'close', 'adj_close']);
+      const formatCell = fmtPrice ? (col, val) => (priceColumns.has(col) && Number.isFinite(Number(val)) ? fmtPrice(val, state.symbol) : fmtCell(val)) : null;
+      if (out) out.innerHTML = tableHtml(res.columns, res.rows, t, formatCell) + (rangeHtml !== '-' ? `<div class="text-[11px] text-base-content/60 mt-1">${escapeHtml(t('sql.kpiRange'))}: ${escapeHtml(rangeHtml)}</div>` : '');
     } catch (err) {
       if (out) out.innerHTML = `<div class="alert alert-error alert-soft text-xs">${escapeHtml(err.message || String(err))}</div>`;
     }

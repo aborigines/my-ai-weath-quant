@@ -13,7 +13,7 @@ function pctClass(v) {
   return v >= 0 ? 'text-success' : 'text-error';
 }
 
-function curveSvg(curve, t, leadOn) {
+function curveSvg(curve, t, leadOn, fmtAxis, nativeCurrency) {
   if (!curve?.length) return '';
   const W = 820;
   const H = 260;
@@ -44,7 +44,7 @@ function curveSvg(curve, t, leadOn) {
     .map((g) => {
       const v = min + (span * g) / 4;
       const yy = y(v).toFixed(1);
-      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/><text x="${padL + 2}" y="${Number(yy) - 3}" font-size="9" fill="currentColor" opacity="0.55">${v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toFixed(0)}</text>`;
+      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/><text x="${padL + 2}" y="${Number(yy) - 3}" font-size="9" fill="currentColor" opacity="0.55">${fmtAxis ? escapeHtml(fmtAxis(v, nativeCurrency)) : (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toFixed(0))}</text>`;
     })
     .join('');
   const first = escapeHtml(curve[0].label || '');
@@ -65,7 +65,7 @@ function curveSvg(curve, t, leadOn) {
 }
 
 export function renderResults(container, response, ctx) {
-  const { t, decodeTokens, fmtMoney, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
+  const { t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
   if (!response) {
     container.innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm text-base-content/70">${escapeHtml(t('data.noData'))}</p></div>`;
     return;
@@ -190,7 +190,7 @@ export function renderResults(container, response, ctx) {
           ${escapeHtml(t('chart.leadToggle'))}
         </label>
       </div>
-      <div id="rq-curve">${curveSvg(response.curve, t, false)}</div>
+      <div id="rq-curve">${curveSvg(response.curve, t, false, fmtAxis, response.currency)}</div>
     </div>
 
     <div class="card bg-base-100 border border-base-300 shadow-sm p-4 overflow-x-auto">
@@ -236,7 +236,7 @@ export function renderResults(container, response, ctx) {
 
   const curveBox = container.querySelector('#rq-curve');
   container.querySelector('#rq-lead')?.addEventListener('change', (e) => {
-    if (curveBox) curveBox.innerHTML = curveSvg(response.curve, t, e.target.checked);
+    if (curveBox) curveBox.innerHTML = curveSvg(response.curve, t, e.target.checked, fmtAxis, response.currency);
   });
   const setSort = (mode) => {
     scoreSort = mode;

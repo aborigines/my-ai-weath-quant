@@ -68,6 +68,21 @@ function fmtMoney(value, nativeCurrency) {
   return disp === 'THB' ? `฿${num}` : `$${num}`;
 }
 
+function fmtAxis(value, nativeCurrency) {
+  const v = convertAmount(value, nativeCurrency);
+  const disp = displayCurrency();
+  const sym = disp === 'THB' ? '฿' : '$';
+  const abs = Math.abs(v);
+  if (abs >= 1_000_000) return `${sym}${(v / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1_000) return `${sym}${(v / 1_000).toFixed(1)}k`;
+  return `${sym}${v.toFixed(0)}`;
+}
+
+function fmtPrice(value, symbol) {
+  const native = symbol === 'THB=X' ? 'THB' : 'USD';
+  return fmtMoney(value, native);
+}
+
 function setStatus(text) {
   const node = el('run-status');
   if (node) node.textContent = text;
@@ -158,6 +173,7 @@ function renderLastResults(runMs = 0) {
     t,
     decodeTokens,
     fmtMoney,
+    fmtAxis,
     market,
     triggerMode: lastTriggerMode,
     dataMode: dataMode(),
@@ -174,7 +190,7 @@ function renderLastResults(runMs = 0) {
 async function runActive() {
   if (currentTab === 'search') {
     await ensureSqlDb(false).catch(() => {});
-    renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql });
+    renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql, fmtPrice });
     searchRendered = true;
     return;
   }
@@ -184,7 +200,7 @@ async function runActive() {
   if (!settings.assets?.length) {
     setStatus(t('ctrl.emptyBasket'));
     renderResults(resultsEl(), null, {
-      t, decodeTokens, fmtMoney, market, triggerMode: settings.trigger_mode, dataMode: dataMode(), runMs: 0, periodLabel: ''
+      t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode: settings.trigger_mode, dataMode: dataMode(), runMs: 0, periodLabel: ''
     });
     return;
   }
@@ -269,7 +285,7 @@ async function setLanguage(lang) {
   renderControlsNow();
   renderLastResults(0);
   if (currentTab === 'search' && searchRendered) {
-    renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql });
+    renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql, fmtPrice });
   }
 }
 
@@ -284,23 +300,36 @@ function wireHeader() {
     langSel.value = uiLang();
     langSel.addEventListener('change', () => setLanguage(langSel.value));
   }
+  const refreshDisplay = () => {
+    if (currentTab === 'search' && searchRendered) {
+      renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql, fmtPrice });
+    } else {
+      renderLastResults(0);
+    }
+  };
   const fxInput = el('nav-fx');
   if (fxInput) {
     fxInput.value = getFx();
-    fxInput.addEventListener('change', () => {
+    let fxTimer = null;
+    const applyFx = () => {
       const v = parseFloat(fxInput.value);
       if (Number.isFinite(v) && v > 0) {
         setCookie('rq2_fx', String(v));
-        renderLastResults(0);
+        refreshDisplay();
       }
+    };
+    fxInput.addEventListener('input', () => {
+      clearTimeout(fxTimer);
+      fxTimer = setTimeout(applyFx, 250);
     });
+    fxInput.addEventListener('change', applyFx);
   }
   const curSel = el('nav-currency');
   if (curSel) {
     curSel.value = displayCurrency();
     curSel.addEventListener('change', () => {
       setCookie('rq2_cur', curSel.value);
-      renderLastResults(0);
+      refreshDisplay();
     });
   }
   el('nav-mode-offline')?.addEventListener('click', () => {
