@@ -75,6 +75,25 @@ export function renderResults(container, response, ctx) {
     return opt ? t(opt.label_key) : code;
   };
   const fmtPct = (v) => `${Number(v || 0).toFixed(2)}%`;
+  const targetAmtByCode = new Map((response.targets || []).map((x) => [x.code, x.amount]));
+  const decodeAction = (text) => {
+    if (!text) return '';
+    const pre = String(text).replace(/\[\[@@(eng\.(?:daily|crypto)\.actionItem)\|([^\]]*)\]\]/g, (_m, key, raw) => {
+      const params = {};
+      for (const pair of raw.split(/[|,]/)) {
+        const eq = pair.indexOf('=');
+        if (eq > 0) params[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+      }
+      const amt = targetAmtByCode.get(params.code);
+      if (amt != null) params.amt = fmtMoney(amt, response.currency);
+      return t(key, params);
+    });
+    return decodeTokens(pre);
+  };
+  const feeOverrides = {
+    'eng.daily.bhNoteFees': { fees: fmtMoney(response.total_fees, response.currency) },
+    'eng.crypto.bhNoteFees': { fees: fmtMoney(response.total_fees, response.currency) }
+  };
   const trigLabel = triggerMode === 'calendar'
     ? `${t('ctrl.trigCalendar')} ${response.rebal_days}d`
     : t('ctrl.trigSignal');
@@ -127,7 +146,7 @@ export function renderResults(container, response, ctx) {
     .join('');
 
   const benchRows = [...(response.benchmarks || [])]
-    .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-[11px] font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
+    .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-[11px] font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note, feeOverrides))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
     .join('');
 
   const monthlyRows = [...(response.monthly_switches || [])].reverse();
@@ -163,7 +182,7 @@ export function renderResults(container, response, ctx) {
         <span class="badge badge-sm badge-outline font-bold">${escapeHtml(t('data.manual'))}</span>
       </div>
       <div class="text-[11px] text-base-content/60">${escapeHtml(periodLabel || '')} · ${escapeHtml(response.start_date)} → ${escapeHtml(response.end_date)}</div>
-      ${response.action_summary ? `<div class="text-xs font-semibold">${escapeHtml(decodeTokens(response.action_summary))}</div>` : ''}
+      ${response.action_summary ? `<div class="text-xs font-semibold">${escapeHtml(decodeAction(response.action_summary))}</div>` : ''}
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">

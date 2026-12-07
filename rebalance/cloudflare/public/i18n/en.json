@@ -161,5 +161,9 @@
   "eng.etf.noteUsd": "USD cash parking (no yield)",
   "tab.rebalance": "Rebalance",
   "fund.group": "Fund",
-  "crypto.group": "Crypto"
+  "crypto.group": "Crypto",
+  "eng.daily.actionItem": "{code} {pct}% · {amt}",
+  "eng.crypto.actionItem": "{code} {pct}% · {amt}",
+  "eng.daily.bhNoteFees": "{n} switches · fees {fees}",
+  "eng.crypto.bhNoteFees": "{n} switches · fees {fees}"
 }

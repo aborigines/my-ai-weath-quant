@@ -41,17 +41,17 @@ export function t(key, params) {
 }
 
 // Decode engine tokens of the form [[@@key|k=v,k2=v2]] using the active locale.
-export function decodeTokens(text) {
+export function decodeTokens(text, overrides = {}) {
   if (typeof text !== 'string' || !text.includes('[[@@')) return text ?? '';
-  return text.replace(/\[\[@([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, key, rawParams) => {
+  return text.replace(/\[\[@@([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, key, rawParams) => {
     const params = {};
     if (rawParams) {
-      for (const pair of rawParams.split(',')) {
+      for (const pair of rawParams.split(/[|,]/)) {
         const eq = pair.indexOf('=');
         if (eq > 0) params[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
       }
     }
-    return t(key.trim(), params);
+    return t(key.trim(), { ...params, ...(overrides[key.trim()] || {}) });
   });
 }
 

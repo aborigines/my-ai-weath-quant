@@ -161,5 +161,9 @@
   "eng.etf.noteUsd": "พักเงินสด USD (ไม่มีผลตอบแทน)",
   "tab.rebalance": "ปรับพอร์ต",
   "fund.group": "กองทุน",
-  "crypto.group": "คริปโต"
+  "crypto.group": "คริปโต",
+  "eng.daily.actionItem": "{code} {pct}% · {amt}",
+  "eng.crypto.actionItem": "{code} {pct}% · {amt}",
+  "eng.daily.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}",
+  "eng.crypto.bhNoteFees": "{n} ครั้ง · ค่าธรรมเนียม {fees}"
 }

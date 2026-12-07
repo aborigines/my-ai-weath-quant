@@ -80,7 +80,7 @@ def main():
     walk(cfg)
     for src_dir in [ROOT / "engine-wasm" / "src", ROOT / "cloudflare" / "src"]:
         for rs in src_dir.rglob("*.rs"):
-            need |= set(re.findall(r'i18n\("([^"]+)"', rs.read_text(encoding="utf-8")))
+            need |= set(re.findall(r'"(eng\.[a-zA-Z0-9_.]+)"', rs.read_text(encoding="utf-8")))
     missing_en = sorted(k for k in need if k not in en)
     missing_th = sorted(k for k in need if k not in th)
     check("i18n key coverage (config + engine)", not missing_en and not missing_th,
