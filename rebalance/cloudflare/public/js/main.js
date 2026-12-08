@@ -44,7 +44,8 @@ function fxRate() {
 }
 
 function displayCurrency() {
-  return el('nav-currency')?.value === 'THB' ? 'THB' : getDisplayCurrency();
+  const v = el('nav-currency')?.value;
+  return v === 'THB' || v === 'USD' ? v : getDisplayCurrency();
 }
 
 function dataMode() {
@@ -396,6 +397,12 @@ function wireHeader() {
       if (Number.isFinite(v) && v > 0) {
         setCookie('rq2_fx', String(v));
         refreshDisplay();
+        // The engine receives capital/monthly_dca converted via toNativeAmount()
+        // (uses fxRate() when display currency != market currency), so a rate
+        // change silently alters engine inputs — re-run in that case.
+        if (currentTab !== 'search' && displayCurrency() !== activeMarket()?.currency) {
+          runActive();
+        }
       }
     };
     fxInput.addEventListener('input', () => {
@@ -412,6 +419,9 @@ function wireHeader() {
     // values don't silently jump by the FX factor (~34x).
     let prevCur = displayCurrency();
     curSel.addEventListener('change', () => {
+      // Persist the freshly-selected currency BEFORE any re-render so
+      // displayCurrency() never resolves to the stale cookie value.
+      setCookie('rq2_cur', curSel.value);
       const nextCur = curSel.value;
       if (nextCur !== prevCur) {
         const fx = fxRate();
@@ -426,7 +436,6 @@ function wireHeader() {
         if (sim) saveSim(sim);
         renderControlsNow();
       }
-      setCookie('rq2_cur', curSel.value);
       const capLabel = document.getElementById('rq-capital-label');
       if (capLabel) capLabel.textContent = `${t('ctrl.capital')} (${curSel.value === 'THB' ? '฿' : '$'})`;
       refreshDisplay();
