@@ -83,7 +83,7 @@ python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py
 python rebalance\prep-data\scripts\check-ui-i18n.py
 ```
 
-Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` and `ALL UI & I18N CHECKS PASSED`).
+Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` and `ALL UI & I18N CHECKS PASSED`). The UI gate runs **11 checks**, including a byte-identical `config/markets.json` ↔ `cloudflare/public/config/markets.json` mirror check and a zero dead v4 `*-bordered` class check — both are blocking failures, not warnings. If `verify-sqlite-to-wasm.py` prints `BLOCKED: node not found`, prepend the fnm node install dir (`$env:APPDATA\fnm\node-versions\<ver>\installation`) to `PATH` (the UI gate auto-detects fnm itself).
 
 ---
 

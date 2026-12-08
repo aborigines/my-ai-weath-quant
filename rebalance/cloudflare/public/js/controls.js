@@ -77,7 +77,7 @@ export function renderControls(container, ctx) {
   container.dataset.triggerMode = trig;
 
 
-  const CHIP_BASE = 'inline-flex items-center gap-1 cursor-grab select-none rounded-box border px-2.5 py-1 text-xs font-semibold';
+  const CHIP_BASE = 'inline-flex items-center gap-1 cursor-grab select-none rounded-full border px-2.5 py-1 text-xs font-semibold';
   const CHIP_ON = 'border-primary bg-primary text-primary-content';
   const CHIP_OFF = 'border-base-300 bg-base-200 text-base-content';
   const totalSelected = assetIds.filter((id) => selected.has(id)).length;
@@ -102,7 +102,7 @@ export function renderControls(container, ctx) {
   // the summary only while folded; the real chips in the body stay unique).
   const basketPreview = orderedChips
     .slice(0, 3)
-    .map((id) => `<span class="inline-flex items-center rounded-box border px-2 py-0.5 text-xs font-semibold ${selected.has(id) ? CHIP_ON : CHIP_OFF}">${escapeHtml(id)}</span>`)
+    .map((id) => `<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${selected.has(id) ? CHIP_ON : CHIP_OFF}">${escapeHtml(id)}</span>`)
     .join('');
 
   const maxTopK = Math.max(1, (settings.assets || []).filter((id) => assetIds.includes(id)).length);
@@ -112,7 +112,7 @@ export function renderControls(container, ctx) {
     .join('');
 
   const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
-  const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-circle btn-ghost p-0 w-5 h-5 min-h-5 shrink-0 text-base-content/60" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
+  const infoBtn = (topic) => `<button type="button" data-info-topic="${topic}" class="btn btn-circle btn-ghost p-0 w-5 h-5 min-h-5 shrink-0 text-base-content" aria-label="${escapeHtml(t('ctrl.infoAria'))}">${INFO_ICON}</button>`;
 
   container.innerHTML = `
     <div class="flex flex-col gap-3">

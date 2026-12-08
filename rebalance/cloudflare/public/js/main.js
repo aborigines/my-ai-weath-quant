@@ -6,7 +6,7 @@ import {
 } from './state.js';
 import { loadLocales, loadLocale, t, decodeTokens, applyI18n, localeTag, getLang as uiLang } from './i18n.js';
 import {
-  ensureSqlDb, getDbMeta, exportDailyCsv, exportCryptoCsv, listSymbols,
+  ensureSqlDb, exportDailyCsv, exportCryptoCsv, listSymbols,
   searchBars, runReadonlySql, fetchLiveQuotes, appendLiveDaily, appendLiveCrypto, getPriceSeries
 } from './db.js';
 import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
@@ -96,16 +96,6 @@ function fmtPrice(value, symbol) {
   return fmtMoney(value, native);
 }
 
-function setStatus(text) {
-  const node = el('run-status');
-  if (node) node.textContent = text;
-}
-
-function setSysInfo(text) {
-  const node = el('sys-info');
-  if (node) node.textContent = text;
-}
-
 function dailySymbolsFor(market) {
   const out = [];
   const push = (s) => {
@@ -129,22 +119,23 @@ function cryptoSymbolsFor(market) {
   return out;
 }
 
+// Capital/DCA are entered in the DISPLAY currency; convert to the
+// market's native currency for the engine (USD display + THB market:
+// x FX rate; THB display + USD market: / FX rate).
+function toNativeAmount(amount, market) {
+  const disp = displayCurrency();
+  const native = market?.currency;
+  const v = Number(amount) || 0;
+  if (!native || disp === native) return v;
+  const fx = fxRate();
+  if (disp === 'USD' && native === 'THB') return v * fx;
+  if (disp === 'THB' && native === 'USD') return fx > 0 ? v / fx : v;
+  return v;
+}
+
 function buildQuery(market, settings) {
-  // Capital/DCA are entered in the DISPLAY currency; convert to the
-  // market's native currency for the engine (USD display + THB market:
-  // x FX rate; THB display + USD market: / FX rate).
-  const toNative = (amount) => {
-    const disp = displayCurrency();
-    const native = market.currency;
-    const v = Number(amount) || 0;
-    if (!native || disp === native) return v;
-    const fx = fxRate();
-    if (disp === 'USD' && native === 'THB') return v * fx;
-    if (disp === 'THB' && native === 'USD') return fx > 0 ? v / fx : v;
-    return v;
-  };
   const q = {
-    capital: toNative(settings.capital),
+    capital: toNativeAmount(settings.capital, market),
     top_k: settings.top_k,
     rebal_days: settings.rebal_days,
     trigger_mode: settings.trigger_mode,
@@ -153,7 +144,7 @@ function buildQuery(market, settings) {
     buy_fee: settings.buy_fee,
     sell_fee: settings.sell_fee,
     mgmt_fee_yr: settings.mgmt_fee_yr,
-    monthly_dca: toNative(settings.monthly_dca || 0),
+    monthly_dca: toNativeAmount(settings.monthly_dca || 0, market),
     assets: (settings.assets || []).join(',')
   };
   if (settings.start_ym) q.start_ym = settings.start_ym;
@@ -239,7 +230,6 @@ async function runActive() {
   if (!market) return;
   const settings = sim.markets[market.id];
   if (!settings.assets?.length) {
-    setStatus(t('ctrl.emptyBasket'));
     // Keep the exact same results layout mounted, with every value zeroed,
     // instead of collapsing to a lone message card.
     lastResponse = {
@@ -247,11 +237,11 @@ async function runActive() {
       market_id: market.id,
       strategy_name: t(market.name_key),
       currency: market.currency,
-      capital: settings.capital,
+      capital: toNativeAmount(settings.capital, market),
       total_invested: 0,
       net_profit: 0,
       contrib_count: 0,
-      monthly_dca: toNative(settings.monthly_dca || 0),
+      monthly_dca: toNativeAmount(settings.monthly_dca || 0, market),
       active_assets: [],
       top_k: settings.top_k,
       rebal_days: settings.rebal_days,
@@ -295,7 +285,6 @@ async function runActive() {
     resEl.classList.add('opacity-50', 'pointer-events-none');
     resEl.setAttribute('aria-busy', 'true');
   }
-  setStatus(t('status.loadingSqlite'));
   const t0 = performance.now();
   try {
     await ensureSqlDb(false);
@@ -330,12 +319,8 @@ async function runActive() {
     lastTriggerMode = settings.trigger_mode;
     renderLastResults(ms);
     window.scrollTo(0, pageScroll);
-    setStatus(t('status.ready'));
-    const meta = getDbMeta();
-    setSysInfo(`${meta.bytes ? `${(meta.bytes / 1024 / 1024).toFixed(2)} MB` : ''} · schema v2${meta.etag ? ` · ETag ${meta.etag.slice(0, 12)}…` : ''}`);
   } catch (err) {
     const msg = err?.message || String(err);
-    setStatus(`${t('status.error')}: ${msg}`);
     if (resultsEl()) {
       resultsEl().innerHTML = `<div class="alert alert-error alert-soft text-sm">${escapeHtml(decodeTokens(msg))}</div>`;
     }
@@ -422,7 +407,25 @@ function wireHeader() {
   const curSel = el('nav-currency');
   if (curSel) {
     curSel.value = displayCurrency();
+    // Initial Capital / Monthly DCA are stored in the active DISPLAY
+    // currency; rescale them when the user switches USD <-> THB so the
+    // values don't silently jump by the FX factor (~34x).
+    let prevCur = displayCurrency();
     curSel.addEventListener('change', () => {
+      const nextCur = curSel.value;
+      if (nextCur !== prevCur) {
+        const fx = fxRate();
+        if (fx > 0) {
+          const factor = (prevCur === 'USD' && nextCur === 'THB') ? fx : 1 / fx;
+          for (const m of Object.values(sim?.markets || {})) {
+            m.capital = Math.max(10, (Number(m.capital) || 0) * factor);
+            m.monthly_dca = (Number(m.monthly_dca) || 0) > 0 ? m.monthly_dca * factor : 0;
+          }
+        }
+        prevCur = nextCur;
+        if (sim) saveSim(sim);
+        renderControlsNow();
+      }
       setCookie('rq2_cur', curSel.value);
       const capLabel = document.getElementById('rq-capital-label');
       if (capLabel) capLabel.textContent = `${t('ctrl.capital')} (${curSel.value === 'THB' ? '฿' : '$'})`;
@@ -486,6 +489,9 @@ function wireHeader() {
     btn.addEventListener('click', () => {
       currentTab = btn.dataset.tab;
       updateTabButtons();
+      // Phase 88: on mobile the tabs live inside #settings-modal; closing it
+      // immediately reveals the newly selected view.
+      if (settingsModal?.open) settingsModal.close();
       if (currentTab === 'search') {
         runActive();
       } else {
@@ -560,11 +566,14 @@ async function bootstrap() {
   updateModeButtons();
   updateTabButtons();
   renderControlsNow();
-  setSysInfo(t('status.loadingSqlite'));
   await runActive();
   startDevAutoReload();
 }
 
 bootstrap().catch((err) => {
-  setStatus(`${t('status.error')}: ${err?.message || String(err)}`);
+  const msg = err?.message || String(err);
+  const view = resultsEl();
+  if (view) {
+    view.innerHTML = `<div class="alert alert-error alert-soft text-sm" role="alert">${escapeHtml(decodeTokens(msg))}</div>`;
+  }
 });

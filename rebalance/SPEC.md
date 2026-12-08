@@ -24,7 +24,7 @@
 | Layer | Path | Owner Agent | Responsibility |
 |---|---|---|---|
 | **Config** | `rebalance/config/markets.json` (+ mirror `cloudflare/public/config/markets.json`) | `data-pipeline` | Single source of truth for markets, assets, fees, FX, regime & lookbacks |
-| **Data & Gates** | `rebalance/prep-data/` (`sync-sqlite.py`, `sync-r2.{ps1,sh}`, `verify-sqlite-to-wasm.py`, `verify-wasm-runner.mjs`, `check-ui-i18n.py`) | `data-pipeline` | Build local `prep-data/data/quant.sqlite`, upload to R2, run parity & UI/i18n gates |
+| **Data & Gates** | `rebalance/prep-data/` (`sync-sqlite.py`, `sync-r2.{ps1,sh}`, `verify-sqlite-to-wasm.py`, `verify-wasm-runner.mjs`, `check-ui-i18n.py`) | `data-pipeline` | Build local `prep-data/data/quant.sqlite`, upload to R2, run parity & UI/i18n gates (incl. byte-identical `markets.json` mirror + zero v4 `*-bordered`) |
 | **WASM Engine** | `rebalance/engine-wasm/` (`lib.rs`, `common.rs`, `config.rs`, `engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs`, `tests/`) | `engine-rust` | Rust WASM Spot rotation engines compiled to `cloudflare/public/quant-wasm.wasm` |
 | **Worker** | `rebalance/cloudflare/src/index.js`, `wrangler.toml` | `engine-rust` | Dependency-free JS Worker: R2 `/api/db`, live `/api/live`, optional HMAC auth, `ASSETS` |
 | **Frontend** | `rebalance/cloudflare/public/` (`index.html`, `wasm-bridge.js`, `i18n/*.json`, `js/*.js`) | `frontend-ui` | Unified `Rebalance` workspace + `SQLite Search` SPA |
@@ -44,7 +44,7 @@
 
 - **Config Rules:**
   - Adding a market/asset = edit `markets.json` (+ mirror) + `i18n/{en,th}.json` + re-sync SQLite (zero Rust changes).
-  - `buy_fee`, `sell_fee`, or `drag_yr` set to `null` falls back to user query defaults (`buy_fee`, `sell_fee`, `mgmt_fee_yr`).
+  - `buy_fee`, `sell_fee`, or `drag_yr` set to `null` falls back to user query defaults (`buy_fee`, `sell_fee`, `mgmt_fee_yr`); per-market UI defaults come from `default_buy_fee`, `default_sell_fee`, `default_mgmt_fee_yr` in the market config (no hardcoded fee branches in `state.js`).
   - Assets with `fixed_yield_yr` (e.g., `TLMMF-A`) are synthesized inside the engine and skipped by Yahoo sync.
   - Renaming an asset `id`: update both `markets.json` copies and add a migration alias in `sanitizeSettings()` (`js/state.js`).
 - **SQLite Schema v2 (`quant.sqlite`, `sync_meta.schema_version = "2"`):**
@@ -80,7 +80,7 @@
 - **Modules (`cloudflare/public/js/`):** `state.js` (`rq_v2_sim` cookie), `db.js` (sql.js + IndexedDB ETag cache + `/api/live`), `i18n.js` (`[[@@key|k=v]]` decoder), `controls.js`, `charts.js` (Apache ECharts), `search.js`, `main.js` (boot + `localhost` auto-reload).
 - **Navigation & Mode:**
   - 2 tabs: **`Rebalance`** (all markets) and **`SQLite Search`**.
-  - **Navbar:** Fixed `#sidebar-toggle` hamburger immediately left of the brand logo (always visible; never inside the settings modal). Desktop shows tabs + header controls (`EN`/`TH` default `en`, 35 DaisyUI themes default `light`, editable FX pill via `<label class="input input-sm">` `1$=XX.XX฿`, `USD`/`THB` display switcher, **`Offline`/`Online`** default `Offline`, **`Sync DB`/`Refresh Live`**). Below `lg`, a far-right Flowbite cog button (`#settings-gear`) opens a DaisyUI settings modal holding the moved tabs + header controls stacked vertically (close button + backdrop/Esc).
+  - **Navbar:** Fixed `#sidebar-toggle` hamburger immediately left of the brand logo (always visible; never inside the settings modal). Desktop shows tabs + header controls (`EN`/`TH` default `en`, 35 DaisyUI themes default `light`, editable FX pill via `<label class="input input-sm">` `1$=XX.XX฿`, `USD`/`THB` display switcher — switching rescales every market's `capital` and `monthly_dca` by the FX factor, **`Offline`/`Online`** default `Offline`, **`Sync DB`/`Refresh Live`**). Below `lg`, a far-right Flowbite cog button (`#settings-gear`) opens a DaisyUI settings modal holding the moved tabs + header controls stacked vertically (close button + backdrop/Esc); switching a tab auto-closes it. Bootstrap failures render a visible `alert alert-error` in `#results-view` (no silent boot).
 - **Controls Sidebar (exact order, no footer status block):**
   1. **Type / Region / Market Selector** (localized via `region_key`, `name_key`; `desc_key` shown in Market info modal).
   2. **Basket (`<details>`, expanded by default; fold state `basket_open` persisted per market in `rq_v2_sim` via recompute-free `onBasketToggle`):** Draggable + tap-reorderable (`←`/`→`) single-line pills with circular sequence numbers (`1 2 3`); top-right Flowbite `chevron-down` rotates 180° when open; folded state previews the first 3 chips.

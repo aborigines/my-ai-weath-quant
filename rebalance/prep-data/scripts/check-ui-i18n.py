@@ -5,9 +5,11 @@ Verifies, with Python stdlib only:
 - JS syntax for public/js/*.js and wasm-bridge.js (via Node.js when available)
 - en.json / th.json parse and 1:1 key parity
 - every i18n key referenced by config/markets.json and Rust engine tokens exists in both locales
+- config/markets.json and cloudflare/public/config/markets.json are byte-identical
 - LF endings, no BOM, no mojibake (U+FFFD / common corrupted sequences)
 - zero inline onclick= in public/, sql.js SRI integrity present
-- zero Thai characters in Rust sources (engine-wasm/src, cloudflare/src)
+- zero dead DaisyUI v4 *-bordered classes in public/ and the JS Worker
+- zero Thai characters in Rust sources (engine-wasm/src) and the JS Worker
 - no leverage/liquidation fields in the spot-only crypto engine
 """
 
@@ -63,8 +65,19 @@ def main():
     th = json.loads((PUBLIC / "i18n" / "th.json").read_text(encoding="utf-8"))
     check(f"i18n key parity en={len(en)} th={len(th)}", set(en) == set(th))
 
+    # Config mirror parity: the shipped public copy must equal the source of truth
+    root_cfg = ROOT / "config" / "markets.json"
+    pub_cfg = PUBLIC / "config" / "markets.json"
+    cfg_ok = root_cfg.exists() and pub_cfg.exists() and root_cfg.read_bytes() == pub_cfg.read_bytes()
+    cfg_detail = ""
+    if not cfg_ok:
+        missing = [p.relative_to(ROOT).as_posix() for p in (root_cfg, pub_cfg) if not p.exists()]
+        cfg_detail = (f"missing={missing}" if missing
+                      else f"{root_cfg.relative_to(ROOT).as_posix()} != {pub_cfg.relative_to(ROOT).as_posix()}")
+    check("markets.json mirror byte-identical", cfg_ok, cfg_detail)
+
     # Key coverage: config *_key values + dynamic region keys + Rust i18n("...") keys
-    cfg = json.loads((ROOT / "config" / "markets.json").read_text(encoding="utf-8"))
+    cfg = json.loads(root_cfg.read_text(encoding="utf-8"))
     need = {"region.th", "region.us", "region.global"}
 
     def walk(obj):
@@ -78,9 +91,8 @@ def main():
                 walk(item)
 
     walk(cfg)
-    for src_dir in [ROOT / "engine-wasm" / "src", ROOT / "cloudflare" / "src"]:
-        for rs in src_dir.rglob("*.rs"):
-            need |= set(re.findall(r'"(eng\.[a-zA-Z0-9_.]+)"', rs.read_text(encoding="utf-8")))
+    for rs in (ROOT / "engine-wasm" / "src").rglob("*.rs"):
+        need |= set(re.findall(r'"(eng\.[a-zA-Z0-9_.]+)"', rs.read_text(encoding="utf-8")))
     missing_en = sorted(k for k in need if k not in en)
     missing_th = sorted(k for k in need if k not in th)
     check("i18n key coverage (config + engine)", not missing_en and not missing_th,
@@ -123,6 +135,12 @@ def main():
                 color_bad.append(f"{f.relative_to(ROOT)}:{pat.pattern[:24]}")
     check("zero hardcoded colors (DaisyUI defaults only)", not color_bad, "; ".join(color_bad[:6]))
 
+    # Zero dead DaisyUI v4 *-bordered classes (v5 inputs ship their border by default)
+    pat_bordered = re.compile(r"\b(?:input|select|textarea|file-input)-bordered\b")
+    bordered_bad = [f.relative_to(ROOT).as_posix() for f in sorted(scan_files)
+                    if pat_bordered.search(f.read_text(encoding="utf-8"))]
+    check("zero dead v4 *-bordered classes (DaisyUI v5)", not bordered_bad, "; ".join(bordered_bad[:6]))
+
     # SRI hash on the sql.js script tag
     index_html = (PUBLIC / "index.html").read_text(encoding="utf-8")
     check("sql-wasm.js SRI integrity", 'integrity="sha384-' in index_html and "sql-wasm.js" in index_html)
@@ -135,11 +153,10 @@ def main():
         for i, line in enumerate(worker_js.read_text(encoding="utf-8").splitlines()):
             if THAI.search(line):
                 thai_hits.append(f"cloudflare/src/index.js:{i + 1}")
-    for src_dir in [ROOT / "engine-wasm" / "src", ROOT / "cloudflare" / "src"]:
-        for rs in src_dir.rglob("*.rs"):
-            for i, line in enumerate(rs.read_text(encoding="utf-8").splitlines()):
-                if THAI.search(line):
-                    thai_hits.append(f"{rs.relative_to(ROOT)}:{i + 1}")
+    for rs in (ROOT / "engine-wasm" / "src").rglob("*.rs"):
+        for i, line in enumerate(rs.read_text(encoding="utf-8").splitlines()):
+            if THAI.search(line):
+                thai_hits.append(f"{rs.relative_to(ROOT)}:{i + 1}")
     check("zero Thai in Rust", not thai_hits, "; ".join(thai_hits[:5]))
 
     # Spot-only crypto engine: no margin/leverage vocabulary

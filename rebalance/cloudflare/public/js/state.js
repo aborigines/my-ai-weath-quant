@@ -50,8 +50,6 @@ export function getDataMode() {
 }
 
 export function defaultSettingsForMarket(market) {
-  const isCrypto = market.type === 'crypto';
-  const isThFund = market.id === 'th_fund';
   // Market defaults are denominated in the market's native currency;
   // the UI field works in the DISPLAY currency, so convert on default.
   const disp = getDisplayCurrency();
@@ -70,9 +68,9 @@ export function defaultSettingsForMarket(market) {
     trigger_mode: market.default_trigger_mode ?? 'signal',
     signal_buffer_pct: market.default_signal_buffer_pct ?? 3.0,
     cash_fund: market.cash_options?.[0]?.id ?? null,
-    buy_fee: isThFund ? 0.001 : isCrypto ? 0.001 : 0.0005,
-    sell_fee: isThFund ? 0.003 : isCrypto ? 0.001 : 0.0005,
-    mgmt_fee_yr: isThFund ? 0.0015 : 0,
+    buy_fee: market.default_buy_fee ?? 0,
+    sell_fee: market.default_sell_fee ?? 0,
+    mgmt_fee_yr: market.default_mgmt_fee_yr ?? 0,
     start_ym: '',
     end_ym: '',
     monthly_dca: 0,
