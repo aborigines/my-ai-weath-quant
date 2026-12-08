@@ -68,7 +68,7 @@ export function renderResults(container, response, ctx) {
         </div>
         <progress class="progress progress-primary w-full" value="${pctVal.toFixed(0)}" max="100"></progress>
         <div class="mono-num font-bold text-sm">${escapeHtml(fmtMoney(tg.amount, response.currency))}</div>
-        ${note ? `<div class="text-base-content/70 text-xs leading-snug truncate" title="${escapeHtml(note)}">${escapeHtml(note)}</div>` : ''}
+        ${note ? `<div class="text-base-content/70 text-xs leading-snug break-words">${escapeHtml(note)}</div>` : ''}
       </div>`;
     })
     .join('');
@@ -119,7 +119,7 @@ export function renderResults(container, response, ctx) {
   const monthlyRows = monthlyEnriched.slice().reverse();
   const monthlyHtml = monthlyRows.length === 0
     ? `<p class="text-xs text-base-content/60">${escapeHtml(t('monthly.empty'))}</p>`
-    : `<div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
+    : `<div class="rq-scroll5"><table class="table table-xs text-xs table-pin-rows w-full min-w-[34rem]">
         <thead><tr><th class="text-left">${escapeHtml(t('monthly.month'))}</th><th class="text-left">${escapeHtml(t('monthly.transfer'))}</th><th class="text-left">${escapeHtml(t('monthly.holdings'))}</th><th class="text-right">${escapeHtml(t('monthly.ret'))}</th></tr></thead>
         <tbody>${monthlyRows.map((r) => {
           let transferHtml = `<span class="badge badge-xs badge-ghost">${escapeHtml(t('monthly.hold'))}</span>`;
@@ -208,7 +208,7 @@ export function renderResults(container, response, ctx) {
     <div class="card card-border bg-base-100 shadow-sm p-4">
       <div class="flex items-center justify-between gap-2 mb-1">
         <h3 class="text-sm font-extrabold">${escapeHtml(t('chart.strategy'))} <span class="badge badge-xs badge-ghost mono-num ml-1">${escapeHtml(response.currency)}</span></h3>
-        <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+        <label class="rq-lead-label flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
           <input id="rq-lead" type="checkbox" class="toggle toggle-xs toggle-primary" ${lead ? 'checked' : 'disabled'} />
           ${escapeHtml(t('chart.leadToggle'))}
         </label>
@@ -222,11 +222,11 @@ export function renderResults(container, response, ctx) {
         <div class="flex items-center justify-between gap-2 mb-2">
           <h3 class="text-sm font-extrabold">${escapeHtml(t('data.scores'))}</h3>
           <div class="join" role="group">
-            <button type="button" id="rq-sort-score" class="btn btn-xs join-item btn-primary">${escapeHtml(t('data.scoresByScore'))}</button>
-            <button type="button" id="rq-sort-basket" class="btn btn-xs join-item btn-outline">${escapeHtml(t('data.scoresByBasket'))}</button>
+            <button type="button" id="rq-sort-score" class="btn btn-xs text-xs join-item btn-primary">${escapeHtml(t('data.scoresByScore'))}</button>
+            <button type="button" id="rq-sort-basket" class="btn btn-xs text-xs join-item btn-outline">${escapeHtml(t('data.scoresByBasket'))}</button>
           </div>
         </div>
-        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
+        <div class="rq-scroll5"><table class="table table-xs text-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr>
             <th>${escapeHtml(t('search.symbol'))}</th><th>Role</th><th class="text-right">Price</th>
             ${lookbacks.map((d) => `<th class="text-right">${d}d</th>`).join('')}
@@ -237,7 +237,7 @@ export function renderResults(container, response, ctx) {
       </div>
       <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.benchmarks'))}</h3>
-        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
+        <div class="rq-scroll5"><table class="table table-xs text-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr><th>Name</th><th class="text-right">Final</th><th class="text-right">ROI</th><th class="text-right">CAGR</th><th class="text-right">MaxDD</th></tr></thead>
           <tbody>${benchRows}</tbody>
         </table></div>
@@ -247,7 +247,7 @@ export function renderResults(container, response, ctx) {
     <div class="grid lg:grid-cols-2 gap-3 items-start">
       <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.yearly'))}</h3>
-        <div class="rq-scroll5"><table class="table table-xs table-pin-rows w-full min-w-[34rem]">
+        <div class="rq-scroll5"><table class="table table-xs text-xs table-pin-rows w-full min-w-[34rem]">
           <thead><tr><th>Year</th><th class="text-right">Start</th><th class="text-right">End</th><th class="text-right">Return</th><th class="text-right">MaxDD</th></tr></thead>
           <tbody>${yearlyRows}</tbody>
         </table></div>
@@ -341,7 +341,7 @@ export function renderResults(container, response, ctx) {
         axisTick: { show: false },
         axisLabel: {
           color: axisColor,
-          fontSize: 10,
+          fontSize: 12,
           fontFamily: 'JetBrains Mono, monospace',
           interval: (i) => i === 0 || i === dates.length - 1 || i === Math.floor(dates.length / 2)
         }
@@ -351,7 +351,7 @@ export function renderResults(container, response, ctx) {
         splitLine: { lineStyle: { color: gridColor } },
         axisLabel: {
           color: axisColor,
-          fontSize: 10,
+          fontSize: 12,
           fontFamily: 'JetBrains Mono, monospace',
           formatter: (v) => (fmtAxis ? fmtAxis(v, response.currency) : String(v))
         }

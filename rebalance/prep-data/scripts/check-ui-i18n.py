@@ -146,6 +146,32 @@ def main():
     check("sql-wasm.js SRI integrity", 'integrity="sha384-' in index_html and "sql-wasm.js" in index_html)
     check("echarts SRI integrity (Apache ECharts via CDN)", 'integrity="sha384-' in index_html and "echarts.min.js" in index_html)
 
+    # Coarse-pointer tap targets: every interactive widget family that is not
+    # already >= 2.5rem tall must appear in a min-height rule of the
+    # @media (pointer: coarse) block. Selectors are matched exactly (comments
+    # stripped, selector list split) so `.tab` cannot be satisfied by `.table`.
+    coarse_match = re.search(r"@media\s*\(pointer:\s*coarse\)\s*\{(?P<body>.*?)\n\s{4}\}", index_html, re.S)
+    coarse_body = coarse_match.group("body") if coarse_match else ""
+    coarse_nc = re.sub(r"/\*.*?\*/", "", coarse_body, flags=re.S)
+    minheight_sels: set[str] = set()
+    for rule in re.finditer(r"(?P<sel>[^{}]+)\{(?P<decl>[^{}]*)\}", coarse_nc):
+        if re.search(r"min-height\s*:\s*2\.5rem", rule.group("decl")):
+            for sel in rule.group("sel").split(","):
+                sel = " ".join(sel.split())
+                if sel:
+                    minheight_sels.add(sel)
+    required_targets = [
+        ".btn-sm", ".select-sm", ".input-sm",
+        "[data-basket-chip]", "[data-chip-move]", "[data-info-topic]",
+        ".tab", "summary", ".rq-lead-label", "#rq-sort-score", "#rq-sort-basket",
+    ]
+    missing_targets = [sel for sel in required_targets if sel not in minheight_sels]
+    coarse_ok = bool(coarse_match) and not missing_targets
+    coarse_detail = "" if coarse_ok else (
+        f"missing min-height: {', '.join(missing_targets)}" if coarse_match else "no @media (pointer: coarse) block"
+    )
+    check("coarse-pointer tap targets (>=40px) cover all widgets", coarse_ok, coarse_detail)
+
     # No Thai in Rust sources
     thai_hits = []
     worker_js = ROOT / "cloudflare" / "src" / "index.js"
