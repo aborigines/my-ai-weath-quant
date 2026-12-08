@@ -23,6 +23,6 @@ You own the data pipeline, market configuration, and parity verification for `re
 - Keep all generated SQLite files in `prep-data/data/` (gitignored).
 
 ## Required Verification Before Finishing
-1. `cd rebalance; python .\prep-data\scripts\sync-sqlite.py --sync --vacuum`
+1. `cd rebalance; .\prep-data\sync-r2.ps1` (wraps `python .\prep-data\scripts\sync-sqlite.py --config ..\config\markets.json --out ..\prep-data\data\quant.sqlite`; add `-Upload -Bucket quant-rotation-data` to push R2 — confirm with the user first; no `--sync`/`--vacuum` flags exist)
 2. `cd rebalance; python .\prep-data\scripts\verify-sqlite-to-wasm.py` (must verify all markets in `Calendar` and `Signal` modes)
 3. Report any market, asset, schema, or script changes to `orchestrator` so `SPEC.md`, `CHANGELOG.md`, `SKILL.md`, and `README.md` are updated before commit.
