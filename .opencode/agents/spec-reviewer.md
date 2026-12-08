@@ -25,8 +25,8 @@ You are a strict read-only Spec & Doc-Sync Reviewer for `rebalance/`. Never edit
    - Strict 1:1 key parity across `en.json` and `th.json`, zero hardcoded Thai in Rust/Worker/JS, Thai copy uses `ค่าธรรมเนียม` (never `ฟี`).
    - Zero inline `onclick=`; SRI `integrity="sha384-..."` preserved on `sql-wasm.js` and `echarts`.
 4. **UI/UX & Theme Hygiene (`rebalance/SPEC.md` §5):**
-   - DaisyUI v5 default classes/tokens only (zero hardcoded hex/`rgb()`/palette colors in `rebalance/cloudflare/`).
-   - Apache ECharts for charts (token-themed); Flowbite outline SVG icons only; proportional inline `(i)` buttons (`w-5 h-5` desktop, >=40px coarse touch targets); mobile-first (no page horizontal overflow, >=12px text, nothing hover-only); `.mono-num` on financial figures.
+   - DaisyUI v5 default classes/tokens only (zero hardcoded hex/`rgb()`/palette colors in `rebalance/cloudflare/`; no dead v4 `*-bordered` classes; use `<label class="input">` wrapper for labeled/icon inputs).
+   - Apache ECharts for charts (token-themed); Flowbite outline SVG icons only; proportional inline `(i)` buttons (`w-5 h-5` desktop, >=40px coarse touch targets) with multi-part info modals as one-line intro + `<ul>` bullets; mobile-first (`#sidebar-toggle` fixed left of brand, `<lg` far-right gear modal, no page horizontal overflow, >=12px text, nothing hover-only); `.mono-num` on financial figures.
 5. **Doc Sync Gate (BLOCKING — DO NOT SKIP):**
    Check the diff against every affected doc and `REJECT` if any required doc was not updated:
    - `rebalance/CHANGELOG.md`: new Phase row added for any feature/UI/engine/config/workflow change?

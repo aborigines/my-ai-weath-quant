@@ -71,14 +71,14 @@ Optional private mode: set a `QUANT_PASS` (or `AUTH_SECRET`) secret; `/api/*` an
 
 ## Verification Gates (Before Any Commit)
 
+Run from the **repo root**:
+
 ```powershell
-cd rebalance\engine-wasm
-cargo check --target wasm32-unknown-unknown
-node --check ..\cloudflare\src\index.js
-cd ..
-.\engine-wasm\build-wasm.ps1
-python .\prep-data\scripts\verify-sqlite-to-wasm.py   # ends with ALL SQLITE -> WASM MARKET CHECKS PASSED!
-python .\prep-data\scripts\check-ui-i18n.py           # ends with ALL UI & I18N CHECKS PASSED
+cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
+node --check rebalance/cloudflare/src/index.js
+cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..
+python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py   # ends with ALL SQLITE -> WASM MARKET CHECKS PASSED!
+python rebalance\prep-data\scripts\check-ui-i18n.py           # ends with ALL UI & I18N CHECKS PASSED
 ```
 
 See [SPEC.md](./SPEC.md) for the authoritative specification and [CHANGELOG.md](./CHANGELOG.md) for full phase history.
