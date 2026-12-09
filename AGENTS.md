@@ -72,7 +72,9 @@ python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI
   migrated once on boot, then deleted; the cookie is read/written again only when `localStorage` throws).
   Theme/lang/FX/currency/mode stay in `rq2_*` cookies. Share links carry a fixed key subset
   (`SETTINGS_KEYS` in `share.js`) in `#s=<base64url>`, applied at boot through `sanitizeSettings`; extend
-  that subset when adding a persisted setting.
+  that subset when adding a persisted setting. The URL always mirrors the active setup (the payload also
+  carries `cur`): mutations push one debounced history entry, `popstate` re-applies it, boot normalises
+  with `replaceState` — go through `persistSim()` in `main.js`, never `saveSim()` directly.
 - Renaming an asset `id` needs both `markets.json` copies plus a legacy alias in `sanitizeSettings()`
   (`state.js`), otherwise saved baskets silently drop the asset.
 - Trigger mode: Calendar opens Advanced and Signal folds it, only on an actual switch (`modeChanged`).

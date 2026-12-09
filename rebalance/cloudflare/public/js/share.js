@@ -49,8 +49,11 @@ function pickSettings(settings) {
   return out;
 }
 
-export function encodeSetup(marketId, settings) {
+export function encodeSetup(marketId, settings, cur) {
   const payload = { marketId: String(marketId ?? ''), settings: pickSettings(settings) };
+  // The settings numbers are stored in the DISPLAY currency, so the payload has
+  // to carry it; without it a THB share link opens 34x too large on a USD view.
+  if (cur === 'THB' || cur === 'USD') payload.cur = cur;
   return `#${SHARE_PREFIX}${toBase64Url(JSON.stringify(payload))}`;
 }
 
@@ -65,17 +68,18 @@ export function parseHash(hash) {
     if (!parsed || typeof parsed !== 'object') return null;
     if (typeof parsed.marketId !== 'string' || !parsed.marketId) return null;
     if (!parsed.settings || typeof parsed.settings !== 'object' || Array.isArray(parsed.settings)) return null;
-    return { marketId: parsed.marketId, settings: parsed.settings };
+    const cur = parsed.cur === 'THB' || parsed.cur === 'USD' ? parsed.cur : null;
+    return { marketId: parsed.marketId, settings: parsed.settings, cur };
   } catch (_) {
     return null;
   }
 }
 
-export function buildShareUrl(marketId, settings) {
+export function buildShareUrl(marketId, settings, cur) {
   const base = typeof location !== 'undefined'
     ? `${location.origin}${location.pathname}`
     : '';
-  return `${base}${encodeSetup(marketId, settings)}`;
+  return `${base}${encodeSetup(marketId, settings, cur)}`;
 }
 
 // sanitize: injected (market, raw) => settings function (state.js sanitizeSettings);
@@ -88,7 +92,7 @@ export function applyShareLink(marketsById, sim, sanitize) {
     if (!market) return { ok: false, marketId: parsed.marketId };
     if (typeof sanitize !== 'function') return { ok: false, marketId: parsed.marketId };
     const settings = sanitize(market, parsed.settings);
-    return { ok: true, marketId: parsed.marketId, settings };
+    return { ok: true, marketId: parsed.marketId, settings, cur: parsed.cur };
   } catch (_) {
     return null;
   }

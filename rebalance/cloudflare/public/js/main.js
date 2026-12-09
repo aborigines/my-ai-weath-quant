@@ -13,6 +13,7 @@ import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
 import { renderControls } from './controls.js';
 import { renderResults } from './charts.js';
 import { renderSearch } from './search.js';
+import { encodeSetup, parseHash } from './share.js';
 import { init as initWidgets, render as renderWidgets, onRunDone as widgetsRunDone, tryApplyShareLink } from './widgets.js';
 
 let markets = [];
@@ -49,6 +50,45 @@ function fxRate() {
 function displayCurrency() {
   const v = el('nav-currency')?.value;
   return v === 'THB' || v === 'USD' ? v : getDisplayCurrency();
+}
+
+// --- live URL sync (Phase 100.4) --------------------------------------------
+// The address bar mirrors the active market's settings (`#s=base64url(JSON)`,
+// including the display currency), so every state is shareable without a click.
+// A change pushes one history entry (debounced + deduplicated); Back/Forward
+// re-applies the link; the first load normalises with replaceState so Back still
+// leaves the page instead of walking through the initial render.
+let urlTimer = null;
+let urlReady = false;
+let urlSyncPaused = false;
+let refreshDisplay = () => {};
+
+function currentShareHash() {
+  if (!sim) return '';
+  const market = activeMarket();
+  if (!market) return '';
+  return encodeSetup(market.id, sim.markets[market.id] || {}, displayCurrency());
+}
+
+function pushUrlNow() {
+  if (!urlReady || urlSyncPaused) return;
+  const next = currentShareHash();
+  if (!next || location.hash === next) return;
+  try { history.pushState(null, '', next); } catch (_) { /* never break the UI */ }
+}
+
+function scheduleUrlSync() {
+  if (!urlReady || urlSyncPaused) return;
+  clearTimeout(urlTimer);
+  urlTimer = setTimeout(pushUrlNow, 400);
+}
+
+// Persist + mirror into the URL. Used by every settings mutation so the hash can
+// never drift from `rq_sim_v3`.
+function persistSim() {
+  if (!sim) return;
+  saveSim(sim);
+  scheduleUrlSync();
 }
 
 function dataMode() {
@@ -203,13 +243,13 @@ function renderControlsNow() {
     settings: sim.markets[market.id],
     onChange: (marketId, next, opts) => {
       sim.markets[marketId] = next;
-      saveSim(sim);
+      persistSim();
       if (opts?.rerender) renderControlsNow();
       runActive();
     },
     onMarketChange: (_type, marketId) => {
       sim.activeMarket.rebalance = marketId;
-      saveSim(sim);
+      persistSim();
       renderControlsNow();
       runActive();
     },
@@ -219,7 +259,7 @@ function renderControlsNow() {
       const s = sim.markets[marketId];
       if (!s || s.basket_open === open) return;
       s.basket_open = open;
-      saveSim(sim);
+      persistSim();
     }
   });
   if (aside) aside.scrollTop = asideScroll;
@@ -408,6 +448,59 @@ async function setLanguage(lang) {
   }
 }
 
+// Applies a display-currency change. `rescale` follows the historical
+// behaviour (capital / DCA / plan amounts are stored in the display currency);
+// a share link that already carries values in its own currency applies with
+// rescale:false so the numbers never move.
+function applyDisplayCurrency(next, { rescale = true, persist = true } = {}) {
+  const target = next === 'THB' ? 'THB' : 'USD';
+  const prev = getDisplayCurrency();
+  setCookie('rq2_cur', target);
+  const sel = el('nav-currency');
+  if (sel) sel.value = target;
+  if (rescale && prev !== target) {
+    const fx = fxRate();
+    if (fx > 0) {
+      const factor = (prev === 'USD' && target === 'THB') ? fx : 1 / fx;
+      for (const m of Object.values(sim?.markets || {})) {
+        m.capital = Math.max(10, (Number(m.capital) || 0) * factor);
+        m.monthly_dca = (Number(m.monthly_dca) || 0) > 0 ? m.monthly_dca * factor : 0;
+        // The DCA plan is stored in the display currency too, so it has to
+        // follow the same factor or every planned month would shift ~34x.
+        if (Array.isArray(m.dca_plan)) {
+          m.dca_plan = m.dca_plan.map(([ym, amount]) => [ym, (Number(amount) || 0) * factor]);
+        }
+      }
+    }
+  }
+  const capLabel = document.getElementById('rq-capital-label');
+  if (capLabel) capLabel.textContent = `${t('ctrl.capital')} (${target === 'THB' ? '฿' : '$'})`;
+  if (persist) persistSim();
+  return target;
+}
+
+// Back/Forward: re-apply the link without pushing a new history entry.
+async function applyUrlState(parsed) {
+  const market = marketsById[parsed.marketId];
+  if (!market || !sim) return;
+  urlSyncPaused = true;
+  try {
+    if (parsed.cur) applyDisplayCurrency(parsed.cur, { rescale: false, persist: false });
+    sim.activeMarket.rebalance = parsed.marketId;
+    sim.markets[parsed.marketId] = sanitizeSettings(market, parsed.settings);
+    saveSim(sim);
+    if (currentTab !== 'rebalance') {
+      currentTab = 'rebalance';
+      updateTabButtons();
+    }
+    renderControlsNow();
+    refreshDisplay();
+    await runActive();
+  } finally {
+    urlSyncPaused = false;
+  }
+}
+
 function wireHeader() {
   const themeSel = el('nav-theme');
   if (themeSel) {
@@ -419,7 +512,7 @@ function wireHeader() {
     langSel.value = uiLang();
     langSel.addEventListener('change', () => setLanguage(langSel.value));
   }
-  const refreshDisplay = () => {
+  refreshDisplay = () => {
     if (currentTab === 'search' && searchRendered) {
       renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql, fmtPrice });
     } else {
@@ -460,30 +553,16 @@ function wireHeader() {
     // values don't silently jump by the FX factor (~34x).
     let prevCur = curSel.value;
     curSel.addEventListener('change', () => {
-      // Persist the freshly-selected currency BEFORE any re-render so
-      // displayCurrency() never resolves to the stale cookie value.
-      setCookie('rq2_cur', curSel.value);
-      const nextCur = curSel.value;
-      if (nextCur !== prevCur) {
-        const fx = fxRate();
-        if (fx > 0) {
-          const factor = (prevCur === 'USD' && nextCur === 'THB') ? fx : 1 / fx;
-          for (const m of Object.values(sim?.markets || {})) {
-            m.capital = Math.max(10, (Number(m.capital) || 0) * factor);
-            m.monthly_dca = (Number(m.monthly_dca) || 0) > 0 ? m.monthly_dca * factor : 0;
-            // The DCA plan is stored in the display currency too, so it has to
-            // follow the same factor or every planned month would shift ~34x.
-            if (Array.isArray(m.dca_plan)) {
-              m.dca_plan = m.dca_plan.map(([ym, amount]) => [ym, (Number(amount) || 0) * factor]);
-            }
-          }
-        }
-        prevCur = nextCur;
-        if (sim) saveSim(sim);
+      if (curSel.value !== prevCur) {
+        // Rescales capital / DCA / plan amounts and persists (also pushes the
+        // URL) in one place; the cookie is written before any re-render so
+        // displayCurrency() never resolves to the stale value.
+        applyDisplayCurrency(curSel.value, { rescale: true, persist: true });
+        prevCur = curSel.value;
         renderControlsNow();
+      } else {
+        setCookie('rq2_cur', curSel.value);
       }
-      const capLabel = document.getElementById('rq-capital-label');
-      if (capLabel) capLabel.textContent = `${t('ctrl.capital')} (${curSel.value === 'THB' ? '฿' : '$'})`;
       refreshDisplay();
     });
   }
@@ -616,7 +695,10 @@ async function bootstrap() {
   sim = loadSim(marketsById);
   const shareResult = tryApplyShareLink(marketsById, sim, sanitizeSettings);
   const hadShareHash = location.hash.startsWith('#s=');
-  if (hadShareHash) history.replaceState(null, '', location.pathname + location.search);
+  // Hash wins at boot: a link's display currency must apply before anything
+  // formats money. The URL is normalised (replaceState) once the state is
+  // settled, so later changes can push history entries.
+  if (shareResult?.ok && shareResult.cur) setCookie('rq2_cur', shareResult.cur);
   if (!marketsById[sim.activeMarket.rebalance]) {
     sim.activeMarket.rebalance = markets[0]?.id || null;
   }
@@ -635,7 +717,7 @@ async function bootstrap() {
     buildQuery,
     onApplySettings: (marketId, settings) => {
       sim.markets[marketId] = sanitizeSettings(marketsById[marketId], settings);
-      saveSim(sim);
+      persistSim();
       renderControlsNow();
       runActive();
     }
@@ -644,6 +726,17 @@ async function bootstrap() {
   wireHeader();
   updateModeButtons();
   updateTabButtons();
+  // Normalise the URL for the settled state (replaceState = no extra history
+  // entry, so Back still leaves the page), then every mutation pushes.
+  urlReady = true;
+  const bootHash = currentShareHash();
+  if (bootHash && location.hash !== bootHash) {
+    try { history.replaceState(null, '', bootHash); } catch (_) { /* ignore */ }
+  }
+  window.addEventListener('popstate', () => {
+    const parsed = parseHash(location.hash);
+    if (parsed) applyUrlState(parsed);
+  });
   renderControlsNow();
   await runActive();
   if (hadShareHash && (!shareResult || !shareResult.ok)) {

@@ -9,7 +9,7 @@ import {
   buildTimelineCsv, buildYearlyCsv, buildSwitchesCsv, buildSummaryText,
   downloadCsv, copyText
 } from './export.js';
-import { buildShareUrl, applyShareLink } from './share.js';
+import { applyShareLink } from './share.js';
 import { resolvePrice, computeTargets, targetsHtml, targetsText } from './tickets.js';
 import { recordSignal, checkSignal, dismissSignal, bannerHtml, checkServerSignal, dismissServerSignal, serverBannerHtml } from './alerts.js';
 import { runSweep, sweepGrid, heatmapOption } from './sweep.js';
@@ -472,7 +472,7 @@ function wireOnce() {
     if (!response || !market) return;
 
     if (btn.id === 'rq-share-copy') {
-      if (await copyText(buildShareUrl(market.id, settings))) flashButton(btn, ctx.t('share.copied'));
+      if (await copyText(location.href)) flashButton(btn, ctx.t('share.copied'));
     } else if (btn.id === 'rq-copy-summary') {
       if (await copyText(buildSummaryText(response, market, ctx, [dcaSummaryLine(ctx, settings)].filter(Boolean)))) flashButton(btn, ctx.t('share.copied'));
     } else if (btn.id === 'rq-csv-timeline') {
