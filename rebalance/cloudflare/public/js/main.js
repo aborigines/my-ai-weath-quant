@@ -137,6 +137,17 @@ function toNativeAmount(amount, market) {
   return v;
 }
 
+// Per-month DCA plan -> `YYYY-MM:amount` CSV (the shape the engine parses).
+function dcaPlanToQueryString(plan) {
+  if (!Array.isArray(plan)) return '';
+  return plan
+    .filter((entry) => Array.isArray(entry) && entry.length === 2)
+    .map(([ym, amount]) => [String(ym || ''), Number(amount)])
+    .filter(([ym, amount]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) && Number.isFinite(amount) && amount >= 0)
+    .map(([ym, amount]) => `${ym}:${amount}`)
+    .join(',');
+}
+
 function buildQuery(market, settings) {
   const q = {
     capital: toNativeAmount(settings.capital, market),
@@ -153,8 +164,23 @@ function buildQuery(market, settings) {
   };
   if (settings.start_ym) q.start_ym = settings.start_ym;
   if (settings.end_ym) q.end_ym = settings.end_ym;
-  const dep = depositsToQueryString(settings.deposits);
-  if (dep) q.deposits = dep;
+  // DCA modes (Phase 100.3): `custom` overrides single months through
+  // `dca_plan`; `base_plus` keeps the flat monthly amount and sends the plan as
+  // additive `deposits`; `equal` sends neither. Plan amounts are stored in the
+  // display currency and converted to the market currency here.
+  const dcaMode = settings.dca_mode === 'custom' || settings.dca_mode === 'base_plus'
+    ? settings.dca_mode : 'equal';
+  const plan = (Array.isArray(settings.dca_plan) ? settings.dca_plan : [])
+    .map(([ym, amount]) => [ym, toNativeAmount(amount, market)]);
+  if (dcaMode === 'custom') {
+    const csv = dcaPlanToQueryString(plan);
+    if (csv) q.dca_plan = csv;
+  }
+  const extraDeposits = dcaMode === 'base_plus'
+    ? depositsToQueryString(plan.map(([ym, amount]) => ({ ym, amount })))
+    : '';
+  const mergedDeposits = [depositsToQueryString(settings.deposits), extraDeposits].filter(Boolean).join(',');
+  if (mergedDeposits) q.deposits = mergedDeposits;
   return q;
 }
 
@@ -445,6 +471,11 @@ function wireHeader() {
           for (const m of Object.values(sim?.markets || {})) {
             m.capital = Math.max(10, (Number(m.capital) || 0) * factor);
             m.monthly_dca = (Number(m.monthly_dca) || 0) > 0 ? m.monthly_dca * factor : 0;
+            // The DCA plan is stored in the display currency too, so it has to
+            // follow the same factor or every planned month would shift ~34x.
+            if (Array.isArray(m.dca_plan)) {
+              m.dca_plan = m.dca_plan.map(([ym, amount]) => [ym, (Number(amount) || 0) * factor]);
+            }
           }
         }
         prevCur = nextCur;

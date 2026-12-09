@@ -83,7 +83,7 @@ export function buildSwitchesCsv(response) {
 
 // --- Plain-text summary (clipboard/share) ----------------------------------
 
-export function buildSummaryText(response, market, ctx) {
+export function buildSummaryText(response, market, ctx, extraLines = []) {
   if (!response) return '';
   const { t, decodeTokens, fmtMoney } = ctx;
   const cur = response.currency;
@@ -107,6 +107,7 @@ export function buildSummaryText(response, market, ctx) {
     `${t('ctrl.capital')}: ${fmtMoney(response.capital, cur)}`,
     response.monthly_dca > 0
       ? `${t('ctrl.monthlyDca')}: ${fmtMoney(response.monthly_dca, cur)}` : null,
+    ...(Array.isArray(extraLines) ? extraLines : []),
     `${response.start_date} → ${response.end_date}`,
     '',
     decodeTokens(response.regime_text || ''),

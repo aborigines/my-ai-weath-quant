@@ -80,7 +80,7 @@ export function targetsHtml(rows, ctx) {
   const head = `
   <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
     <h3 class="text-sm font-extrabold">${esc(ctx, t('tickets.title'))}</h3>
-    <button type="button" data-ticket-copy class="btn btn-sm btn-soft" aria-label="${esc(ctx, t('tickets.copy'))}">${esc(ctx, t('tickets.copy'))}</button>
+    <button type="button" data-ticket-copy="1" class="btn btn-sm btn-soft" aria-label="${esc(ctx, t('tickets.copy'))}">${esc(ctx, t('tickets.copy'))}</button>
   </div>`;
 
   if (list.length === 0) {

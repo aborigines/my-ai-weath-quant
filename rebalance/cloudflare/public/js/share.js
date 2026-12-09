@@ -7,7 +7,7 @@ export const SHARE_PREFIX = 's=';
 
 const SETTINGS_KEYS = [
   'assets', 'top_k', 'trigger_mode', 'rebal_days', 'signal_buffer_pct',
-  'capital', 'monthly_dca', 'start_ym', 'end_ym',
+  'capital', 'monthly_dca', 'dca_mode', 'dca_plan', 'start_ym', 'end_ym',
   'buy_fee', 'sell_fee', 'mgmt_fee_yr', 'cash_fund'
 ];
 

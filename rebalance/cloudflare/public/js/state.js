@@ -13,6 +13,11 @@ export const THEMES = [
 
 export const DEFAULT_FX = 33.82;
 const MAX_AGE = 60 * 60 * 24 * 365;
+// Per-month DCA plan (Phase 100.3): [['YYYY-MM', amount], ...] in the display
+// currency. Shipped to the engine as `dca_plan` (custom mode) or as `deposits`
+// (base_plus mode); capped so a cookie-era payload can never balloon.
+const DCA_PLAN_MAX_ROWS = 120;
+const DCA_YM_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 // Per-market simulation settings live in localStorage (no 4 KB cookie ceiling).
 const SIM_STORAGE_KEY = 'rq_sim_v3';
 // Cookies written before Phase 100.0: read once for migration, then deleted.
@@ -108,6 +113,8 @@ export function defaultSettingsForMarket(market) {
     start_ym: '',
     end_ym: '',
     monthly_dca: 0,
+    dca_mode: 'equal',
+    dca_plan: [],
     deposits: [],
     basket_open: true,
     assets: (market.assets || []).map((a) => a.id)
@@ -137,6 +144,26 @@ export function sanitizeSettings(market, raw) {
   base.start_ym = typeof raw.start_ym === 'string' ? raw.start_ym : '';
   base.end_ym = typeof raw.end_ym === 'string' ? raw.end_ym : '';
   base.monthly_dca = Math.max(0, num(raw.monthly_dca, 0));
+  // DCA plan (Phase 100.3): `custom` replaces the monthly amount per month,
+  // `base_plus` adds it on top. `equal` (default) ignores the plan entirely.
+  if (raw.dca_mode === 'custom' || raw.dca_mode === 'base_plus') base.dca_mode = raw.dca_mode;
+  if (Array.isArray(raw.dca_plan)) {
+    // Canonical shape is a [ym, amount] pair; an {ym, amount} object is accepted
+    // too so hand-written share links survive. Keep the last value per month,
+    // sort chronologically and cap the row count.
+    const byMonth = new Map();
+    for (const entry of raw.dca_plan) {
+      const ymRaw = Array.isArray(entry) ? entry[0] : entry && entry.ym;
+      const amountRaw = Array.isArray(entry) ? entry[1] : entry && entry.amount;
+      const ym = String(ymRaw ?? '').trim();
+      const amount = Number(amountRaw);
+      if (!DCA_YM_RE.test(ym) || !Number.isFinite(amount) || amount < 0) continue;
+      byMonth.set(ym, amount);
+    }
+    base.dca_plan = [...byMonth.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(0, DCA_PLAN_MAX_ROWS);
+  }
   // Basket fold state: accept only real booleans (default true = expanded,
   // matching the pre-persist always-open behavior).
   if (typeof raw.basket_open === 'boolean') base.basket_open = raw.basket_open;

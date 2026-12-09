@@ -25,6 +25,8 @@ let serverFetchDone = false;   // one best-effort fetch per page load
 let sweepState = null;         // { cells, aborted, grid, running, controller }
 let sweepMetric = 'cagr_pct';
 let compareOpen = false;
+let dcaFocus = null;           // { ym, field } to restore after a forced re-render
+let extrasDirty = false;       // a DCA edit must repaint even while a field is focused
 
 const esc = (s) => deps.escapeHtml(s);
 
@@ -107,6 +109,114 @@ function ticketsCard(ctx, market, response) {
   <div class="card card-border bg-base-100 shadow-sm p-4">
     ${targetsHtml(targetRows(), ctx)}
   </div>`;
+}
+
+// --- DCA plan card (Phase 100.3) ---------------------------------------------
+
+const DCA_YM_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DCA_TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3.5 shrink-0" aria-hidden="true"><path d="M5 7h14m-9 3v8m4-8v8M10 3h4a1 1 0 0 1 1 1v3H9V4a1 1 0 0 1 1-1Z"/></svg>';
+const DCA_INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
+
+function dcaModeOf(settings) {
+  const mode = settings && settings.dca_mode;
+  return mode === 'custom' || mode === 'base_plus' ? mode : 'equal';
+}
+
+// Normalised plan: [[ym, amount], ...] in the DISPLAY currency.
+function dcaPlanOf(settings) {
+  const raw = settings && Array.isArray(settings.dca_plan) ? settings.dca_plan : [];
+  return raw.filter((entry) => Array.isArray(entry)
+    && DCA_YM_RE.test(String(entry[0] || ''))
+    && Number.isFinite(Number(entry[1])));
+}
+
+function dcaYmNow() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function dcaShiftYm(ym, months) {
+  const base = DCA_YM_RE.test(String(ym || '')) ? ym : dcaYmNow();
+  const [year, month] = base.split('-').map(Number);
+  const d = new Date(Date.UTC(year, month - 1 + months, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function dcaMonthRange(startYm, endYm, cap = 120) {
+  let ym = DCA_YM_RE.test(String(startYm || '')) ? startYm : dcaYmNow();
+  const end = DCA_YM_RE.test(String(endYm || '')) ? endYm : dcaShiftYm(ym, cap - 1);
+  const out = [];
+  while (ym <= end && out.length < cap) {
+    out.push(ym);
+    ym = dcaShiftYm(ym, 1);
+  }
+  return out;
+}
+
+function dcaPlanCard(ctx, market, settings) {
+  const mode = dcaModeOf(settings);
+  const plan = dcaPlanOf(settings);
+  const disp = deps.displayCurrency();
+  const money = (v) => deps.fmtMoney(Number(v) || 0, disp);
+  const total = plan.reduce((sum, entry) => sum + (Number(entry[1]) || 0), 0);
+  const base = Number(settings && settings.monthly_dca) || 0;
+  const modeBtn = (value, key) => `<button type="button" data-dca-mode="${value}" class="btn btn-sm join-item flex-1 ${mode === value ? 'btn-primary' : 'btn-outline'}">${esc(ctx.t(key))}</button>`;
+  const row = (entry) => {
+    const ym = String(entry[0]);
+    return `
+      <tr data-dca-row data-plan-ym="${esc(ym)}">
+        <td class="p-1"><input type="month" class="input input-sm w-full min-w-0" data-dca-field="ym" value="${esc(ym)}" aria-label="${esc(ctx.t('dca.month'))}" /></td>
+        <td class="p-1"><input type="number" min="0" step="any" inputmode="decimal" class="input input-sm w-full min-w-0 text-right mono-num" data-dca-field="amount" value="${esc(String(entry[1]))}" aria-label="${esc(ctx.t('dca.amount'))}" /></td>
+        <td class="p-1 text-right"><button type="button" data-dca-del="${esc(ym)}" class="btn btn-sm btn-ghost btn-circle p-0" aria-label="${esc(ctx.t('dca.remove'))}">${DCA_TRASH_ICON}</button></td>
+      </tr>`;
+  };
+  const planBody = plan.length
+    ? `<div class="rq-scroll5"><table class="table table-xs text-xs table-pin-rows w-full">
+         <thead><tr><th>${esc(ctx.t('dca.month'))}</th><th class="text-right">${esc(ctx.t('dca.amount'))}</th><th></th></tr></thead>
+         <tbody>${plan.map(row).join('')}</tbody>
+       </table></div>`
+    : `<p class="text-xs text-base-content/60">${esc(ctx.t('dca.empty'))}</p>`;
+  return `
+  <div class="card card-border bg-base-100 shadow-sm p-4 flex flex-col gap-2" id="rq-dca-card">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1 min-w-0">
+        <h3 class="text-sm font-extrabold truncate">${esc(ctx.t('dca.title'))}</h3>
+        <button type="button" data-dca-info class="btn btn-circle btn-ghost p-0 w-5 h-5 min-h-5 shrink-0 text-base-content" aria-label="${esc(ctx.t('ctrl.infoAria'))}">${DCA_INFO_ICON}</button>
+      </div>
+      <span class="badge badge-sm badge-ghost mono-num shrink-0">${esc(money(base))}</span>
+    </div>
+    <div class="join w-full" role="group">${modeBtn('equal', 'dca.modeEqual')}${modeBtn('custom', 'dca.modeCustom')}${modeBtn('base_plus', 'dca.modePlus')}</div>
+    ${mode === 'equal'
+      ? `<p class="text-xs text-base-content/70">${esc(ctx.t('dca.equalNote'))}</p>`
+      : `${planBody}
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button type="button" data-dca-add class="btn btn-sm btn-outline">+ ${esc(ctx.t('dca.add'))}</button>
+      <button type="button" data-dca-gen class="btn btn-sm btn-soft">${esc(ctx.t('dca.generate'))}</button>
+    </div>
+    <p class="text-xs text-base-content/70 mono-num">${esc(ctx.t('dca.total', { n: plan.length, amount: money(total) }))}</p>`}
+    <dialog id="rq-dca-info" class="modal">
+      <div class="modal-box max-w-md">
+        <h3 class="font-bold text-base mb-2">${esc(ctx.t('dca.title'))}</h3>
+        <p class="text-xs text-base-content/80 mb-2">${esc(ctx.t('dca.infoIntro'))}</p>
+        <ul class="list-disc pl-5 flex flex-col gap-1 text-xs text-base-content/80">
+          <li>${esc(ctx.t('dca.infoBase'))}</li>
+          <li>${esc(ctx.t('dca.infoCustom'))}</li>
+          <li>${esc(ctx.t('dca.infoPlus'))}</li>
+          <li>${esc(ctx.t('dca.infoAnchor'))}</li>
+        </ul>
+        <div class="modal-action"><form method="dialog"><button class="btn btn-sm">${esc(ctx.t('dca.close'))}</button></form></div>
+      </div>
+      <form method="dialog" class="modal-backdrop"><button aria-label="${esc(ctx.t('dca.close'))}">${esc(ctx.t('dca.close'))}</button></form>
+    </dialog>
+  </div>`;
+}
+
+function dcaSummaryLine(ctx, settings) {
+  if (dcaModeOf(settings) === 'equal') return null;
+  const plan = dcaPlanOf(settings);
+  if (!plan.length) return null;
+  const total = plan.reduce((sum, entry) => sum + (Number(entry[1]) || 0), 0);
+  return `${ctx.t('dca.title')}: ${ctx.t('dca.total', { n: plan.length, amount: deps.fmtMoney(total, deps.displayCurrency()) })}`;
 }
 
 function riskCard(ctx, response, market) {
@@ -297,22 +407,53 @@ function renderExtras() {
   if (!response || !market) { extrasHost.innerHTML = ''; return; }
   if (sweepState?.running) return;                       // never disturb a running sweep
   const active = document.activeElement;
-  if (active && extrasHost.contains(active) && active.matches('input')) return; // typing
+  if (!extrasDirty && active && extrasHost.contains(active) && active.matches('input')) return; // typing
   const ctx = baseCtx();
+  const settings = deps.getSettings();
   const wasSweepOpen = document.getElementById('rq-sweep-modal')?.open === true;
+  const targets = ticketsCard(ctx, market, response);
+  const dcaCard = dcaPlanCard(ctx, market, settings);
+  // Phase 100.3: the DCA plan control takes the left column the removed
+  // holdings-units block used to occupy; the target card keeps the right one.
+  const decisionRow = targets
+    ? `<div class="grid gap-4 items-start lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">${dcaCard}${targets}</div>`
+    : dcaCard;
   extrasHost.innerHTML = [
     shareExportCard(ctx),
-    ticketsCard(ctx, market, response),
+    decisionRow,
     riskCard(ctx, response, market),
     scenariosCard(ctx, market),
     sweepModal(ctx)
   ].join('');
+  // A DCA edit re-runs the engine and rebuilds this host, so the focused field
+  // is restored by month + column instead of losing the caret.
+  if (dcaFocus) {
+    const field = extrasHost.querySelector(`[data-dca-row][data-plan-ym="${CSS.escape(dcaFocus.ym)}"] [data-dca-field="${dcaFocus.field}"]`);
+    if (field) {
+      field.focus();
+      const end = String(field.value || '').length;
+      try { field.setSelectionRange?.(end, end); } catch (_) { /* number inputs */ }
+    }
+    dcaFocus = null;
+  }
+  extrasDirty = false;
   paintDrawdown(ctx, response, market);
   if (compareOpen) paintScenarioOverlay();
   if (wasSweepOpen) {
     document.getElementById('rq-sweep-modal')?.showModal();
     paintSweepHeatmap();
   }
+}
+
+function applyDcaPatch(patch) {
+  if (!deps) return;
+  const market = deps.getMarket();
+  const settings = deps.getSettings();
+  if (!market || !settings) return;
+  // onApplySettings sanitises (dca_mode enum, YM regex, dedupe, sort, cap),
+  // persists and re-runs the engine.
+  extrasDirty = true;
+  deps.onApplySettings(market.id, { ...settings, ...patch });
 }
 
 // --- one-time delegated wiring ------------------------------------------------
@@ -333,7 +474,7 @@ function wireOnce() {
     if (btn.id === 'rq-share-copy') {
       if (await copyText(buildShareUrl(market.id, settings))) flashButton(btn, ctx.t('share.copied'));
     } else if (btn.id === 'rq-copy-summary') {
-      if (await copyText(buildSummaryText(response, market, ctx))) flashButton(btn, ctx.t('share.copied'));
+      if (await copyText(buildSummaryText(response, market, ctx, [dcaSummaryLine(ctx, settings)].filter(Boolean)))) flashButton(btn, ctx.t('share.copied'));
     } else if (btn.id === 'rq-csv-timeline') {
       downloadCsv(`rq-${market.id}-timeline.csv`, buildTimelineCsv(response, ctx));
     } else if (btn.id === 'rq-csv-yearly') {
@@ -373,9 +514,56 @@ function wireOnce() {
     } else if (btn.dataset.scenarioDel) {
       removeScenario(market.id, btn.dataset.scenarioDel);
       renderExtras();
+    } else if (btn.dataset.dcaMode) {
+      applyDcaPatch({ dca_mode: btn.dataset.dcaMode });
+    } else if (btn.hasAttribute('data-dca-add')) {
+      const plan = dcaPlanOf(settings);
+      const lastYm = plan.length ? plan[plan.length - 1][0] : (settings.start_ym || '');
+      applyDcaPatch({ dca_plan: [...plan, [dcaShiftYm(lastYm, 1), Number(settings.monthly_dca) || 0]] });
+    } else if (btn.hasAttribute('data-dca-gen')) {
+      const existing = new Map(dcaPlanOf(settings));
+      const from = settings.start_ym || String(response.start_date || '').slice(0, 7);
+      const to = settings.end_ym || String(response.end_date || '').slice(0, 7);
+      const filled = dcaMonthRange(from, to)
+        .map((ym) => [ym, existing.has(ym) ? existing.get(ym) : (Number(settings.monthly_dca) || 0)]);
+      applyDcaPatch({ dca_plan: filled });
+    } else if (btn.dataset.dcaDel) {
+      applyDcaPatch({
+        dca_plan: dcaPlanOf(settings).filter((entry) => String(entry[0]) !== btn.dataset.dcaDel)
+      });
+    } else if (btn.hasAttribute('data-dca-info')) {
+      document.getElementById('rq-dca-info')?.showModal();
     } else if (btn.dataset.ticketCopy) {
       if (await copyText(targetsText(targetRows(), ctx))) flashButton(btn, ctx.t('share.copied'));
     }
+  });
+
+  // DCA plan edits re-run the engine, so they apply on `change` (blur / Enter)
+  // rather than every keystroke, and the focused field is restored after the
+  // forced re-render (see dcaFocus in renderExtras).
+  extrasHost.addEventListener('change', (e) => {
+    const field = e.target.closest && e.target.closest('[data-dca-field]');
+    if (!field || !deps) return;
+    const row = field.closest('[data-dca-row]');
+    const market = deps.getMarket();
+    const settings = deps.getSettings();
+    if (!row || !market || !settings) return;
+    const oldYm = row.dataset.planYm || '';
+    const plan = dcaPlanOf(settings);
+    if (!plan.some((entry) => String(entry[0]) === oldYm)) return;
+    let nextYm = oldYm;
+    if (field.dataset.dcaField === 'ym') {
+      nextYm = String(field.value || '');
+      if (!DCA_YM_RE.test(nextYm)) { renderExtras(); return; }
+    }
+    const amount = field.dataset.dcaField === 'amount' ? Math.max(0, Number(field.value) || 0) : null;
+    const updated = plan.map((entry) => {
+      if (String(entry[0]) !== oldYm) return entry;
+      return [nextYm, amount == null ? (Number(entry[1]) || 0) : amount];
+    });
+    dcaFocus = { ym: nextYm, field: field.dataset.dcaField };
+    field.blur();
+    applyDcaPatch({ dca_plan: updated });
   });
 
   // A closed sweep modal drops the stale controller reference only; results
