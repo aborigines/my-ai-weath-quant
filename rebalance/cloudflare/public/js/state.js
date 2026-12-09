@@ -85,7 +85,7 @@ const EMPTY_SIM = {
   markets: {}
 };
 
-function sanitizeSettings(market, raw) {
+export function sanitizeSettings(market, raw) {
   const base = defaultSettingsForMarket(market);
   if (!raw || typeof raw !== 'object') return base;
   const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);

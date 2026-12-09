@@ -1,3 +1,5 @@
+import { monthlyEnriched as monthlyEnrichedRows } from './export.js';
+
 // Wealth Rebalance - decision banner, KPIs, Apache ECharts curve, tables, monthly timeline.
 
 function escapeHtml(s) {
@@ -102,20 +104,9 @@ export function renderResults(container, response, ctx) {
     .map((b) => `<tr><td class="font-semibold">${escapeHtml(decodeTokens(b.name))}<span class="block text-xs font-normal text-base-content/60">${escapeHtml(decodeTokens(b.note, feeOverrides))}</span></td><td class="mono-num text-right">${escapeHtml(fmtMoney(b.final_eq, response.currency))}</td><td class="mono-num text-right ${pctClass(b.roi_pct)}">${fmtPct(b.roi_pct)}</td><td class="mono-num text-right">${fmtPct(b.cagr_pct)}</td><td class="mono-num text-right text-error">${fmtPct(b.max_dd_pct)}</td></tr>`)
     .join('');
 
-  const monthlyRaw = Array.isArray(response.monthly_switches) ? response.monthly_switches : [];
   const fmtAssetBadges = (list, cls) =>
     (list || []).map((h) => `<span class="badge badge-xs ${cls}">${escapeHtml(h)}</span>`).join('');
-  const monthlyEnriched = monthlyRaw.map((r, idx) => {
-    const isFirst = idx === 0;
-    const prev = idx > 0 ? monthlyRaw[idx - 1].holdings || [] : [];
-    const curr = r.holdings || [];
-    return {
-      ...r,
-      isFirst,
-      outList: isFirst ? [] : prev.filter((h) => !curr.includes(h)),
-      inList: isFirst ? curr : curr.filter((h) => !prev.includes(h))
-    };
-  });
+  const monthlyEnriched = monthlyEnrichedRows(response);
   const monthlyRows = monthlyEnriched.slice().reverse();
   const monthlyHtml = monthlyRows.length === 0
     ? `<p class="text-xs text-base-content/60">${escapeHtml(t('monthly.empty'))}</p>`

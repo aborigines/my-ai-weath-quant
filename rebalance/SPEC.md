@@ -77,7 +77,7 @@
 
 ## 5. Frontend UX Contract (`frontend-ui`)
 
-- **Modules (`cloudflare/public/js/`):** `state.js` (`rq_v2_sim` cookie), `db.js` (sql.js + IndexedDB ETag cache + `/api/live`), `i18n.js` (`[[@@key|k=v]]` decoder), `controls.js`, `charts.js` (Apache ECharts), `search.js`, `main.js` (boot + `localhost` auto-reload).
+- **Modules (`cloudflare/public/js/`):** `state.js` (`rq_v2_sim` cookie; exports `sanitizeSettings`), `db.js` (sql.js + IndexedDB ETag cache + `/api/live`), `i18n.js` (`[[@@key|k=v]]` decoder), `controls.js`, `charts.js` (Apache ECharts), `search.js`, `main.js` (boot + `localhost` auto-reload + `runSeq` generation guard), plus the Phase 95 feature pack: `risk.js` (drawdown/risk analytics), `export.js` (CSV builders + `monthlyEnriched` shared with charts), `share.js` (`#s=` base64url setup links), `tickets.js` (manual rebalance tickets), `alerts.js` (signal-change banner), `sweep.js` (parameter sweep), `scenarios.js` (named setups), `widgets.js` (orchestrated integration host for all seven).
 - **Navigation & Mode:**
   - 2 tabs: **`Rebalance`** (all markets) and **`SQLite Search`**.
   - **Navbar:** Fixed `#sidebar-toggle` hamburger immediately left of the brand logo (always visible; never inside the settings modal). Desktop shows tabs + header controls (`EN`/`TH` default `en`, 35 DaisyUI themes default `light`, editable FX pill via `<label class="input input-sm">` `1$=XX.XX฿` (saving the rate re-runs the engine on non-search tabs when display currency ≠ market native currency, since `toNativeAmount()` feeds FX-converted capital/DCA into WASM; otherwise only the display refreshes), `USD`/`THB` display switcher — the `rq2_cur` cookie is written before re-rendering (no stale-currency flash) and switching rescales every market's `capital` and `monthly_dca` by the FX factor, **`Offline`/`Online`** default `Offline`, **`Sync DB`/`Refresh Live`**). Below `lg`, a far-right Flowbite cog button (`#settings-gear`) opens a DaisyUI settings modal holding the moved tabs + header controls stacked vertically (close button + backdrop/Esc); switching a tab auto-closes it. Bootstrap failures render a visible `alert alert-error` in `#results-view` (no silent boot).
@@ -95,6 +95,14 @@
   - **Paired 2-Column Tables (`.rq-scroll5` 5-row sticky-header viewports):**
     - Row 1: **Momentum Scores** (`By Score` / `By Basket`) | **Benchmark Comparison**
     - Row 2: **Year-by-Year Returns** | **Monthly Rotation Timeline** (`Start <capital>` oldest row, newest-first, `From → To` transfers + MoM %)
+- **Phase 95 Feature Pack (below the core panels, rendered by `widgets.js` into stable `display:contents` hosts `#rq-alerts-host` / `#rq-extras` — the 2-column pairing above is unchanged):**
+  - **Signal-change banner:** first render per market per page load compares against the `rq_signal_<marketId>` localStorage baseline; dismiss persists until the signal actually changes again; amounts re-decoded through the charts.js `decodeAction` pattern.
+  - **Export & Tools card:** copy share link (`buildShareUrl`), copy summary text, three CSV downloads (timeline / yearly / switches, UTF-8 BOM), and the sweep modal button.
+  - **Rebalance Tickets card:** holdings inputs (`rq_holdings_<marketId>`), engine-identical unit math (`units = amount×(1−buy_fee)/price` buy-side; `units = amount/(price×(1−sell_fee))` sell-side; per-asset config fees override; cash slots price 1), 0.5%-of-final-equity deadband, sells listed before buys, copyable.
+  - **Drawdown card:** underwater ECharts curve + six risk KPI cards (Max/Current DD, Sharpe, Sortino, Volatility/yr, Win Rate, Longest Recovery; annualization 2190 steps crypto / 252 daily; contribution-adjusted returns so DCA never fakes losses).
+  - **Saved Scenarios card:** up to 12 named setups per market (`rq_scenarios_<marketId>`), Load restores via `sanitizeSettings` + re-run, Compare overlays each saved query's equity curve re-run client-side on one ECharts instance.
+  - **Parameter Sweep modal:** Top-K 1..min(basket,5) × buffer [0,.5,1,2,3,5] (Signal) or rebal days [7,14,21,30,60,90] (Calendar); yields to the event loop between cells, abortable (partial results), CAGR / Max-DD heatmap via ECharts visualMap (token colors only).
+  - **Share links:** `#s=<base64url(JSON)>` carrying the 13-key settings subset; applied at boot **before** the first render through `sanitizeSettings`; an unparsable or unknown-market link strips the hash and shows a localized warning; normal boot never touches the hash.
 - **Dev Verification:** Verify at `http://127.0.0.1:8787/` (hard-reload) on mobile (375px) and desktop.
 
 ---

@@ -105,8 +105,15 @@
         min-height: 2.5rem;
       }
       #rq-sort-score,
-      #rq-sort-basket {
+      #rq-sort-basket,
+      #rq-sweep-metric-cagr,
+      #rq-sweep-metric-maxdd,
+      [data-scenario-load],
+      [data-scenario-del],
+      [data-ticket-copy],
+      [data-alert-dismiss] {
         min-width: 2.5rem;
+        min-height: 2.5rem;
       }
     }
     #rq-curve {
@@ -212,7 +219,11 @@
     <aside id="controls-bar" class="card card-border bg-base-100 shadow-sm p-3.5 lg:sticky lg:top-[57px] lg:max-h-[calc(100vh-70px)] lg:overflow-y-auto">
       <div id="controls-root"></div>
     </aside>
-    <section id="results-view" class="flex flex-col gap-3 min-w-0"></section>
+    <section id="results-column" class="flex flex-col gap-3 min-w-0">
+      <div id="rq-alerts-host" class="contents"></div>
+      <section id="results-view" class="contents"></section>
+      <div id="rq-extras" class="contents"></div>
+    </section>
   </main>
 
   <section id="search-view" class="max-w-[1620px] mx-auto px-4 py-3 hidden flex-col gap-2"></section>

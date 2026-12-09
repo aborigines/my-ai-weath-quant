@@ -2,7 +2,7 @@
 
 import {
   THEMES, DEFAULT_FX, getCookie, setCookie, getTheme, applyTheme, getLang,
-  getFx, getDisplayCurrency, getDataMode, loadSim, saveSim, depositsToQueryString
+  getFx, getDisplayCurrency, getDataMode, loadSim, saveSim, depositsToQueryString, sanitizeSettings
 } from './state.js';
 import { loadLocales, loadLocale, t, decodeTokens, applyI18n, localeTag, getLang as uiLang } from './i18n.js';
 import {
@@ -13,6 +13,7 @@ import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
 import { renderControls } from './controls.js';
 import { renderResults } from './charts.js';
 import { renderSearch } from './search.js';
+import { init as initWidgets, render as renderWidgets, onRunDone as widgetsRunDone, tryApplyShareLink } from './widgets.js';
 
 let markets = [];
 let marketsById = {};
@@ -23,6 +24,8 @@ let lastMarketId = null;
 let lastTriggerMode = 'signal';
 let engineReady = false;
 let searchRendered = false;
+let lastRunData = null;
+let runSeq = 0; // generation guard: a superseded async run must not overwrite newer state
 
 const el = (id) => document.getElementById(id);
 const controlsEl = () => el('controls-root');
@@ -218,9 +221,11 @@ function renderLastResults(runMs = 0) {
       ms: runMs
     })
   });
+  renderWidgets({ alertsHost: el('rq-alerts-host'), extrasHost: el('rq-extras') });
 }
 
 async function runActive() {
+  const seq = ++runSeq;
   if (currentTab === 'search') {
     await ensureSqlDb(false).catch(() => {});
     renderSearch(searchEl(), { t, listSymbols, searchBars, runReadonlySql, fmtPrice });
@@ -274,6 +279,7 @@ async function runActive() {
     };
     lastMarketId = market.id;
     lastTriggerMode = settings.trigger_mode;
+    lastRunData = null;
     renderLastResults(0);
     return;
   }
@@ -314,22 +320,28 @@ async function runActive() {
       ? engine.runCrypto(csv, market, query)
       : engine.runDaily(csv, market, query);
     const ms = Math.round(performance.now() - t0);
+    if (seq !== runSeq) return; // newer run superseded this one mid-await
     const pageScroll = window.scrollY;
     lastResponse = response;
     lastMarketId = market.id;
     lastTriggerMode = settings.trigger_mode;
+    lastRunData = { engine, isCrypto, csv, query, market, response };
     renderLastResults(ms);
+    widgetsRunDone();
     window.scrollTo(0, pageScroll);
   } catch (err) {
     const msg = err?.message || String(err);
+    if (seq !== runSeq) return;
     if (resultsEl()) {
       resultsEl().innerHTML = `<div class="alert alert-error alert-soft text-sm">${escapeHtml(decodeTokens(msg))}</div>`;
     }
   } finally {
-    if (syncBtn) syncBtn.disabled = false;
-    if (resEl) {
-      resEl.classList.remove('opacity-50', 'pointer-events-none');
-      resEl.removeAttribute('aria-busy');
+    if (seq === runSeq) {
+      if (syncBtn) syncBtn.disabled = false;
+      if (resEl) {
+        resEl.classList.remove('opacity-50', 'pointer-events-none');
+        resEl.removeAttribute('aria-busy');
+      }
     }
   }
 }
@@ -520,7 +532,9 @@ function startDevAutoReload() {
     'i18n/locales.json', 'i18n/en.json', 'i18n/th.json',
     'wasm-bridge.js',
     'js/state.js', 'js/db.js', 'js/i18n.js', 'js/controls.js',
-    'js/charts.js', 'js/search.js', 'js/main.js'
+    'js/charts.js', 'js/search.js', 'js/main.js',
+    'js/risk.js', 'js/export.js', 'js/share.js', 'js/tickets.js',
+    'js/alerts.js', 'js/sweep.js', 'js/scenarios.js', 'js/widgets.js'
   ];
   const hash = async (url) => {
     try {
@@ -566,16 +580,41 @@ async function bootstrap() {
   marketsById = Object.fromEntries(markets.map((m) => [m.id, m]));
 
   sim = loadSim(marketsById);
+  const shareResult = tryApplyShareLink(marketsById, sim, sanitizeSettings);
+  const hadShareHash = location.hash.startsWith('#s=');
+  if (hadShareHash) history.replaceState(null, '', location.pathname + location.search);
   if (!marketsById[sim.activeMarket.rebalance]) {
     sim.activeMarket.rebalance = markets[0]?.id || null;
   }
   saveSim(sim);
+
+  initWidgets({
+    t, decodeTokens, localeTag, escapeHtml, fmtMoney, fmtAxis, fmtOther,
+    token: (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+    getPriceSeries, displayCurrency,
+    getResponse: () => lastResponse,
+    getMarket: () => (lastMarketId ? marketsById[lastMarketId] : null),
+    activeMarket,
+    getSettings: () => sim.markets[activeMarket()?.id] || {},
+    triggerMode: () => lastTriggerMode,
+    getLastRun: () => lastRunData,
+    buildQuery,
+    onApplySettings: (marketId, settings) => {
+      sim.markets[marketId] = sanitizeSettings(marketsById[marketId], settings);
+      saveSim(sim);
+      renderControlsNow();
+      runActive();
+    }
+  });
 
   wireHeader();
   updateModeButtons();
   updateTabButtons();
   renderControlsNow();
   await runActive();
+  if (hadShareHash && (!shareResult || !shareResult.ok)) {
+    el('rq-alerts-host')?.insertAdjacentHTML('afterbegin', `<div role="alert" class="alert alert-warning text-sm">${escapeHtml(t('share.invalid'))}</div>`);
+  }
   startDevAutoReload();
 }
 
