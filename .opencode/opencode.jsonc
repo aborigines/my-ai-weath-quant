@@ -53,6 +53,7 @@
       // primary: opencode-go/glm-5.3-flash
       "fallback_models": [
         "alibaba-token-plan/glm-5.3",
+        "alibaba-token-plan/glm-5.4",
         "alibaba-token-plan/deepseek-v4.1-flash-1017",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/big-pickle"

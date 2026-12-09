@@ -1,0 +1,21 @@
+{
+  // Project-level automatic model fallback for OpenCode (opencode-runtime-fallback).
+  // Ordered by coding strength for automatic failover on 429 / quota exhaustion:
+  // plan models first, then the free pool.
+  "fallback_models": [
+    "alibaba-token-plan/deepseek-v4.1-flash-1017",
+    "alibaba-token-plan/glm-5.3",
+    "opencode/big-pickle",
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/flint-40b-free",
+    "opencode/hy4-flash-free",
+    "opencode/iceman-free",
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/nemotron-3.5-super-vl-free",
+    "opencode/seaglass-alpha-free",
+    "opencode/subq-savant-1.4-free",
+    "opencode/tidepool-alpha-free",
+    "opencode/tinsel-alpha-free"
+  ]
+}
