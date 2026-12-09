@@ -6,8 +6,9 @@ use serde::Deserialize;
 use crate::common::{
     build_daily_rebal_dates, calc_cagr, calc_yearly_rows_cf,
     collect_held_assets, compute_ema, compute_sma, downsample_curve,
-    finalize_monthly_switches, finite_or, i18n, normalize_ym, parse_deposit_events,
-    parse_trigger_mode, should_signal_switch_map, sum_deposit_cash,
+    effective_dca, finalize_monthly_switches, finite_or, i18n, normalize_ym,
+    parse_dca_plan, parse_deposit_events, parse_trigger_mode,
+    should_signal_switch_map, sum_deposit_cash,
     BenchmarkRow, CurvePoint, DailyBar, DepositAction, EngineResponse,
     ScoreRow, TargetAllocation, TriggerMode,
 };
@@ -29,6 +30,7 @@ pub struct DailyQuery {
     pub start_ym: Option<String>,
     pub end_ym: Option<String>,
     pub monthly_dca: Option<f64>,
+    pub dca_plan: Option<String>,
     pub deposits: Option<String>,
     pub assets: Option<String>,
     pub trigger_mode: Option<String>,
@@ -246,6 +248,7 @@ fn eval_buy_hold(
     capital: f64,
     buy_fee: f64,
     monthly_dca: f64,
+    dca_plan: &BTreeMap<String, f64>,
     extra_deposits: &BTreeMap<String, f64>,
 ) -> Option<BuyHoldMetrics> {
     let dates: Vec<&String> = eval_dates.iter().filter(|date| nav_map.contains_key(*date)).collect();
@@ -272,10 +275,7 @@ fn eval_buy_hold(
         if ym != last_ym {
             let is_first = last_ym.is_empty();
             last_ym = ym.to_string();
-            let mut injection = 0.0;
-            if !is_first {
-                injection += monthly_dca;
-            }
+            let mut injection = effective_dca(dca_plan, ym, monthly_dca, is_first);
             injection += extra_deposits.get(ym).copied().unwrap_or(0.0);
             if injection > 0.0 {
                 let value_before = units * price;
@@ -396,6 +396,7 @@ pub fn run_daily_bars(
         .unwrap_or_else(|| "2022-01-01".to_string());
     let end_date_limit = end_ym.as_ref().map(|ym| format!("{ym}-31"));
     let monthly_dca = nonnegative(query.monthly_dca, 0.0);
+    let dca_plan = parse_dca_plan(query.dca_plan.as_deref());
     let deposit_events = parse_deposit_events(query.deposits.as_deref());
     let extra_deposits = sum_deposit_cash(&deposit_events);
     let trigger_mode = parse_trigger_mode(
@@ -676,16 +677,17 @@ pub fn run_daily_bars(
         if ym != last_seen_ym {
             let is_first = last_seen_ym.is_empty();
             last_seen_ym = ym.to_string();
-            if !is_first && monthly_dca > 0.0 {
+            let dca_amount = effective_dca(&dca_plan, ym, monthly_dca, is_first);
+            if dca_amount > 0.0 {
                 if current_equity > 1e-6 && twr_shares > 1e-6 {
-                    twr_shares += monthly_dca / (current_equity / twr_shares);
+                    twr_shares += dca_amount / (current_equity / twr_shares);
                 } else {
-                    twr_shares = (current_equity + monthly_dca).max(1e-6);
+                    twr_shares = (current_equity + dca_amount).max(1e-6);
                 }
-                cash += monthly_dca;
-                total_invested += monthly_dca;
+                cash += dca_amount;
+                total_invested += dca_amount;
                 contrib_count += 1;
-                current_equity += monthly_dca;
+                current_equity += dca_amount;
             }
 
             if let Some(events) = deposit_events.get(ym) {
@@ -956,7 +958,7 @@ pub fn run_daily_bars(
                     if ym != primary_last_ym {
                         let is_first = primary_last_ym.is_empty();
                         primary_last_ym = ym.to_string();
-                        let mut injection = if is_first { 0.0 } else { monthly_dca };
+                        let mut injection = effective_dca(&dca_plan, ym, monthly_dca, is_first);
                         injection += extra_deposits.get(ym).copied().unwrap_or(0.0);
                         if injection > 0.0 {
                             primary_units += injection * (1.0 - primary_fee) / price;
@@ -994,6 +996,7 @@ pub fn run_daily_bars(
             capital,
             buy_fee_for(code),
             monthly_dca,
+            &dca_plan,
             &extra_deposits,
         ) {
             let note = asset_note(asset);
@@ -1018,6 +1021,7 @@ pub fn run_daily_bars(
             capital,
             0.0,
             monthly_dca,
+            &dca_plan,
             &extra_deposits,
         ) {
             benchmarks.push(BenchmarkRow {

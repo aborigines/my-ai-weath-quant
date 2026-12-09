@@ -55,6 +55,13 @@ function assertResponse(response, marketId, mode) {
   assert.ok(response.curve.every((point) =>
     Number.isFinite(point.strategy) && Number.isFinite(point.benchmark) && Number.isFinite(point.invested)),
   `${marketId}/${mode}: curve contains a non-finite value`);
+  // Contributions only ever add cash, so the invested line can never go down.
+  let previousInvested = Number.NEGATIVE_INFINITY;
+  for (const point of response.curve) {
+    assert.ok(point.invested >= previousInvested - 1e-9,
+      `${marketId}/${mode}: curve.invested must be non-decreasing (${previousInvested} -> ${point.invested})`);
+    previousInvested = point.invested;
+  }
   assert.ok(Array.isArray(response.benchmarks) && response.benchmarks.length > 0,
     `${marketId}/${mode}: benchmarks must not be empty`);
   assert.ok(Array.isArray(response.yearly) && response.yearly.length > 0,
@@ -79,6 +86,91 @@ for (const market of config.daily_markets) {
     assertResponse(response, market.id, mode);
     console.log(`PASS | SQLite->WASM ${market.id} ${mode} | End=${response.final_equity.toFixed(2)} ${response.currency} | ROI=${response.roi_pct.toFixed(2)}% | CAGR=${response.cagr_pct.toFixed(2)}% | Sw=${response.switches} | Fees=${response.total_fees.toFixed(2)}`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// DCA coverage (Phase 100.1). The two-mode runs above never send `monthly_dca`,
+// `dca_plan` or `deposits`, so contributions used to have zero coverage. These
+// cases assert exact deltas (not month counts) so a broken per-month override is
+// caught regardless of how many months the market spans.
+// `A` baseline, `B` one planned month, `C` a planned `0` month, `D` additive
+// `deposits`, `E` a planned anchor month, plus malformed-CSV and empty-plan
+// guards that must fall back to the plain `monthly_dca` path byte for byte.
+// ---------------------------------------------------------------------------
+const DCA_TOLERANCE = 1e-6;
+
+function assertDelta(actual, expected, label) {
+  assert.ok(Math.abs(actual - expected) <= DCA_TOLERANCE,
+    `${label}: expected ${expected}, got ${actual} (delta ${actual - expected})`);
+}
+
+for (const market of config.daily_markets) {
+  const baseQuery = {
+    capital: market.default_capital,
+    top_k: market.default_top_k,
+    rebal_days: market.default_rebal_days,
+    trigger_mode: 'calendar',
+    signal_buffer_pct: market.default_signal_buffer_pct,
+    cash_fund: market.cash_options[0].id,
+  };
+  const runCase = (label, extra) => {
+    const response = invoke(exp.runDaily, dailyCsv, market, { ...baseQuery, ...extra });
+    assertResponse(response, market.id, label);
+    return response;
+  };
+
+  const baselineResponse = runCase('dca-none', {});
+  const baseline = baselineResponse.total_invested;
+  const anchorYm = baselineResponse.start_date.slice(0, 7);
+  const lastYm = baselineResponse.end_date.slice(0, 7);
+  assert.notEqual(anchorYm, lastYm,
+    `${market.id}: DCA cases need a run spanning more than one calendar month`);
+  console.log(`PASS | DCA ${market.id} | baseline invested=${baseline.toFixed(2)} | anchor=${anchorYm} | last=${lastYm}`);
+
+  // `B`: a single planned month outside the anchor contributes exactly its amount.
+  const plannedMonth = runCase('dca-plan-one-month', { dca_plan: `${lastYm}:1000` });
+  assertDelta(plannedMonth.total_invested - baseline, 1000,
+    `${market.id}: dca_plan ${lastYm}:1000 must add exactly 1000 to total_invested`);
+  console.log(`PASS | DCA ${market.id} | dca_plan ${lastYm}:1000 | invested delta=${(plannedMonth.total_invested - baseline).toFixed(2)}`);
+
+  // `C`: `0` is an explicit "no contribution this month" — it removes exactly one
+  // `monthly_dca` contribution, and nothing else.
+  const dca100 = runCase('dca-monthly-100', { monthly_dca: 100 });
+  const dca100ZeroMonth = runCase('dca-monthly-100-zeroed', { monthly_dca: 100, dca_plan: `${lastYm}:0` });
+  assertDelta(dca100ZeroMonth.total_invested, dca100.total_invested - 100,
+    `${market.id}: dca_plan ${lastYm}:0 must remove exactly one 100 monthly contribution`);
+  console.log(`PASS | DCA ${market.id} | monthly_dca=100 with dca_plan ${lastYm}:0 | invested ${dca100ZeroMonth.total_invested.toFixed(2)} = ${dca100.total_invested.toFixed(2)} - 100`);
+
+  // `D`: `deposits` stay additive on top of the effective monthly amount.
+  const deposited = runCase('dca-monthly-100-deposit-500', { monthly_dca: 100, deposits: `${lastYm}:500` });
+  assertDelta(deposited.total_invested - dca100.total_invested, 500,
+    `${market.id}: deposits ${lastYm}:500 must add exactly 500 on top of monthly_dca`);
+  console.log(`PASS | DCA ${market.id} | deposits ${lastYm}:500 + monthly_dca=100 | invested delta=${(deposited.total_invested - dca100.total_invested).toFixed(2)}`);
+
+  // `E`: the anchor month contributes only when the plan says so.
+  const anchorPlanned = runCase('dca-anchor-month', { dca_plan: `${anchorYm}:700` });
+  assertDelta(anchorPlanned.total_invested - baseline, 700,
+    `${market.id}: dca_plan ${anchorYm}:700 must contribute 700 in the anchor month`);
+  console.log(`PASS | DCA ${market.id} | dca_plan anchor month ${anchorYm}:700 | invested delta=${(anchorPlanned.total_invested - baseline).toFixed(2)}`);
+
+  // Malformed entries are ignored: the month keeps its `monthly_dca`.
+  const malformed = runCase('dca-malformed', {
+    monthly_dca: 100,
+    dca_plan: `${lastYm}:oops;not-a-month:1,2026-13:9,${lastYm}-x:9`,
+  });
+  assertDelta(malformed.total_invested, dca100.total_invested,
+    `${market.id}: malformed dca_plan entries must be ignored (monthly_dca still applies)`);
+  console.log(`PASS | DCA ${market.id} | malformed dca_plan ignored | invested ${malformed.total_invested.toFixed(2)} = monthly_dca baseline`);
+
+  // An empty plan must behave exactly like an absent one (same binary): the
+  // headline figures must match to the last bit — the "absent field changes
+  // nothing" guard.
+  const emptyPlan = runCase('dca-empty-plan', { dca_plan: '' });
+  assert.equal(emptyPlan.total_invested, baseline,
+    `${market.id}: an empty dca_plan must not change total_invested`);
+  assert.equal(emptyPlan.final_equity, baselineResponse.final_equity,
+    `${market.id}: an empty dca_plan must not change final_equity`);
+  console.log(`PASS | DCA ${market.id} | empty dca_plan == absent | invested ${emptyPlan.total_invested.toFixed(2)}`);
 }
 
 for (const market of config.crypto_markets) {

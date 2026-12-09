@@ -5,8 +5,8 @@ use serde::Deserialize;
 
 use crate::common::{
     calc_cagr, calc_yearly_rows_cf, collect_held_assets,
-    compute_ema, compute_sma, downsample_curve, finalize_monthly_switches,
-    finite_or, i18n, normalize_ym, parse_deposit_events, parse_trigger_mode,
+    compute_ema, compute_sma, downsample_curve, effective_dca, finalize_monthly_switches,
+    finite_or, i18n, normalize_ym, parse_dca_plan, parse_deposit_events, parse_trigger_mode,
     should_signal_switch_map, sum_deposit_cash, BenchmarkRow, CryptoBar, CurvePoint, DepositAction,
     EngineResponse, ScoreRow, TargetAllocation, TriggerMode,
 };
@@ -26,6 +26,7 @@ pub struct CryptoQuery {
     pub start_ym: Option<String>,
     pub end_ym: Option<String>,
     pub monthly_dca: Option<f64>,
+    pub dca_plan: Option<String>,
     pub deposits: Option<String>,
     pub assets: Option<String>,
     pub trigger_mode: Option<String>,
@@ -199,6 +200,7 @@ fn eval_buy_hold(
     capital: f64,
     fees: &HashMap<String, f64>,
     monthly_dca: f64,
+    dca_plan: &BTreeMap<String, f64>,
     extra_deposits: &BTreeMap<String, f64>,
     days: f64,
 ) -> Option<CryptoBuyHold> {
@@ -228,7 +230,7 @@ fn eval_buy_hold(
         if ym != last_ym {
             let is_first = last_ym.is_empty();
             last_ym = ym.clone();
-            let mut injection = if is_first { 0.0 } else { monthly_dca };
+            let mut injection = effective_dca(dca_plan, &ym, monthly_dca, is_first);
             injection += extra_deposits.get(&ym).copied().unwrap_or(0.0);
             if injection > 0.0 {
                 let value_before: f64 = quantities
@@ -318,6 +320,7 @@ pub fn run_crypto_bars(
     let start_ym = normalize_ym(query.start_ym.as_deref());
     let end_ym = normalize_ym(query.end_ym.as_deref());
     let monthly_dca = nonnegative(query.monthly_dca, 0.0);
+    let dca_plan = parse_dca_plan(query.dca_plan.as_deref());
     let deposit_events = parse_deposit_events(query.deposits.as_deref());
     let extra_deposits = sum_deposit_cash(&deposit_events);
     let trigger_mode = parse_trigger_mode(
@@ -466,18 +469,19 @@ pub fn run_crypto_bars(
         if ym != last_seen_ym {
             let is_first = last_seen_ym.is_empty();
             last_seen_ym = ym.clone();
-            if !is_first && monthly_dca > 0.0 {
+            let dca_amount = effective_dca(&dca_plan, &ym, monthly_dca, is_first);
+            if dca_amount > 0.0 {
                 if current_equity > 1e-6 && twr_shares > 1e-6 {
-                    twr_shares += monthly_dca / (current_equity / twr_shares);
+                    twr_shares += dca_amount / (current_equity / twr_shares);
                 } else {
-                    twr_shares = (current_equity + monthly_dca).max(1e-6);
+                    twr_shares = (current_equity + dca_amount).max(1e-6);
                 }
-                cash += monthly_dca;
-                total_invested += monthly_dca;
+                cash += dca_amount;
+                total_invested += dca_amount;
                 contrib_count += 1;
-                current_equity += monthly_dca;
+                current_equity += dca_amount;
                 if (index - first_eval_idx) % rebal_bars != 0 && !positions.is_empty() {
-                    let each = monthly_dca / positions.len() as f64;
+                    let each = dca_amount / positions.len() as f64;
                     let held: Vec<String> = positions.keys().cloned().collect();
                     for code in held {
                         if let Some(price) = price_of(&code) {
@@ -725,6 +729,7 @@ pub fn run_crypto_bars(
         capital,
         &benchmark_fees,
         monthly_dca,
+        &dca_plan,
         &extra_deposits,
         days,
     )
@@ -741,6 +746,7 @@ pub fn run_crypto_bars(
         capital,
         &benchmark_fees,
         monthly_dca,
+        &dca_plan,
         &extra_deposits,
         days,
     );

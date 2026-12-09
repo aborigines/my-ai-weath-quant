@@ -34,6 +34,7 @@ Authoritative references:
   - `engine-daily.rs` (unified config-driven daily engine for all `daily_markets[]`; currency-aware `price_currency` FX skip and **as-of scoring** — latest bar ≤ target date, exact bar preferred, rejected when >10 engine evaluation dates behind, no look-ahead — so Thai-calendar Talis NAVs stay scoreable on the US-calendar timeline; **target/action amounts are sized to the last-bar equity** (they sum to the Final Equity), not the initial capital)
   - `engine-crypto.rs` (Spot-only 4H engine)
   - `common.rs` (`TriggerMode::Signal` daily hysteresis & `TriggerMode::Calendar` N-day rebalance, Momentum-only with first buy = `basket[0]` at 100%, `EngineResponse` with `[[@@key|k=v]]` i18n tokens)
+  - **DCA inputs (Phase 100.1):** `monthly_dca` (flat, native currency) lands on every calendar-month change **except the run's anchor month**; optional `dca_plan` (`YYYY-MM:amount`, `,`/`;` separated, same CSV style as `deposits`) overrides single months — `0` = "no contribution this month", and a plan entry for the anchor month makes it contribute. `deposits` stay additive on top of the effective amount in every month (anchor included); malformed/non-finite/negative plan entries are ignored. `common.rs::parse_dca_plan` + `effective_dca(plan, ym, monthly_dca, is_first)` are the **only** source of the amount: the daily strategy month block, the benchmark curve, every `eval_buy_hold` benchmark and the crypto "spread the monthly DCA across current positions" branch all call it, and TWR/`total_invested` bookkeeping counts exactly the injected cash. An absent/empty `dca_plan` is identical to pre-100.1 behavior (the frontend does not send the field yet).
   - `wasm-api.rs` (raw-buffer ABI `runDaily` / `runCrypto`, no `wasm-bindgen`)
 - **Cloudflare Worker (`rebalance/cloudflare/src/index.js`):** Dependency-free JavaScript (`wrangler.toml` `main = "src/index.js"`). Serves `/api/db` (R2 `QUANT_R2` stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes — entries with `nav_source` are skipped, Phases 97–98: official NAV is not intraday and has no Yahoo ticker, `Cache-Control: no-store`), `/api/signal` (read-only R2 `signals/latest.json` stream, `no-store`, 404 when absent — worker never computes signals; no `scheduled` handler / `[triggers]`), optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth, and `ASSETS`.
 - **Frontend SPA (`rebalance/cloudflare/public/`):** Vanilla ES modules (`js/{state,db,i18n,controls,charts,search,main}.js` core + Phase 95 feature pack `js/{risk,export,share,tickets,alerts,sweep,scenarios,widgets}.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned), Flowbite outline SVG icons, strict 1:1 `i18n/{en,th}.json`, Offline-First (IndexedDB-cached `quant.sqlite`) + on-demand Online live overlay. Feature state lives in localStorage: `rq_sim_v3` (per-market simulation settings + active market, Phase 100.0 — the legacy `rq_v2_sim` cookie is read once on boot, written to localStorage, then deleted; `saveSim` writes the cookie only as a restricted-mode fallback), `rq_holdings_<marketId>`, `rq_signal_<marketId>`, `rq_signal_srv_<marketId>` (seen server-snapshot ts, Phase 96), `rq_scenarios_<marketId>`; share links ride `#s=<base64url>` and are applied through `sanitizeSettings` at boot. Theme / lang / FX / display-currency / data-mode preferences persist in `rq2_*` cookies (`state.js` getters); `main.js` `displayCurrency()` reads the live `#nav-currency` select, so boot code must seed that select from `getDisplayCurrency()` before anything formats money or the saved currency is ignored.
@@ -75,7 +76,8 @@ Run all gates from the **repo root** whenever engine, config, worker, or UI file
 
 ```powershell
 # 1) Rust WASM + Worker syntax check (cargo test covers the engine fixtures,
-#    incl. the Talis-NAV rows, plus the Phase 97 as-of/FX/benchmark-anchor unit tests)
+#    incl. the Talis-NAV rows, plus the Phase 97 as-of/FX/benchmark-anchor unit
+#    tests and the Phase 100.1 dca_plan/effective_dca unit tests)
 cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
 cargo test --manifest-path rebalance/engine-wasm/Cargo.toml
 node --check rebalance/cloudflare/src/index.js
@@ -84,6 +86,9 @@ node --check rebalance/cloudflare/src/index.js
 cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..
 
 # 3) SQLite -> WASM parity across all markets (Calendar & Signal modes)
+#    + per-daily-market DCA deltas (Phase 100.1): planned non-anchor month,
+#    a `0` month against `monthly_dca`, additive `deposits`, anchor-month plan,
+#    malformed/empty `dca_plan`, and non-decreasing `curve.invested`
 python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py
 
 # 3b) Signal snapshot smoke (Phase 96): recompute against the seeded SQLite;

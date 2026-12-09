@@ -296,6 +296,54 @@ pub fn sum_deposit_cash(events: &BTreeMap<String, Vec<DepositEvent>>) -> BTreeMa
     sums
 }
 
+/// Per-month DCA override schedule (`YYYY-MM:amount`, `,` or `;` separated),
+/// same CSV style as `deposits`. Amounts are native market currency.
+/// Malformed keys, non-finite values and negatives are ignored; `0` is kept as
+/// an explicit "no contribution this month".
+pub fn parse_dca_plan(raw: Option<&str>) -> BTreeMap<String, f64> {
+    let mut plan = BTreeMap::new();
+    let Some(text) = raw else {
+        return plan;
+    };
+    for part in text.split([',', ';']) {
+        let trimmed = part.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let Some((key, value)) = trimmed.split_once(':') else {
+            continue;
+        };
+        let Some(ym) = normalize_ym(Some(key)) else {
+            continue;
+        };
+        let Ok(amount) = value.trim().parse::<f64>() else {
+            continue;
+        };
+        if !amount.is_finite() || amount < 0.0 {
+            continue;
+        }
+        plan.insert(ym, amount);
+    }
+    plan
+}
+
+/// Cash contributed by the monthly DCA on month `ym`.
+///
+/// A `dca_plan` entry always wins (even `0`, which suppresses the contribution);
+/// otherwise the flat `monthly_dca` applies, except in the anchor month
+/// (`is_first`), which stays `0.0` as before. Extra `deposits` are additive on
+/// top of this amount at every call site, anchor month included.
+pub fn effective_dca(plan: &BTreeMap<String, f64>, ym: &str, monthly_dca: f64, is_first: bool) -> f64 {
+    if let Some(amount) = plan.get(ym) {
+        return (*amount).max(0.0);
+    }
+    if is_first {
+        0.0
+    } else {
+        monthly_dca.max(0.0)
+    }
+}
+
 pub fn parse_asset_filter(raw: Option<&str>, allowed_universe: &[&str]) -> Vec<String> {
     let all = || -> Vec<String> { allowed_universe.iter().map(|s| (*s).to_string()).collect() };
     let Some(text) = raw else {
@@ -617,5 +665,43 @@ pub fn finite_or(value: f64, fallback: f64) -> f64 {
         value
     } else {
         fallback
+    }
+}
+
+#[cfg(test)]
+mod dca_plan_tests {
+    use super::{effective_dca, parse_dca_plan};
+
+    #[test]
+    fn parse_dca_plan_keeps_valid_months_and_zero() {
+        let plan = parse_dca_plan(Some("2024-01:1000; 2024-02:0, 2024-03:250.5"));
+        assert_eq!(plan.get("2024-01").copied(), Some(1000.0));
+        assert_eq!(plan.get("2024-02").copied(), Some(0.0));
+        assert_eq!(plan.get("2024-03").copied(), Some(250.5));
+        assert_eq!(plan.len(), 3);
+    }
+
+    #[test]
+    fn parse_dca_plan_ignores_malformed_negative_and_non_finite_entries() {
+        let plan = parse_dca_plan(Some(
+            "2024-01:abc,2024-13:100,2024-1:100,no-month:5,2024-02:-100,2024-03:NaN,2024-04:inf,:50,2024-05",
+        ));
+        assert!(plan.is_empty(), "unexpected entries: {plan:?}");
+        assert!(parse_dca_plan(None).is_empty());
+        assert!(parse_dca_plan(Some("   ")).is_empty());
+    }
+
+    #[test]
+    fn effective_dca_prefers_the_plan_then_falls_back_to_monthly() {
+        let plan = parse_dca_plan(Some("2024-01:1000,2024-02:0"));
+        // Plan hit, including an explicit `0` ("no contribution this month").
+        assert_eq!(effective_dca(&plan, "2024-01", 100.0, false), 1000.0);
+        assert_eq!(effective_dca(&plan, "2024-02", 100.0, false), 0.0);
+        // Fallback: the flat monthly amount, but never in the anchor month.
+        assert_eq!(effective_dca(&plan, "2024-03", 100.0, false), 100.0);
+        assert_eq!(effective_dca(&plan, "2024-03", 100.0, true), 0.0);
+        // ...unless the plan names the anchor month.
+        assert_eq!(effective_dca(&plan, "2024-01", 0.0, true), 1000.0);
+        assert_eq!(effective_dca(&plan, "2024-02", 0.0, true), 0.0);
     }
 }

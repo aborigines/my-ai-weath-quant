@@ -35,6 +35,10 @@ python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI
 - `verify-sqlite-to-wasm.py` needs Node on PATH (`BLOCKED: node not found`);
   `check-ui-i18n.py` only WARNs and silently skips its JS syntax check when node is missing — fix PATH
   rather than accepting that pass (fnm installs are auto-detected).
+- PowerShell can abort `build-wasm.ps1` / make `cargo` look red: both write progress to stderr and the
+  script runs with `$ErrorActionPreference='Stop'`, so a `NativeCommandError` kills the build *before*
+  the wasm is copied (silent staleness). Check `$LASTEXITCODE`, and if it aborts run it as
+  `Start-Process powershell -NoNewWindow -Wait -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','.\engine-wasm\build-wasm.ps1'`.
 
 ## Gate traps (hard failures, not warnings)
 - Adding or removing an interactive widget needs three edits: the markup, the `@media (pointer: coarse)`
@@ -54,6 +58,9 @@ python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI
 - `scores` omits assets without enough history, so the Momentum table can legitimately list fewer rows than
   the selected basket.
 - Recommendation amounts are last-bar equity × weight, not initial capital × weight.
+- Engine JSON is **not byte-deterministic** across rebuilds: equal-weight `targets[]` / benchmark order
+  follows HashMap iteration and the crypto benchmark sums floats in that order. Never use a full-JSON hash
+  as a no-regression oracle — compare printed KPIs or per-field tolerances.
 
 ## Frontend rules (gate- and review-enforced)
 - DaisyUI v5 defaults/tokens only, custom CSS layout-only, Flowbite inline outline SVG icons, Apache ECharts
