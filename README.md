@@ -31,6 +31,7 @@ rebalance/config/markets.json (Single Source of Truth)
 | `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes, plus the browser-side feature pack: drawdown/risk KPIs, CSV export, share links, rebalance tickets, signal alerts (local baseline + manual-sync server snapshots), parameter sweep, scenario compare | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
 | `.agents/skills/` | Agent skill runbook (`rebalance-quant`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
 | `.opencode/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) for OpenCode | [orchestrator](.opencode/agents/orchestrator.md) |
+| `.opencode/*.jsonc` | OpenCode model config: per-agent `fallback_models` chains (`opencode.jsonc`) + project-level failover pool on 429/quota exhaustion (`opencode-fallback.jsonc`, plan models first then free pool) | [opencode.jsonc](.opencode/opencode.jsonc) · [opencode-fallback.jsonc](.opencode/opencode-fallback.jsonc) |
 | `AGENTS.md` / `GEMINI.md` | Agent ground rules, verification gates, and Thai financial terminology rules | [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md) |
 
 ---
@@ -69,7 +70,7 @@ npx wrangler deploy
 This repository is engineered to be developed and maintained directly with AI coding agents:
 1. **[rebalance/SPEC.md](rebalance/SPEC.md)** — Compact, agent-first source of truth with top-level `MUST / MUST NOT` invariants mapped 1:1 to agent domains.
 2. **[AGENTS.md](AGENTS.md) & [.agents/skills/](.agents/skills/rebalance-quant/SKILL.md)** — Repository commands, UI/UX ground rules (DaisyUI-first, Apache ECharts, Flowbite SVG, mobile-first), and strict verification gates.
-3. **Script-Enforced Quality Gates** — `cargo check --target wasm32-unknown-unknown`, `node --check`, `verify-sqlite-to-wasm.py`, and `check-ui-i18n.py` guarantee parity, zero hardcoded colors, SRI integrity, and 1:1 EN/TH localization before every commit.
+3. **Script-Enforced Quality Gates** — `cargo check --target wasm32-unknown-unknown`, `cargo test`, `node --check`, `verify-sqlite-to-wasm.py`, and `check-ui-i18n.py` guarantee parity, engine fixtures, zero hardcoded colors, SRI integrity, and 1:1 EN/TH localization before every commit.
 
 ---
 

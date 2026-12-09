@@ -19,7 +19,8 @@
       // No pinned model (inherits the active /models selection); failover only.
       "fallback_models": [
         "alibaba-token-plan/qwen4-max",
-        "alibaba-token-plan/glm-5.4"
+        "alibaba-token-plan/glm-5.4",
+        "alibaba-token-plan/deepseek-v4.1-flash-1017"
       ]
     },
     "data-pipeline": {
