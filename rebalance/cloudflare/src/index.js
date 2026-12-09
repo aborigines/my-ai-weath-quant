@@ -1,6 +1,7 @@
 // Wealth Rebalance (wealth-rebalance-dashboard) - dependency-free JavaScript Cloudflare Worker.
 // Routes: GET|HEAD /api/db (R2 quant.sqlite), GET /api/live?market=<id>
-// (config-driven Binance/Yahoo quotes), GET /api/signal (read-only
+// (config-driven Binance/Yahoo quotes; Talis-NAV funds are skipped because they
+// have no Yahoo ticker), GET /api/signal (read-only
 // signals/latest.json snapshot computed by the manual sync pipeline),
 // static assets via the ASSETS binding, optional HMAC cookie auth
 // (QUANT_PASS / AUTH_SECRET). No cron / scheduled handler by design.
@@ -230,13 +231,25 @@ function cryptoSymbols(market) {
   return out;
 }
 
+// Phase 97C: funds backed by an official Thai NAV feed (`talis_code`) have no
+// intraday Yahoo ticker, so querying them only produced per-symbol
+// "Upstream HTTP 404" noise. Their latest published NAV in quant.sqlite stays
+// authoritative, and the daily engine's as-of scoring keeps them rankable on the
+// live bar, so skip them here (no Talis scrape in the worker by design).
 function dailySymbols(market) {
   const out = [];
-  for (const asset of market.assets || []) pushSymbol(out, asset.data_symbol);
+  // Phase 97: the daily engine aligns its timeline on every core-alignment
+  // symbol, so keep them in the live fetch even when no asset proxies them.
+  for (const symbol of market.core_alignment_symbols || []) pushSymbol(out, symbol);
+  for (const asset of market.assets || []) {
+    if (!asset.talis_code) pushSymbol(out, asset.data_symbol);
+  }
   pushSymbol(out, market.regime?.symbol);
   pushSymbol(out, market.hurdle_symbol);
   pushSymbol(out, market.fx_symbol);
-  for (const cash of market.cash_options || []) pushSymbol(out, cash.data_symbol);
+  for (const cash of market.cash_options || []) {
+    if (!cash.talis_code) pushSymbol(out, cash.data_symbol);
+  }
   return out;
 }
 

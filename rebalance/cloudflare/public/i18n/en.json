@@ -102,7 +102,7 @@
   "eng.daily.errRegime": "Regime symbol data missing",
   "eng.daily.hurdleName": "Hurdle {symbol}",
   "eng.daily.hurdleRole": "Hurdle (T-Bill)",
-  "eng.daily.noteMmf": "Money-market park (fixed yield)",
+  "eng.daily.noteMmf": "Money-market fund (official NAV)",
   "eng.daily.noteSpot": "Spot rotation, no leverage",
   "eng.daily.noteSwitchFund": "Switch in the fund app before cutoff",
   "eng.daily.noteUsgov": "USD T-Bill park (unhedged)",

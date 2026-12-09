@@ -27,12 +27,20 @@ pub struct AssetConfig {
     #[serde(default)]
     pub defensive: bool,
     pub note_key: Option<String>,
+    /// Currency the fetched series is denominated in. When it equals the
+    /// market currency the engine skips FX conversion for this series
+    /// (official THB NAV of Talis funds); absent = quoted in the FX base.
+    #[serde(default)]
+    pub price_currency: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct CashOptionConfig {
     pub id: String,
     pub data_symbol: Option<String>,
+    /// Same semantics as `AssetConfig::price_currency`.
+    #[serde(default)]
+    pub price_currency: Option<String>,
     pub drag_yr: Option<f64>,
     pub fixed_yield_yr: Option<f64>,
     pub label_key: String,

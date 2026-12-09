@@ -66,17 +66,17 @@
         { "id": "THB", "data_symbol": null, "drag_yr": 0.0, "fixed_yield_yr": 0.0, "label_key": "ctrl.cash", "note_key": "eng.daily.noteThb" }
       ],
       "assets": [
-        { "id": "TLUS500-UH-X", "data_symbol": "IVV", "role_key": "eng.wx.roleSp500", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
-        { "id": "TLUSNDQ-UH-X", "data_symbol": "QQQM", "role_key": "eng.wx.roleNdx", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
-        { "id": "TLWORLD-X", "data_symbol": "VT", "role_key": "eng.wx.roleWorld", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLUS500-UH-X", "data_symbol": "TLUS500-UH-X", "talis_code": "40033", "price_currency": "THB", "role_key": "eng.wx.roleSp500", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLUSNDQ-UH-X", "data_symbol": "TLUSNDQ-UH-X", "talis_code": "40030", "price_currency": "THB", "role_key": "eng.wx.roleNdx", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLWORLD-X", "data_symbol": "TLWORLD-X", "talis_code": "42030", "price_currency": "THB", "role_key": "eng.wx.roleWorld", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
         { "id": "ONE-GOLD-X-UH", "data_symbol": "GLDM", "role_key": "eng.wx.roleGold", "buy_fee": null, "sell_fee": null, "drag_yr": null, "defensive": true, "note_key": "eng.wx.noteOneam" },
-        { "id": "TLDEFENSE", "data_symbol": "SHLD", "role_key": "eng.wx.roleDefense", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLDEFENSE", "data_symbol": "TLDEFENSE", "talis_code": "40076", "price_currency": "THB", "role_key": "eng.wx.roleDefense", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.0, "defensive": true, "note_key": "eng.daily.noteSwitchFund" },
         { "id": "SCBSEMI(A)", "data_symbol": "SMH", "role_key": "eng.wx.roleSemi", "buy_fee": 0.0107, "sell_fee": 0.0, "drag_yr": 0.0116, "defensive": false, "note_key": "eng.wx.noteScbam" },
-        { "id": "TLUSHD-UH", "data_symbol": "SCHD", "role_key": "eng.wx.roleHighDiv", "buy_fee": 0.01, "sell_fee": 0.0, "drag_yr": 0.0148, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
+        { "id": "TLUSHD-UH", "data_symbol": "TLUSHD-UH", "talis_code": "40063", "price_currency": "THB", "role_key": "eng.wx.roleHighDiv", "buy_fee": 0.01, "sell_fee": 0.0, "drag_yr": 0.0, "defensive": false, "note_key": "eng.daily.noteSwitchFund" },
         { "id": "TUSTREASURY", "data_symbol": "GOVT", "role_key": "eng.wx.roleTreasury", "buy_fee": 0.005, "sell_fee": 0.0, "drag_yr": 0.005, "defensive": true, "note_key": "eng.wx.noteTisco" },
         { "id": "KT-ENERGY", "data_symbol": "XLE", "role_key": "eng.wx.roleEnergy", "buy_fee": 0.015, "sell_fee": 0.0, "drag_yr": 0.0156, "defensive": true, "note_key": "eng.wx.noteKtam" },
-        { "id": "TLUSGOV", "data_symbol": "SGOV", "role_key": "eng.daily.hurdleRole", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0015, "defensive": true, "note_key": "eng.daily.noteUsgov" },
-        { "id": "TLMMF-A", "data_symbol": "TLMMF-A", "role_key": "eng.wx.roleMmf", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "fixed_yield_yr": 0.018, "defensive": true, "note_key": "eng.daily.noteMmf" }
+        { "id": "TLUSGOV", "data_symbol": "TLUSGOV", "talis_code": "42033", "price_currency": "THB", "role_key": "eng.daily.hurdleRole", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.daily.noteUsgov" },
+        { "id": "TLMMF-A", "data_symbol": "TLMMF-A", "talis_code": "40006", "price_currency": "THB", "role_key": "eng.wx.roleMmf", "buy_fee": null, "sell_fee": null, "drag_yr": 0.0, "defensive": true, "note_key": "eng.daily.noteMmf" }
       ],
       "benchmark_primary_id": "TLUS500-UH-X",
       "presets": []

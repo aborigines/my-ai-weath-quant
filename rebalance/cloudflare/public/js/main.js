@@ -105,6 +105,10 @@ function dailySymbolsFor(market) {
   const push = (s) => {
     if (s && !out.includes(s)) out.push(s);
   };
+  // Phase 97: the engine aligns its timeline on every core-alignment symbol, so
+  // the export must include them even when no asset proxies them any more
+  // (Talis funds now carry their own NAV series instead of IVV/QQQM/VT).
+  for (const s of market.core_alignment_symbols || []) push(s);
   for (const a of market.assets || []) push(a.data_symbol);
   push(market.regime?.symbol);
   push(market.hurdle_symbol);

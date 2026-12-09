@@ -102,7 +102,7 @@
   "eng.daily.errRegime": "ไม่มีข้อมูลสินทรัพย์กำหนดทิศทางตลาด",
   "eng.daily.hurdleName": "เส้นกั้น {symbol}",
   "eng.daily.hurdleRole": "เส้นกั้น (T-Bill)",
-  "eng.daily.noteMmf": "พักเงินตลาดเงิน (ผลตอบแทนคงที่)",
+  "eng.daily.noteMmf": "กองทุนตลาดเงิน (มูลค่าหน่วยลงทุนจริง)",
   "eng.daily.noteSpot": "หมุนพอร์ตแบบสปอต ไม่มีเลเวอเรจ",
   "eng.daily.noteSwitchFund": "สับเปลี่ยนในแอปกองทุนก่อนเวลาตัดยอด",
   "eng.daily.noteUsgov": "พักเงิน T-Bill USD (ไม่ป้องกันความเสี่ยง)",

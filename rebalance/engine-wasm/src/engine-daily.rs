@@ -49,6 +49,16 @@ fn nonnegative(value: Option<f64>, fallback: f64) -> f64 {
     value.filter(|v| v.is_finite()).unwrap_or(fallback).max(0.0)
 }
 
+/// FX multiplier applied to a fetched price series. A series already
+/// denominated in the market currency (`price_currency`, e.g. the official
+/// THB NAV of a Talis fund) must not be converted a second time.
+fn series_fx(price_currency: Option<&str>, market_currency: &str, fx: f64) -> f64 {
+    match price_currency {
+        Some(currency) if currency.trim().eq_ignore_ascii_case(market_currency.trim()) => 1.0,
+        _ => fx,
+    }
+}
+
 fn active_asset_codes(cfg: &DailyMarketConfig, raw: Option<&str>) -> Vec<String> {
     let all: Vec<String> = cfg.assets.iter().map(|asset| asset.id.clone()).collect();
     let Some(text) = raw.map(str::trim).filter(|text| !text.is_empty()) else {
@@ -70,9 +80,83 @@ fn active_asset_codes(cfg: &DailyMarketConfig, raw: Option<&str>) -> Vec<String>
     }
 }
 
+/// Sorted, price-only view of a scoring symbol's fetched series, built once per
+/// engine run so score lookups are cheap and calendar-agnostic.
+struct AsOfSeries {
+    dates: Vec<String>,
+    prices: Vec<f64>,
+}
+
+type AsOfMaps = HashMap<String, AsOfSeries>;
+
+/// Staleness guard for as-of score lookups, counted in engine (`dates`) days.
+/// Talis NAVs follow the Thai calendar while the engine timeline is the US
+/// trading calendar, so a fund legitimately has no bar on Thai holidays. We
+/// therefore score from the latest bar on or before the target date instead of
+/// demanding an exact bar, but reject a series that has gone quiet for more than
+/// this many evaluation days (dead/closed symbol) rather than scoring it forever.
+const SCORE_STALE_EVAL_DATES: usize = 10;
+
+/// Collect the score symbols (every `asset.data_symbol` plus the hurdle) from the
+/// same `master_maps` the scoring itself uses.
+fn build_asof_maps(cfg: &DailyMarketConfig, maps: &PriceMaps) -> AsOfMaps {
+    let mut symbols: Vec<&str> = cfg.assets.iter().map(|asset| asset.data_symbol.as_str()).collect();
+    if let Some(hurdle) = &cfg.hurdle_symbol {
+        symbols.push(hurdle);
+    }
+    symbols.sort_unstable();
+    symbols.dedup();
+
+    symbols
+        .into_iter()
+        .filter_map(|symbol| {
+            let map = maps.get(symbol)?;
+            let mut rows: Vec<(String, f64)> = map
+                .iter()
+                .filter(|(_, price)| price.is_finite() && **price > 0.0)
+                .map(|(date, price)| (date.clone(), *price))
+                .collect();
+            if rows.is_empty() {
+                return None;
+            }
+            rows.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+            Some((
+                symbol.to_string(),
+                AsOfSeries {
+                    dates: rows.iter().map(|(date, _)| date.clone()).collect(),
+                    prices: rows.iter().map(|(_, price)| *price).collect(),
+                },
+            ))
+        })
+        .collect()
+}
+
+/// Price of `symbol` as of `date`: the latest bar dated on or before it.
+/// A bar exactly on `date` behaves exactly like an exact-map lookup; an older bar
+/// is only accepted while at most `SCORE_STALE_EVAL_DATES` engine dates lie
+/// strictly between that bar and `date`. No bar at or before `date` (pre-inception)
+/// yields nothing, so there is never any look-ahead.
+fn asof_price(asof: &AsOfMaps, dates: &[String], symbol: &str, date: &str) -> Option<f64> {
+    let series = asof.get(symbol)?;
+    let position = series.dates.partition_point(|candidate| candidate.as_str() <= date);
+    if position == 0 {
+        return None;
+    }
+    let bar_index = position - 1;
+    let bar_date = series.dates[bar_index].as_str();
+    if bar_date != date {
+        let from = dates.partition_point(|candidate| candidate.as_str() <= bar_date);
+        let to = dates.partition_point(|candidate| candidate.as_str() < date);
+        if to.saturating_sub(from) > SCORE_STALE_EVAL_DATES {
+            return None;
+        }
+    }
+    Some(series.prices[bar_index])
+}
+
 fn calc_scores(
     cfg: &DailyMarketConfig,
-    maps: &PriceMaps,
+    asof: &AsOfMaps,
     dates: &[String],
     idx: usize,
 ) -> (HashMap<String, f64>, HashMap<String, Vec<f64>>) {
@@ -87,10 +171,9 @@ fn calc_scores(
     let mut details = HashMap::new();
     let d_now = &dates[idx];
     for symbol in symbols {
-        let Some(map) = maps.get(symbol) else {
-            continue;
-        };
-        let Some(&p_now) = map.get(d_now).filter(|price| price.is_finite() && **price > 0.0) else {
+        // As-of (forward-filled) prices for the current date and every lookback
+        // date: see `asof_price` for the exact-bar / 10-evaluation-date rule.
+        let Some(p_now) = asof_price(asof, dates, symbol, d_now) else {
             continue;
         };
         let mut returns = Vec::with_capacity(cfg.lookbacks_days.len());
@@ -100,11 +183,7 @@ fn calc_scores(
                 valid = false;
                 break;
             }
-            let Some(&p_prev) = maps
-                .get(symbol)
-                .and_then(|prices| prices.get(&dates[idx - lookback]))
-                .filter(|price| price.is_finite() && **price > 0.0)
-            else {
+            let Some(p_prev) = asof_price(asof, dates, symbol, &dates[idx - lookback]) else {
                 valid = false;
                 break;
             };
@@ -437,6 +516,10 @@ pub fn run_daily_bars(
             }
         }
     }
+    // Score prices are precomputed once as-of (forward-filled) series: Talis NAVs
+    // follow the Thai calendar while `dates` is the US trading calendar, so the
+    // old exact-bar requirement silently dropped a fund's score on holidays.
+    let score_prices = build_asof_maps(cfg, &master_maps);
     let mut nav_maps: PriceMaps = HashMap::new();
     for asset in &cfg.assets {
         nav_maps.insert(asset.id.clone(), HashMap::new());
@@ -474,6 +557,7 @@ pub fn run_daily_bars(
                     .filter(|value| value.is_finite())
                     .unwrap_or(mgmt_fee_yr)
                     .clamp(0.0, 0.999_999);
+                let fx = series_fx(asset.price_currency.as_deref(), &cfg.currency, fx);
                 let nav = price * fx * (1.0 - drag).powf(years);
                 if nav.is_finite() && nav > 0.0 {
                     nav_maps.get_mut(&asset.id).unwrap().insert(date.clone(), nav);
@@ -487,6 +571,7 @@ pub fn run_daily_bars(
                 }
                 last_cash_prices.get(&cash.id).map(|price| {
                     let drag = cash.drag_yr.unwrap_or(0.0).clamp(0.0, 0.999_999);
+                    let fx = series_fx(cash.price_currency.as_deref(), &cfg.currency, fx);
                     price * fx * (1.0 - drag).powf(years)
                 })
             } else {
@@ -682,7 +767,7 @@ pub fn run_daily_bars(
             } else {
                 let mut do_switch = true;
                 let weights = {
-                    let (scores, _) = calc_scores(cfg, &master_maps, &dates, index);
+                    let (scores, _) = calc_scores(cfg, &score_prices, &dates, index);
                     let bull = regime_series[index] > regime_ma[index].unwrap_or(f64::MAX);
                     let mut desired = select_weights(cfg, &scores, bull, top_k, &allowed, &cash_fund);
                     if index == first_eval_idx {
@@ -836,24 +921,50 @@ pub fn run_daily_bars(
     };
     let primary_nav = nav_maps.get(&primary_code).cloned().unwrap_or_default();
     let primary_fee = buy_fee_for(&primary_code);
-    let first_primary_price = primary_nav.get(&eval_dates[0]).copied().unwrap_or(1.0);
-    let mut primary_units = capital * (1.0 - primary_fee) / first_primary_price;
+    // The benchmark buys at the first evaluation date its series actually prices.
+    // A short-history primary (e.g. a Talis fund whose official NAV starts
+    // mid-timeline after Phase 97) used to buy at a pseudo price of 1.0, which
+    // 10x'd the whole benchmark line once the real NAV kicked in. `nav_maps` is
+    // forward-filled once a series starts, so the first priced date is the anchor
+    // and there are no prices before it.
+    let primary_anchor = eval_dates.iter().find_map(|date| {
+        primary_nav
+            .get(date)
+            .copied()
+            .filter(|price| price.is_finite() && *price > 0.0)
+            .map(|price| (date.as_str(), price))
+    });
+    let mut primary_units = primary_anchor
+        .map(|(_, price)| capital * (1.0 - primary_fee) / price)
+        .unwrap_or(0.0);
     let mut primary_last_ym = String::new();
     let raw_curve: Vec<CurvePoint> = eq_series
         .iter()
         .map(|(date, equity, _, invested)| {
-            let ym = &date[..7];
-            if ym != primary_last_ym {
-                let is_first = primary_last_ym.is_empty();
-                primary_last_ym = ym.to_string();
-                let mut injection = if is_first { 0.0 } else { monthly_dca };
-                injection += extra_deposits.get(ym).copied().unwrap_or(0.0);
-                if injection > 0.0 {
-                    let price = primary_nav.get(date).copied().unwrap_or(first_primary_price);
-                    primary_units += injection * (1.0 - primary_fee) / price;
+            // Before the anchor the benchmark rides the contribution line. From the
+            // anchor on, DCA starts at that month (no monthly contribution in the
+            // anchor month, but same-month extra deposits still apply), mirroring
+            // `eval_buy_hold`. A date without a price never fabricates one.
+            let mut benchmark = *invested;
+            if primary_units > 0.0 {
+                if let Some(price) = primary_nav
+                    .get(date)
+                    .copied()
+                    .filter(|price| price.is_finite() && *price > 0.0)
+                {
+                    let ym = &date[..7];
+                    if ym != primary_last_ym {
+                        let is_first = primary_last_ym.is_empty();
+                        primary_last_ym = ym.to_string();
+                        let mut injection = if is_first { 0.0 } else { monthly_dca };
+                        injection += extra_deposits.get(ym).copied().unwrap_or(0.0);
+                        if injection > 0.0 {
+                            primary_units += injection * (1.0 - primary_fee) / price;
+                        }
+                    }
+                    benchmark = primary_units * price;
                 }
             }
-            let benchmark = primary_units * primary_nav.get(date).copied().unwrap_or(first_primary_price);
             CurvePoint {
                 label: date.clone(),
                 strategy: (equity * 100.0).round() / 100.0,
@@ -924,7 +1035,7 @@ pub fn run_daily_bars(
     let regime_price = regime_series[last_eval_idx];
     let regime_ma_value = regime_ma[last_eval_idx].unwrap_or(0.0);
     let regime_bull = regime_price > regime_ma_value;
-    let (live_scores, live_details) = calc_scores(cfg, &master_maps, &dates, last_eval_idx);
+    let (live_scores, live_details) = calc_scores(cfg, &score_prices, &dates, last_eval_idx);
     let live_weights = select_weights(
         cfg,
         &live_scores,
@@ -1071,4 +1182,285 @@ pub fn run_daily_bars(
         targets,
         monthly_switches: finalize_monthly_switches(monthly_map),
     })
+}
+
+#[cfg(test)]
+mod phase97_tests {
+    use super::*;
+    use crate::common::parse_daily_csv;
+
+    fn market(value: serde_json::Value) -> DailyMarketConfig {
+        serde_json::from_value(value).expect("synthetic market config must deserialize")
+    }
+
+    fn query(value: serde_json::Value) -> DailyQuery {
+        serde_json::from_value(value).expect("synthetic query must deserialize")
+    }
+
+    /// Zero-fee, zero-drag calendar query so synthetic NAVs reach the curve untouched.
+    fn calendar_query(capital: f64) -> DailyQuery {
+        query(serde_json::json!({
+            "capital": capital,
+            "top_k": 1,
+            "buy_fee": 0.0,
+            "sell_fee": 0.0,
+            "mgmt_fee_yr": 0.0,
+            "cash_fund": "CASH",
+            "trigger_mode": "calendar",
+            "rebal_days": 1,
+            "monthly_dca": 0.0
+        }))
+    }
+
+    fn iso_dates(count: usize, start: NaiveDate) -> Vec<String> {
+        (0..count)
+            .map(|index| (start + chrono::Days::new(index as u64)).format("%Y-%m-%d").to_string())
+            .collect()
+    }
+
+    fn daily_csv(rows: &[(String, String, f64)]) -> String {
+        let mut text = String::from("symbol,date_utc,open,high,low,close,adj_close,volume\n");
+        for (symbol, date, price) in rows {
+            text.push_str(&format!(
+                "{symbol},{date},{price},{price},{price},{price},{price},0.000000\n"
+            ));
+        }
+        text
+    }
+
+    /// One Thai fund plus a cash fallback and a single core/regime symbol.
+    fn single_asset_market(price_currency: Option<&str>) -> DailyMarketConfig {
+        let mut asset = serde_json::json!({
+            "id": "TLX",
+            "data_symbol": "TLX",
+            "role_key": "eng.wx.roleSp500",
+            "buy_fee": 0.0,
+            "sell_fee": 0.0,
+            "drag_yr": 0.0,
+            "defensive": false,
+            "note_key": "eng.daily.noteSpot"
+        });
+        if let Some(currency) = price_currency {
+            asset["price_currency"] = serde_json::json!(currency);
+        }
+        market(serde_json::json!({
+            "id": "test_fx",
+            "type": "daily",
+            "region": "Test",
+            "region_key": "region.th",
+            "name_key": "market.thFund.name",
+            "desc_key": "market.thFund.desc",
+            "currency": "THB",
+            "fx_symbol": "THB=X",
+            "price_field": "adj_close",
+            "default_capital": 1000.0,
+            "default_top_k": 1,
+            "default_rebal_days": 1,
+            "default_trigger_mode": "calendar",
+            "default_signal_buffer_pct": 0.0,
+            "allow_fee_override": true,
+            "regime": { "symbol": "TLX", "ma_type": "SMA", "period": 2 },
+            "lookbacks_days": [1],
+            "core_alignment_symbols": ["TLX"],
+            "hurdle_symbol": null,
+            "cash_options": [{
+                "id": "CASH",
+                "data_symbol": null,
+                "drag_yr": 0.0,
+                "fixed_yield_yr": 0.0,
+                "label_key": "ctrl.cash",
+                "note_key": "eng.daily.noteThb"
+            }],
+            "assets": [asset],
+            "benchmark_primary_id": "TLX"
+        }))
+    }
+
+    /// TLX NAV 10.0 -> 14.0 (the first evaluation price is exactly 10.0 and the
+    /// last exactly 14.0) with a deliberately varying THB=X series 32.0 -> 40.0.
+    fn fx_skip_csv() -> String {
+        let dates = iso_dates(19, NaiveDate::from_ymd_opt(2024, 1, 1).unwrap());
+        let mut rows = Vec::new();
+        for (index, date) in dates.iter().enumerate() {
+            let nav = if index < 2 {
+                9.0 + 0.5 * index as f64
+            } else {
+                10.0 + 0.25 * (index - 2) as f64
+            };
+            rows.push(("TLX".to_string(), date.clone(), nav));
+            rows.push(("THB=X".to_string(), date.clone(), 31.0 + 0.5 * index as f64));
+        }
+        daily_csv(&rows)
+    }
+
+    #[test]
+    fn asof_price_exact_gap_guard_and_missing_bars() {
+        let dates = iso_dates(20, NaiveDate::from_ymd_opt(2024, 1, 1).unwrap());
+        let mut asof = AsOfMaps::new();
+        asof.insert(
+            "A".to_string(),
+            AsOfSeries {
+                dates: vec!["2024-01-01".to_string(), "2024-01-03".to_string()],
+                prices: vec![100.0, 103.0],
+            },
+        );
+        asof.insert(
+            "B".to_string(),
+            AsOfSeries {
+                dates: vec!["2024-01-05".to_string()],
+                prices: vec![105.0],
+            },
+        );
+
+        // Exact bar: behavior is identical to the old exact-map lookup.
+        assert_eq!(asof_price(&asof, &dates, "A", "2024-01-03"), Some(103.0));
+        assert_eq!(asof_price(&asof, &dates, "B", "2024-01-05"), Some(105.0));
+        // No engine date between the bar and the target.
+        assert_eq!(asof_price(&asof, &dates, "A", "2024-01-04"), Some(103.0));
+        // Exactly 10 engine dates between the bar (01-03) and the target (01-14).
+        assert_eq!(asof_price(&asof, &dates, "A", "2024-01-14"), Some(103.0));
+        assert_eq!(asof_price(&asof, &dates, "B", "2024-01-16"), Some(105.0));
+        // 11 engine dates in between -> the staleness guard rejects the bar.
+        assert_eq!(asof_price(&asof, &dates, "A", "2024-01-15"), None);
+        assert_eq!(asof_price(&asof, &dates, "B", "2024-01-17"), None);
+        // Long-dead series stays unscored no matter the target.
+        assert_eq!(asof_price(&asof, &dates, "A", "2024-01-20"), None);
+        // Pre-inception: no bar at or before the target, so no look-ahead.
+        assert_eq!(asof_price(&asof, &dates, "A", "2023-12-31"), None);
+        // Unknown symbol simply has no series.
+        assert_eq!(asof_price(&asof, &dates, "MISSING", "2024-01-03"), None);
+    }
+
+    #[test]
+    fn thb_nav_with_price_currency_is_not_fx_converted_twice() {
+        let csv = fx_skip_csv();
+
+        let local = run_daily_bars(
+            parse_daily_csv(&csv),
+            &single_asset_market(Some("THB")),
+            &calendar_query(1000.0),
+        )
+        .unwrap();
+        assert_eq!(
+            local.final_equity, 1400.0,
+            "official THB NAV must be used as-is (1000 / 10.0 * 14.0)"
+        );
+
+        let converted = run_daily_bars(
+            parse_daily_csv(&csv),
+            &single_asset_market(None),
+            &calendar_query(1000.0),
+        )
+        .unwrap();
+        assert_eq!(
+            converted.final_equity, 1750.0,
+            "without price_currency the series is FX-converted (1000 * 14*40 / (10*32))"
+        );
+        assert_ne!(local.final_equity, converted.final_equity);
+    }
+
+    /// Two assets on a 40-date timeline: FULL has bars everywhere, LATE (the
+    /// benchmark primary) only from index 20, so the benchmark must anchor there.
+    fn benchmark_anchor_market() -> DailyMarketConfig {
+        let asset = |id: &str| {
+            serde_json::json!({
+                "id": id,
+                "data_symbol": id,
+                "role_key": "eng.wx.roleSp500",
+                "buy_fee": 0.0,
+                "sell_fee": 0.0,
+                "drag_yr": 0.0,
+                "defensive": false,
+                "note_key": "eng.daily.noteSpot"
+            })
+        };
+        market(serde_json::json!({
+            "id": "test_anchor",
+            "type": "daily",
+            "region": "Test",
+            "region_key": "region.th",
+            "name_key": "market.thFund.name",
+            "desc_key": "market.thFund.desc",
+            "currency": "USD",
+            "fx_symbol": null,
+            "price_field": "adj_close",
+            "default_capital": 1000.0,
+            "default_top_k": 1,
+            "default_rebal_days": 1,
+            "default_trigger_mode": "calendar",
+            "default_signal_buffer_pct": 0.0,
+            "allow_fee_override": true,
+            "regime": { "symbol": "FULL", "ma_type": "SMA", "period": 2 },
+            "lookbacks_days": [1],
+            "core_alignment_symbols": ["FULL"],
+            "hurdle_symbol": null,
+            "cash_options": [{
+                "id": "CASH",
+                "data_symbol": null,
+                "drag_yr": 0.0,
+                "fixed_yield_yr": 0.0,
+                "label_key": "ctrl.cash",
+                "note_key": "eng.daily.noteThb"
+            }],
+            "assets": [asset("FULL"), asset("LATE")],
+            "benchmark_primary_id": "LATE"
+        }))
+    }
+
+    fn benchmark_anchor_csv() -> (Vec<String>, String) {
+        let dates = iso_dates(40, NaiveDate::from_ymd_opt(2024, 1, 1).unwrap());
+        let mut rows = Vec::new();
+        for (index, date) in dates.iter().enumerate() {
+            rows.push(("FULL".to_string(), date.clone(), 10.0 + 0.05 * index as f64));
+            if index >= 20 {
+                rows.push((
+                    "LATE".to_string(),
+                    date.clone(),
+                    10.0 + 0.05 * (index - 20) as f64,
+                ));
+            }
+        }
+        (dates, daily_csv(&rows))
+    }
+
+    #[test]
+    fn benchmark_curve_anchors_at_the_first_priced_date() {
+        let (dates, csv) = benchmark_anchor_csv();
+        let response =
+            run_daily_bars(parse_daily_csv(&csv), &benchmark_anchor_market(), &calendar_query(1000.0))
+                .unwrap();
+        let curve = &response.curve;
+        let anchor_date = dates[20].as_str();
+
+        assert_eq!(
+            curve[0].benchmark, curve[0].invested,
+            "pre-anchor benchmark must ride the contribution line"
+        );
+        assert!(
+            curve
+                .iter()
+                .filter(|point| point.label.as_str() < anchor_date)
+                .all(|point| point.benchmark == point.invested),
+            "every pre-anchor point must report the invested amount"
+        );
+        assert!(
+            curve.iter().all(|point| point.benchmark <= 3.0 * point.invested.max(1.0)),
+            "benchmark jumps once the short-history primary starts: {:?}",
+            curve
+                .iter()
+                .map(|point| (point.label.clone(), point.benchmark))
+                .collect::<Vec<_>>()
+        );
+
+        let anchor = curve
+            .iter()
+            .find(|point| point.label == anchor_date)
+            .expect("the anchor date must be present in the curve");
+        assert!(
+            (anchor.benchmark - anchor.invested).abs() <= 0.02 * anchor.invested.max(1.0),
+            "anchor benchmark {} must match invested {} (buy happens at the anchor price)",
+            anchor.benchmark,
+            anchor.invested
+        );
+    }
 }

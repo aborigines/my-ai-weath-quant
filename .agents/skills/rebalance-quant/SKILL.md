@@ -29,13 +29,13 @@ Authoritative references:
   - `crypto_global_4h` (Crypto / Global, 4H Binance, USD, `BTCUSDT > EMA200`, 6 Spot coins, fiat cash `USDT`)
   - `th_fund` (Fund / TH, Daily Yahoo + `THB=X` FX, THB, `IVV > SMA200`, `SGOV` hurdle, 11 Thai funds incl. `TLUSHD-UH`, `TLUSGOV`, `TLMMF-A`, fiat cash `THB`)
   - `us_etf` (Fund / US, Daily Yahoo, USD, `VTI > SMA200`, `SGOV` hurdle, 7 ETFs incl. `SGOV`, fiat cash `USD`)
-- **Database (`rebalance/prep-data/data/quant.sqlite`, gitignored):** Deduplicated `daily_bars` (no `lake` column — shared tickers stored once), `crypto_bars`, `sync_meta` (`schema_version = "2"`). Every sync also recomputes **signal snapshots** `prep-data/data/signals/<marketId>.json` + `latest.json` (Phase 96) via `scripts/compute-signals.py` + `scripts/compute-signals-runner.mjs` — same parity path (imported `export_csvs()`, same `quant-wasm.wasm`, verbatim raw ABI), default-settings signal query; `changed` = order-insensitive Top-K set diff. `-Upload` puts them under the R2 `signals/` prefix (gated). No cron / automatic R2 writes by design.
+- **Database (`rebalance/prep-data/data/quant.sqlite`, gitignored):** Deduplicated `daily_bars` (no `lake` column — shared tickers stored once), `crypto_bars`, `sync_meta` (`schema_version = "2"`). Every sync also recomputes **signal snapshots** `prep-data/data/signals/<marketId>.json` + `latest.json` (Phase 96) via `scripts/compute-signals.py` + `scripts/compute-signals-runner.mjs` — same parity path (imported `export_csvs()`, same `quant-wasm.wasm`, verbatim raw ABI), default-settings signal query; `changed` = order-insensitive Top-K set diff. `-Upload` puts them under the R2 `signals/` prefix (gated). No cron / automatic R2 writes by design. **Talis NAV (Phase 97):** assets with `talis_code` fetch official since-inception NAV from `nav.talisam.co.th` (`index_NAV_Sum_Table.jsp?p_fund_code=…&start_fund=start_fund`), stored under their own `data_symbol` with `price_currency: "THB"` + `drag_yr: 0.0`; pure NAV, no proxy splice, per-fund inception (TLMMF-A 2016-12-09 … TLDEFENSE 2026-07-22).
 - **Rust WASM Engine (`rebalance/engine-wasm/`, crate `rebalance-quant-wasm`):**
-  - `engine-daily.rs` (unified config-driven daily engine for all `daily_markets[]`, supports synthetic fixed-yield series like `TLMMF-A`)
+  - `engine-daily.rs` (unified config-driven daily engine for all `daily_markets[]`; currency-aware `price_currency` FX skip and **as-of scoring** — latest bar ≤ target date, exact bar preferred, rejected when >10 engine evaluation dates behind, no look-ahead — so Thai-calendar Talis NAVs stay scoreable on the US-calendar timeline)
   - `engine-crypto.rs` (Spot-only 4H engine)
   - `common.rs` (`TriggerMode::Signal` daily hysteresis & `TriggerMode::Calendar` N-day rebalance, Momentum-only with first buy = `basket[0]` at 100%, `EngineResponse` with `[[@@key|k=v]]` i18n tokens)
   - `wasm-api.rs` (raw-buffer ABI `runDaily` / `runCrypto`, no `wasm-bindgen`)
-- **Cloudflare Worker (`rebalance/cloudflare/src/index.js`):** Dependency-free JavaScript (`wrangler.toml` `main = "src/index.js"`). Serves `/api/db` (R2 `QUANT_R2` stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes, `Cache-Control: no-store`), `/api/signal` (read-only R2 `signals/latest.json` stream, `no-store`, 404 when absent — worker never computes signals; no `scheduled` handler / `[triggers]`), optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth, and `ASSETS`.
+- **Cloudflare Worker (`rebalance/cloudflare/src/index.js`):** Dependency-free JavaScript (`wrangler.toml` `main = "src/index.js"`). Serves `/api/db` (R2 `QUANT_R2` stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes — entries with `talis_code` are skipped, Phase 97: official NAV is not intraday and has no Yahoo ticker, `Cache-Control: no-store`), `/api/signal` (read-only R2 `signals/latest.json` stream, `no-store`, 404 when absent — worker never computes signals; no `scheduled` handler / `[triggers]`), optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth, and `ASSETS`.
 - **Frontend SPA (`rebalance/cloudflare/public/`):** Vanilla ES modules (`js/{state,db,i18n,controls,charts,search,main}.js` core + Phase 95 feature pack `js/{risk,export,share,tickets,alerts,sweep,scenarios,widgets}.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned), Flowbite outline SVG icons, strict 1:1 `i18n/{en,th}.json`, Offline-First (IndexedDB-cached `quant.sqlite`) + on-demand Online live overlay. Feature state lives in localStorage: `rq_holdings_<marketId>`, `rq_signal_<marketId>`, `rq_signal_srv_<marketId>` (seen server-snapshot ts, Phase 96), `rq_scenarios_<marketId>`; share links ride `#s=<base64url>` and are applied through `sanitizeSettings` at boot. Persisted UI state comes from `rq2_*` cookies (`state.js` getters); `main.js` `displayCurrency()` reads the live `#nav-currency` select, so boot code must seed that select from `getDisplayCurrency()` before anything formats money or the saved currency is ignored.
 
 ---
@@ -47,7 +47,8 @@ Authoritative references:
 ```powershell
 cd rebalance
 
-# 1) Sync Yahoo/Binance bars into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
+# 1) Sync Yahoo/Binance bars + official Talis NAV into local quant.sqlite
+#    (add -Fresh to re-download, -NoNet for cache-only)
 #    Phase 96: every sync also recomputes local signal snapshots (prep-data/data/signals/)
 .\prep-data\sync-r2.ps1
 # Optional R2 upload:
@@ -73,8 +74,10 @@ npx wrangler dev          # serves http://127.0.0.1:8787/
 Run all gates from the **repo root** whenever engine, config, worker, or UI files change (steps 3–4 need Python stdlib + Node):
 
 ```powershell
-# 1) Rust WASM + Worker syntax check
+# 1) Rust WASM + Worker syntax check (cargo test covers the engine fixtures,
+#    incl. the Talis-NAV rows, plus the Phase 97 as-of/FX/benchmark-anchor unit tests)
 cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
+cargo test --manifest-path rebalance/engine-wasm/Cargo.toml
 node --check rebalance/cloudflare/src/index.js
 
 # 2) Rebuild WASM artifact (whenever engine-wasm/ changes)

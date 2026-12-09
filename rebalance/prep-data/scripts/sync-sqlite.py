@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the Rebalance Quant v2 data lake (``quant.sqlite``, schema v2).
 
-Reads ``config/markets.json``, downloads/caches Yahoo Finance daily bars and
-Binance 4h klines under ``prep-data/data/`` (Hive-style monthly CSV layout,
+Reads ``config/markets.json``, downloads/caches Yahoo Finance daily bars,
+official Talis NAV history (assets carrying ``talis_code``, since inception)
+and Binance 4h klines under ``prep-data/data/`` (Hive-style monthly CSV layout,
 one copy per ticker), then rebuilds ``prep-data/data/quant.sqlite`` with
 deduplicated ``daily_bars`` (no ``lake`` column) and ``schema_version = "2"``.
 
@@ -16,6 +17,7 @@ import csv
 import datetime as dt
 import io
 import json
+import re
 import sqlite3
 import sys
 import time
@@ -37,6 +39,12 @@ BINANCE_MONTHLY_ZIP_URL = (
 BINANCE_KLINES_URL = (
     "https://data-api.binance.vision/api/v3/klines"
     "?symbol={symbol}&interval=4h&startTime={start_ms}&endTime={end_ms}&limit=1000"
+)
+# Phase 97: official Talis NAV history (since inception via start_fund button
+# name accepted as a GET param). Columns: date d/m/Y | NAV | net assets | ...
+TALIS_NAV_TABLE_URL = (
+    "https://nav.talisam.co.th/index_NAV_Sum_Table.jsp"
+    "?p_fund_code={code}&p_lang=TH&start_fund=start_fund"
 )
 
 DAILY_START = dt.date(2021, 1, 1)
@@ -138,13 +146,24 @@ def load_config(path: Path) -> dict:
 
 
 def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
-    """Return the sorted union of (daily Yahoo symbols, crypto Binance symbols)."""
+    """Return the sorted union of (daily Yahoo symbols, crypto Binance symbols).
+
+    Talis-sourced assets (``talis_code``) are fetched from nav.talisam.co.th by
+    ``collect_talis``/``sync_daily`` instead, so they are excluded here. Core
+    alignment symbols stay in the Yahoo union even when no asset proxies them
+    anymore (the engine requires them for date alignment).
+    """
     daily: set[str] = set()
     for market in config.get("daily_markets") or []:
         for asset in market.get("assets") or []:
             if asset.get("fixed_yield_yr") is not None:
-                continue  # synthetic fixed-yield asset (e.g. TLMMF-A): generated in-engine, not fetched
+                continue  # synthetic fixed-yield asset: generated in-engine, not fetched
+            if asset.get("talis_code"):
+                continue  # official Talis NAV source (Phase 97)
             symbol = asset.get("data_symbol")
+            if symbol:
+                daily.add(str(symbol))
+        for symbol in market.get("core_alignment_symbols") or []:
             if symbol:
                 daily.add(str(symbol))
         regime = market.get("regime") or {}
@@ -154,6 +173,8 @@ def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
             if market.get(key):
                 daily.add(str(market[key]))
         for cash in market.get("cash_options") or []:
+            if cash.get("talis_code"):
+                continue
             symbol = cash.get("data_symbol")
             if symbol:
                 daily.add(str(symbol))
@@ -169,6 +190,17 @@ def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
             crypto.add(str(regime["symbol"]))
 
     return sorted(daily), sorted(crypto)
+
+
+def collect_talis(config: dict) -> list[tuple[str, str]]:
+    """Return (symbol id, Talis fund code) pairs for official-NAV assets/cash."""
+    pairs: list[tuple[str, str]] = []
+    for market in config.get("daily_markets") or []:
+        for entry in (market.get("assets") or []) + (market.get("cash_options") or []):
+            code = entry.get("talis_code")
+            if code and entry.get("id"):
+                pairs.append((str(entry["id"]), str(code)))
+    return sorted(pairs)
 
 
 # ---------------------------------------------------------------------------
@@ -361,6 +393,41 @@ def fetch_yahoo_daily(symbol: str, start_date: dt.date) -> dict[str, tuple]:
     return rows
 
 
+def fetch_talis_nav(symbol: str, code: str) -> dict[str, tuple]:
+    """Full since-inception official NAV history for one Talis fund (THB).
+
+    Stored as flat daily bars (open=high=low=close=adj_close=NAV, volume=0);
+    the engine skips FX/drag for these via ``price_currency`` (Phase 97B).
+    """
+    url = TALIS_NAV_TABLE_URL.format(code=urllib.parse.quote(str(code), safe=""))
+    try:
+        html = http_get(url).decode("utf-8", errors="replace")
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise FetchError(str(exc)) from exc
+
+    rows: dict[str, tuple] = {}
+    pattern = re.compile(
+        r'<td class="center col-xs-1">\s*(\d{1,2}/\d{1,2}/\d{4})\s*</td>\s*'
+        r'<td class="center col-xs-1">\s*([\d,]+\.?\d*)\s*</td>'
+    )
+    for date_raw, nav_raw in pattern.findall(html):
+        day, month, year = (int(part) for part in date_raw.split("/"))
+        try:
+            date_utc = dt.date(year, month, day).isoformat()
+        except ValueError:
+            continue
+        try:
+            nav = float(nav_raw.replace(",", ""))
+        except ValueError:
+            continue
+        if not (nav > 0.0 and nav == nav):
+            continue
+        rows[date_utc] = (symbol, date_utc, nav, nav, nav, nav, nav, 0.0)
+    if not rows:
+        raise FetchError(f"no NAV rows parsed for fund code {code}")
+    return rows
+
+
 def sync_daily(
     cache_root: Path,
     symbols: list[str],
@@ -368,6 +435,8 @@ def sync_daily(
     no_net: bool,
     start_date: dt.date = DAILY_START,
     overlap_days: int = DAILY_OVERLAP_DAYS,
+    fetcher=None,
+    label: str = "Yahoo",
 ) -> None:
     cache = {} if fresh else load_daily_cache(cache_root)
     for symbol in symbols:
@@ -382,17 +451,17 @@ def sync_daily(
         if no_net:
             if not cached:
                 raise SystemExit(
-                    f"[error] --no-net: no cached Yahoo data for {symbol} under {daily_dir(cache_root)}"
+                    f"[error] --no-net: no cached {label} data for {symbol} under {daily_dir(cache_root)}"
                 )
             print(f"[daily] {symbol}: cache-only {len(cached)} bars")
             continue
 
         try:
-            fetched = fetch_yahoo_daily(symbol, fetch_start)
+            fetched = fetcher(symbol, fetch_start) if fetcher else fetch_yahoo_daily(symbol, fetch_start)
         except FetchError as exc:
             if not cached:
-                raise SystemExit(f"[error] Yahoo {symbol}: {exc} (no cache to fall back on)") from exc
-            print(f"[warn] Yahoo {symbol}: {exc} - keeping {len(cached)} cached bars")
+                raise SystemExit(f"[error] {label} {symbol}: {exc} (no cache to fall back on)") from exc
+            print(f"[warn] {label} {symbol}: {exc} - keeping {len(cached)} cached bars")
         else:
             merged = dict(cached)
             merged.update(fetched)
@@ -672,18 +741,35 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"[error] config not found: {config_path}")
     config = load_config(config_path)
     daily_symbols, crypto_symbols = collect_symbols(config)
-    if not daily_symbols and not crypto_symbols:
+    talis_pairs = collect_talis(config)
+    if not daily_symbols and not crypto_symbols and not talis_pairs:
         raise SystemExit(f"[error] {config_path}: no symbols found in daily_markets/crypto_markets")
 
     print(f"[config] {config_path}")
     print(f"[config] daily ({len(daily_symbols)}): {', '.join(daily_symbols)}")
+    print(f"[config] talis ({len(talis_pairs)}): {', '.join(f'{s}={c}' for s, c in talis_pairs)}")
     print(f"[config] crypto ({len(crypto_symbols)}): {', '.join(crypto_symbols)}")
 
     cache_root = args.cache_dir.resolve()
     cache_root.mkdir(parents=True, exist_ok=True)
 
     sync_daily(cache_root, daily_symbols, args.fresh, args.no_net)
+    if talis_pairs:
+        # Official Talis NAV: one since-inception GET per fund, cached in the
+        # same monthly partitions as the Yahoo bars (symbol = asset id).
+        talis_codes = dict(talis_pairs)
+        sync_daily(
+            cache_root,
+            [symbol for symbol, _code in talis_pairs],
+            args.fresh,
+            args.no_net,
+            fetcher=lambda symbol, _start: fetch_talis_nav(symbol, talis_codes[symbol]),
+            label="Talis",
+        )
     sync_crypto(cache_root, crypto_symbols, args.fresh, args.no_net)
+
+    # Every cached daily symbol (Yahoo + Talis) must land in daily_bars.
+    daily_symbols = sorted(set(daily_symbols) | {symbol for symbol, _code in talis_pairs})
 
     meta = build_db(args.out.resolve(), cache_root, daily_symbols, crypto_symbols)
     print_summary(args.out.resolve(), meta)
