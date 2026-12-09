@@ -121,7 +121,7 @@ function riskCard(ctx, response, market) {
   return `
   <div class="card card-border bg-base-100 shadow-sm p-4">
     <div class="flex items-center justify-between gap-2 mb-1">
-      <h3 class="text-sm font-extrabold">${esc(ctx.t('risk.chartTitle'))} <span class="badge badge-xs badge-ghost mono-num ml-1">${esc(response.currency)}</span></h3>
+      <h3 class="text-sm font-extrabold">${esc(ctx.t('risk.chartTitle'))} <span class="badge badge-sm badge-ghost mono-num ml-1">${esc(response.currency)}</span></h3>
     </div>
     <div id="rq-drawdown" class="w-full h-[180px]"></div>
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-2">

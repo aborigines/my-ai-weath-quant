@@ -114,8 +114,8 @@ export function scenariosHtml(list, ctx) {
       <td class="font-semibold">${esc(s.name || '-')}</td>
       <td class="text-base-content/70">${esc(date)}</td>
       <td class="whitespace-nowrap">
-        <span class="badge badge-xs badge-soft ${Number.isFinite(cagr) ? (cagr >= 0 ? 'badge-success' : 'badge-error') : 'badge-ghost'} mono-num font-bold">${Number.isFinite(cagr) ? esc(fmtPct(cagr)) : '—'}</span>
-        <span class="badge badge-xs badge-soft badge-error mono-num font-bold">${Number.isFinite(dd) ? esc(fmtPct(dd)) : '—'}</span>
+        <span class="badge badge-sm badge-soft ${Number.isFinite(cagr) ? (cagr >= 0 ? 'badge-success' : 'badge-error') : 'badge-ghost'} mono-num font-bold">${Number.isFinite(cagr) ? esc(fmtPct(cagr)) : '—'}</span>
+        <span class="badge badge-sm badge-soft badge-error mono-num font-bold">${Number.isFinite(dd) ? esc(fmtPct(dd)) : '—'}</span>
       </td>
       <td class="text-right whitespace-nowrap">
         <button type="button" data-scenario-load="${esc(s.id)}" data-scenario-id="${esc(s.id)}" class="btn btn-sm btn-ghost" aria-label="${esc(t('scenarios.title'))}">${esc(t('scenarios.load'))}</button>

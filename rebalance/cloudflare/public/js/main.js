@@ -425,11 +425,14 @@ function wireHeader() {
   }
   const curSel = el('nav-currency');
   if (curSel) {
-    curSel.value = displayCurrency();
+    // Seed from the PERSISTED currency: displayCurrency() reads curSel.value,
+    // which still holds the first <option> (USD) until we set it, so using it
+    // here would silently ignore a saved THB preference on every reload.
+    curSel.value = getDisplayCurrency();
     // Initial Capital / Monthly DCA are stored in the active DISPLAY
     // currency; rescale them when the user switches USD <-> THB so the
     // values don't silently jump by the FX factor (~34x).
-    let prevCur = displayCurrency();
+    let prevCur = curSel.value;
     curSel.addEventListener('change', () => {
       // Persist the freshly-selected currency BEFORE any re-render so
       // displayCurrency() never resolves to the stale cookie value.

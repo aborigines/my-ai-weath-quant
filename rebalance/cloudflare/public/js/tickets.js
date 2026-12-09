@@ -164,8 +164,8 @@ export function ticketsHtml(rows, ctx) {
     return `<p class="text-xs text-base-content/60">${esc(ctx, t('tickets.empty'))}</p>`;
   }
   const badge = (action) => action === 'sell'
-    ? `<span class="badge badge-xs badge-error">${esc(ctx, t('tickets.sell'))}</span>`
-    : `<span class="badge badge-xs badge-success">${esc(ctx, t('tickets.buy'))}</span>`;
+    ? `<span class="badge badge-sm badge-error">${esc(ctx, t('tickets.sell'))}</span>`
+    : `<span class="badge badge-sm badge-success">${esc(ctx, t('tickets.buy'))}</span>`;
   const body = list.map((r) => `
     <tr data-ticket-code="${esc(ctx, r.code)}">
       <td class="font-bold">${esc(ctx, r.code)}</td>
@@ -220,9 +220,8 @@ export function holdingsInputsHtml(market, holdings, ctx) {
     return `
     <div class="flex items-center justify-between gap-2">
       <span class="text-xs font-bold truncate">${esc(ctx, code)}</span>
-      <label class="input input-sm w-36 shrink-0">
-        <input type="number" id="rq-hold-${esc(ctx, code)}" data-ticket-holdings data-hold-code="${esc(ctx, code)}" min="0" step="any" inputmode="decimal" class="grow mono-num" value="${value}" />
-        <span class="text-xs text-base-content/60 shrink-0">${esc(ctx, code)}</span>
+      <label class="input input-sm w-32 shrink-0">
+        <input type="number" id="rq-hold-${esc(ctx, code)}" data-ticket-holdings data-hold-code="${esc(ctx, code)}" min="0" step="any" inputmode="decimal" class="grow mono-num w-full" value="${value}" />
       </label>
     </div>`;
   }).join('');
