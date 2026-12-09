@@ -11,7 +11,7 @@ import {
 } from './db.js';
 import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
 import { renderControls } from './controls.js';
-import { renderResults } from './charts.js';
+import { renderResults, refreshHoldings } from './charts.js';
 import { renderSearch } from './search.js';
 import { init as initWidgets, render as renderWidgets, onRunDone as widgetsRunDone, tryApplyShareLink } from './widgets.js';
 
@@ -186,14 +186,6 @@ function renderControlsNow() {
       saveSim(sim);
       renderControlsNow();
       runActive();
-    },
-    // Fold state is pure UI: update sim + cookie only. No runActive()
-    // (no inputs changed) and no renderControlsNow() (nothing to rebuild).
-    onBasketToggle: (marketId, open) => {
-      const s = sim.markets[marketId];
-      if (!s || s.basket_open === open) return;
-      s.basket_open = open;
-      saveSim(sim);
     }
   });
   if (aside) aside.scrollTop = asideScroll;
@@ -211,6 +203,7 @@ function renderLastResults(runMs = 0) {
     getPriceSeries,
     market,
     triggerMode: lastTriggerMode,
+    settings: sim.markets[lastMarketId],
     dataMode: dataMode(),
     runMs,
     periodLabel: t('status.period', {
@@ -592,6 +585,7 @@ async function bootstrap() {
 
   initWidgets({
     t, decodeTokens, localeTag, escapeHtml, fmtMoney, fmtAxis,
+    refreshHoldings,
     token: (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
     getPriceSeries, displayCurrency,
     getResponse: () => lastResponse,

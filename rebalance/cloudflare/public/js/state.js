@@ -75,7 +75,6 @@ export function defaultSettingsForMarket(market) {
     end_ym: '',
     monthly_dca: 0,
     deposits: [],
-    basket_open: true,
     assets: (market.assets || []).map((a) => a.id)
   };
 }
@@ -103,15 +102,9 @@ export function sanitizeSettings(market, raw) {
   base.start_ym = typeof raw.start_ym === 'string' ? raw.start_ym : '';
   base.end_ym = typeof raw.end_ym === 'string' ? raw.end_ym : '';
   base.monthly_dca = Math.max(0, num(raw.monthly_dca, 0));
-  // Basket fold state: accept only real booleans (default true = expanded,
-  // matching the pre-persist always-open behavior).
-  if (typeof raw.basket_open === 'boolean') base.basket_open = raw.basket_open;
-  if (Array.isArray(raw.assets)) {
-    // TLUSHD was renamed to its full fund code TLUSHD-UH; migrate saved baskets.
-    const LEGACY_ASSET_ALIASES = { TLUSHD: 'TLUSHD-UH' };
-    const picked = [...new Set(raw.assets.map((id) => LEGACY_ASSET_ALIASES[id] || id).filter((id) => validIds.has(id)))];
-    base.assets = picked;
-  }
+  // Phase 99: the basket selector is gone — the market's full asset list is the
+  // universe, so a saved subset (old cookie/share link) is ignored.
+  base.assets = [...validIds];
   if (Array.isArray(raw.deposits)) {
     base.deposits = raw.deposits
       .filter((d) => d && typeof d.ym === 'string' && Number.isFinite(Number(d.amount)) && Number(d.amount) > 0)
@@ -141,9 +134,22 @@ export function loadSim(marketsById) {
   return sim;
 }
 
+// Phase 99: the asset list is derived from config on load, so it is stripped
+// from the cookie (keeps the payload small and makes the docs' "no asset list
+// stored" claim true).
 export function saveSim(sim) {
   try {
-    setCookie('rq_v2_sim', JSON.stringify(sim));
+    const payload = {
+      activeMarket: sim?.activeMarket || {},
+      markets: Object.fromEntries(
+        Object.entries(sim?.markets || {}).map(([id, settings]) => {
+          const copy = { ...settings };
+          delete copy.assets;
+          return [id, copy];
+        })
+      )
+    };
+    setCookie('rq_v2_sim', JSON.stringify(payload));
   } catch (_) {
     // Cookie quota exceeded: settings simply will not persist.
   }

@@ -20,7 +20,7 @@ One screen answering "ภาพรวมพอร์ตทุก market เป�
 ## Scope & Decisions (proposed)
 
 - **New tab** `Overview` (`data-tab="overview"`) in `#header-tabs` beside `Rebalance` / `SQLite Search`; i18n key `tab.overview` (en/th 1:1).
-- **Inputs:** every market in `markets.json` (daily + crypto), each run with its **saved settings** from `loadSim()` (fallback `defaultSettingsForMarket()`), via the same WASM engine the SPA already uses. Empty-basket markets are excluded from aggregates and listed with a localized hint.
+- **Inputs:** every market in `markets.json` (daily + crypto), each run with its **saved settings** from `loadSim()` (fallback `defaultSettingsForMarket()`), via the same WASM engine the SPA already uses. Since Phase 99 every market asset is always active (no basket), so there is no empty-basket case to exclude.
 - **Engine access:** reuse the `sweep.js` / `widgets.js` pattern — `getEngine()` + per-market CSV from `db.js` + query built from state; **no new WASM ABI, no engine edits**. Sequential runs with a generation guard (same `runSeq` idea as `main.js`) so tab switches/FX edits mid-run cannot render stale aggregates.
 - **Currency:** engine outputs stay native; convert **at render time** with the existing `fxRate()` / `fmtMoney` helpers (from `main.js` ctx like `widgets.js` receives). FX-pill or display-currency change re-renders conversions **without re-running engines**; settings changes mark the overview stale and re-run on next activation.
 - **Aggregation semantics (must be shown in the info modal):**
@@ -45,7 +45,7 @@ One screen answering "ภาพรวมพอร์ตทุก market เป�
 
 ### 97A — Overview module (`frontend-ui`)
 - **New file:** `public/js/overview.js` (run-all orchestration, aggregation math, render). Reuse: `state.js` (loadSim/defaults/sanitize), `db.js` (CSV + engine), `risk.js` (stats), `charts.js` (ECharts theme helpers), `main.js` ctx (i18n `t`, `decodeTokens`, money formatters, FX).
-- **Acceptance:** with default settings, per-market numbers shown in Overview equal the numbers on each market's Rebalance tab (same query, same engine); totals equal the sum of converted per-market finals; empty-basket market excluded with hint; superseded runs never paint (guard tested by rapid tab/FX switching).
+- **Acceptance:** with default settings, per-market numbers shown in Overview equal the numbers on each market's Rebalance tab (same query, same engine); totals equal the sum of converted per-market finals; superseded runs never paint (guard tested by rapid tab/FX switching).
 
 ### 97B — Tab + layout integration (`frontend-ui`)
 - **Files:** `public/index.html` (tab button + `#overview-view` section), `public/js/main.js` (tab switch wiring, ctx passing, staleness flag on settings/FX/currency changes), `public/js/controls.js` only if the market jump needs a helper.
@@ -53,12 +53,12 @@ One screen answering "ภาพรวมพอร์ตทุก market เป�
 
 ### 97C — i18n + info modal
 - **Files:** `public/i18n/{en,th}.json`, info-modal content via the existing shared modal pattern (Phase 45).
-- **Keys:** `tab.overview`, `overview.*` (KPI labels, overlap-window explanation, empty-basket hint, table headers, donut/legend labels). 1:1 en/th; gate must pass.
+- **Keys:** `tab.overview`, `overview.*` (KPI labels, overlap-window explanation, table headers, donut/legend labels). 1:1 en/th; gate must pass.
 
 ### 97D — Docs, gates, verification, commit
 - **Docs:** CHANGELOG new Phase row; SPEC (UI section: Overview tab + aggregation semantics); SKILL (module map); READMEs if they enumerate tabs.
 - **Gates:** `node --check` all public JS; `check-ui-i18n.py` → ALL UI & I18N CHECKS PASSED; `verify-sqlite-to-wasm.py` → ALL PASSED (untouched).
-- **Browser:** hard-reload at `http://127.0.0.1:8787/`, desktop + 375px: all-three-market aggregate, one-empty-basket case, FX edit + currency switch live-refresh, theme switch (light + dark, e.g. emerald), offline mode.
+- **Browser:** hard-reload at `http://127.0.0.1:8787/`, desktop + 375px: all-three-market aggregate, FX edit + currency switch live-refresh, theme switch (light + dark, e.g. emerald), offline mode.
 - **Commit:** `feat(rebalance): portfolio overview tab (frontend-only)`.
 
 ## Risks & Mitigations

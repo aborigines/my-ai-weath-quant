@@ -400,6 +400,7 @@ function wireOnce() {
         if (code && Number.isFinite(v) && v > 0) map[code] = v;
       });
       saveHoldings(market.id, map);
+      if (typeof deps.refreshHoldings === 'function') deps.refreshHoldings();
       const box = document.getElementById('rq-tickets-table');
       if (box) box.innerHTML = ticketsHtml(ticketRows(baseCtx()), baseCtx());
     }, 300);

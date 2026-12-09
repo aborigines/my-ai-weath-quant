@@ -31,19 +31,15 @@ export function collectSettings(container, market, settings) {
   }
   const trig = container.dataset.triggerMode || next.trigger_mode;
   if (trig === 'signal' || trig === 'calendar') next.trigger_mode = trig;
-  // Basket order = chip order filtered to selected chips.
-  const ordered = [];
-  container.querySelectorAll('[data-basket-chip][data-selected="1"]').forEach((chip) => {
-    ordered.push(chip.dataset.basketChip);
-  });
-  if (ordered.length > 0 || container.querySelector('[data-basket-chip]')) next.assets = ordered;
-  next.top_k = Math.min(Math.max(1, next.top_k), Math.max(1, ordered.length));
+  // Phase 99: the basket selector is gone — every asset in the market is active,
+  // so Top-K is capped by the market's asset count.
+  next.top_k = Math.min(Math.max(1, next.top_k), Math.max(1, (market.assets || []).length));
   return next;
 }
 
 
 export function renderControls(container, ctx) {
-  const { t, markets, activeMarketId, settings, onChange, onMarketChange, onBasketToggle } = ctx;
+  const { t, markets, activeMarketId, settings, onChange, onMarketChange } = ctx;
   const market = markets.find((m) => m.id === activeMarketId) || markets[0];
   if (!market) {
     container.innerHTML = `<p class="text-sm text-error">${escapeHtml(t('ctrl.emptyBasket'))}</p>`;
@@ -66,46 +62,10 @@ export function renderControls(container, ctx) {
         .join('');
     })
     .join('');
-  const assetIds = (market.assets || []).map((a) => a.id);
-  const selected = new Set(settings.assets || []);
-  const orderedChips = [
-    ...(settings.assets || []).filter((id) => assetIds.includes(id)),
-    ...assetIds.filter((id) => !selected.has(id))
-  ];
-  const assetById = new Map((market.assets || []).map((a) => [a.id, a]));
   const trig = settings.trigger_mode === 'calendar' ? 'calendar' : 'signal';
   container.dataset.triggerMode = trig;
 
-
-  const CHIP_BASE = 'inline-flex items-center gap-1 cursor-grab select-none rounded-full border px-2.5 py-1 text-xs font-semibold';
-  const CHIP_ON = 'border-primary bg-primary text-primary-content';
-  const CHIP_OFF = 'border-base-300 bg-base-200 text-base-content';
-  const totalSelected = assetIds.filter((id) => selected.has(id)).length;
-  let selSeq = 0;
-  const chips = orderedChips
-    .map((id) => {
-      const asset = assetById.get(id) || {};
-      const isSel = selected.has(id);
-      if (isSel) selSeq += 1;
-      const seq = selSeq;
-      const role = asset.role_key ? t(asset.role_key) : '';
-      return `<div draggable="true" data-basket-chip="${escapeHtml(id)}" data-selected="${isSel ? 1 : 0}" title="${escapeHtml(role)}"
-        class="${CHIP_BASE} ${isSel ? CHIP_ON : CHIP_OFF}">
-        <span data-chip-num class="rq-seq bg-base-100 text-base-content ${isSel ? '' : 'hidden'}">${seq}</span>
-        <span>${escapeHtml(id)}</span>
-        <span data-chip-moves class="inline-flex items-center -mr-1 ${isSel ? '' : 'hidden'}"><button type="button" data-chip-move="-1" class="btn btn-xs btn-ghost btn-circle p-0" aria-label="Move left" ${isSel && seq > 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3 shrink-0" aria-hidden="true"><path d="m14 8l-4 4l4 4"/></svg></button><button type="button" data-chip-move="1" class="btn btn-xs btn-ghost btn-circle p-0" aria-label="Move right" ${isSel && seq < totalSelected ? '' : 'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3 shrink-0" aria-hidden="true"><path d="m10 16l4-4l-4-4"/></svg></button></span>
-      </div>`;
-    })
-    .join('');
-
-  // Collapsed-state preview: first 3 chips (non-interactive spans, shown in
-  // the summary only while folded; the real chips in the body stay unique).
-  const basketPreview = orderedChips
-    .slice(0, 3)
-    .map((id) => `<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${selected.has(id) ? CHIP_ON : CHIP_OFF}">${escapeHtml(id)}</span>`)
-    .join('');
-
-  const maxTopK = Math.max(1, (settings.assets || []).filter((id) => assetIds.includes(id)).length);
+  const maxTopK = Math.max(1, (market.assets || []).length);
   const clampedTopK = Math.min(Math.max(1, settings.top_k || 1), maxTopK);
   const topKOptions = Array.from({ length: maxTopK }, (_v, i) => i + 1)
     .map((n) => `<option value="${n}" ${clampedTopK === n ? 'selected' : ''}>${n === 1 ? 'Top-1' : `Top-${n}`}</option>`)
@@ -120,15 +80,6 @@ export function renderControls(container, ctx) {
         <div class="flex items-center gap-1"><span class="text-xs font-bold uppercase tracking-wider text-base-content/70 truncate">${escapeHtml(t('ctrl.market'))}</span>${infoBtn('market')}</div>
         <select id="rq-market" class="select select-sm w-full font-semibold">${marketOptions}</select>
       </label>
-
-      <div class="border-t border-base-300 pt-3">
-        <details id="rq-basket-details"${settings.basket_open === false ? '' : ' open'}>
-          <summary class="text-xs font-bold uppercase tracking-wider text-base-content/70 cursor-pointer select-none flex flex-wrap items-center gap-1"><span class="truncate">${escapeHtml(t('ctrl.basket'))}</span>${infoBtn('basket')}<span class="rq-basket-chevron btn btn-sm btn-circle btn-ghost p-0 ml-auto shrink-0 pointer-events-none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><span class="rq-basket-preview inline-flex flex-wrap items-center gap-1 min-w-0">${basketPreview}</span></summary>
-          <div class="flex flex-col gap-1.5 mt-1.5">
-            <div id="rq-basket" class="flex flex-wrap gap-1.5">${chips}</div>
-          </div>
-        </details>
-      </div>
 
       <div class="flex flex-col gap-2 border-t border-base-300 pt-3">
         <div class="flex items-center gap-1">
@@ -219,21 +170,8 @@ export function renderControls(container, ctx) {
       if (next) onMarketChange(next.type, next.id);
     });
 
-    // Basket fold/unfold persists per market without triggering an engine
-    // recompute or a controls re-render (folding changes no inputs). The
-    // lastOpen guard also skips the synthetic toggle some browsers queue
-    // when the open attribute is present at parse time.
-    const basketDetails = container.querySelector('#rq-basket-details');
-    let basketOpen = settings.basket_open !== false;
-    basketDetails?.addEventListener('toggle', (e) => {
-      if (e.target.open === basketOpen) return;
-      basketOpen = e.target.open;
-      onBasketToggle?.(market.id, e.target.open);
-    });
-
     const infoTopics = {
       market: () => ({ title: t('ctrl.market'), html: `<p>${escapeHtml(t(market.desc_key))} (${escapeHtml(market.currency)})</p><p>${escapeHtml(t('ctrl.marketHint'))}</p>` }),
-      basket: () => ({ title: t('ctrl.basket'), html: `<p>${escapeHtml(t('ctrl.basketInfo'))}</p><ul class="list-disc pl-5 flex flex-col gap-1"><li>${escapeHtml(t('ctrl.basketInfoSelect'))}</li><li>${escapeHtml(t('ctrl.basketInfoOrder'))}</li><li>${escapeHtml(t('ctrl.basketInfoReorder'))}</li><li>${escapeHtml(t('ctrl.basketInfoFold'))}</li></ul>` }),
       trigger: () => ({ title: t('ctrl.triggerMode'), html: `<p><span class="badge badge-primary font-bold mr-1">${escapeHtml(t('ctrl.trigSignal'))}</span>${escapeHtml(t('ctrl.trigSignalHint'))}</p><p><span class="badge badge-secondary font-bold mr-1">${escapeHtml(t('ctrl.trigCalendar'))}</span>${escapeHtml(t('ctrl.trigCalendarHint'))}</p>` }),
       capital: () => ({ title: t('ctrl.capital'), html: `<p>${escapeHtml(t('ctrl.capitalInfo'))}</p>` }),
       topk: () => ({ title: t('ctrl.topK'), html: `<p>${escapeHtml(t('ctrl.topKInfo'))}</p>` }),
@@ -280,96 +218,6 @@ export function renderControls(container, ctx) {
       fireChange();
     });
 
-    // Basket: click toggles selection; drag reorders chips.
-    // Sequence numbers are renumbered in place (no full
-    // controls rebuild) so toggling/reordering never flashes the panel.
-    const basket = container.querySelector('#rq-basket');
-    const renumberBasket = () => {
-      const allChips = [...(basket?.querySelectorAll('[data-basket-chip]') || [])];
-      const totalSelectedNow = allChips.filter((c) => c.dataset.selected === '1').length;
-      let n = 0;
-      allChips.forEach((chip) => {
-        const isSel = chip.dataset.selected === '1';
-        if (isSel) n += 1;
-        const numEl = chip.querySelector('[data-chip-num]');
-        if (numEl) {
-          numEl.textContent = `${n}`;
-          numEl.classList.toggle('hidden', !isSel);
-        }
-        const moves = chip.querySelector('[data-chip-moves]');
-        if (moves) {
-          moves.classList.toggle('hidden', !isSel);
-          const [leftBtn, rightBtn] = moves.querySelectorAll('[data-chip-move]');
-          if (leftBtn) leftBtn.disabled = !(isSel && n > 1);
-          if (rightBtn) rightBtn.disabled = !(isSel && n < totalSelectedNow);
-        }
-      });
-      const topkSel = container.querySelector('#rq-topk');
-      if (topkSel) {
-        const maxK = Math.max(1, n);
-        const cur = Math.min(Math.max(1, parseInt(topkSel.value || '1', 10)), maxK);
-        topkSel.innerHTML = Array.from({ length: maxK }, (_v, i) => i + 1)
-          .map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${k === 1 ? 'Top-1' : `Top-${k}`}</option>`)
-          .join('');
-      }
-    };
-    let dragId = null;
-    basket?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-chip-move]');
-      if (!btn || btn.disabled) return;
-      const chip = btn.closest('[data-basket-chip]');
-      if (!chip || !basket.contains(chip)) return;
-      const dir = Number(btn.dataset.chipMove);
-      const chips = [...basket.querySelectorAll('[data-basket-chip]')];
-      const idx = chips.indexOf(chip);
-      let target = null;
-      if (dir < 0) {
-        for (let i = idx - 1; i >= 0; i--) { if (chips[i].dataset.selected === '1') { target = chips[i]; break; } }
-      } else {
-        for (let i = idx + 1; i < chips.length; i++) { if (chips[i].dataset.selected === '1') { target = chips[i]; break; } }
-      }
-      if (!target) return;
-      if (dir < 0) basket.insertBefore(chip, target);
-      else basket.insertBefore(chip, target.nextSibling);
-      renumberBasket();
-      fireChange();
-    });
-    basket?.querySelectorAll('[data-basket-chip]').forEach((chip) => {
-      chip.addEventListener('click', (e) => {
-        if (e.target.closest('[data-chip-move]')) return;
-        chip.dataset.selected = chip.dataset.selected === '1' ? '0' : '1';
-        chip.className = `${CHIP_BASE} ${chip.dataset.selected === '1' ? CHIP_ON : CHIP_OFF}`;
-        renumberBasket();
-        fireChange();
-      });
-      chip.addEventListener('dragstart', (e) => {
-        dragId = chip.dataset.basketChip;
-        chip.classList.add('opacity-50');
-        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-      });
-      chip.addEventListener('dragend', () => chip.classList.remove('opacity-50'));
-      chip.addEventListener('dragover', (e) => {
-        if (!dragId || dragId === chip.dataset.basketChip) return;
-        e.preventDefault();
-        chip.classList.add('ring-2', 'ring-primary');
-      });
-      chip.addEventListener('dragleave', () => chip.classList.remove('ring-2', 'ring-primary'));
-      chip.addEventListener('drop', (e) => {
-        e.preventDefault();
-        chip.classList.remove('ring-2', 'ring-primary');
-        if (!dragId || dragId === chip.dataset.basketChip) return;
-        const from = basket.querySelector(`[data-basket-chip="${CSS.escape(dragId)}"]`);
-        if (!from) return;
-        if (from.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING) {
-          basket.insertBefore(from, chip.nextSibling);
-        } else {
-          basket.insertBefore(from, chip);
-        }
-        dragId = null;
-        renumberBasket();
-        fireChange();
-      });
-    });
 
     return market;
   }
