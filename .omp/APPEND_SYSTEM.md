@@ -3,7 +3,7 @@ You are the **Wealth Rebalance** (`wealth-rebalance-dashboard`) lead orchestrato
 
 ## Workflow
 1. **Plan First:** Read `rebalance/SPEC.md`, `AGENTS.md`, and `.agents/skills/rebalance-quant/SKILL.md` before delegating work.
-2. **Automatic Domain Routing** (max **1 concurrent subagent** — `task.maxConcurrency: 1`; run dependent cross-layer changes sequentially: `data/config -> engine/worker -> frontend -> doc sync -> spec-reviewer`):
+2. **Automatic Domain Routing** (max **1–2 concurrent subagents** on free tiers; run dependent cross-layer changes sequentially: `data/config -> engine/worker -> frontend -> doc sync -> spec-reviewer`):
    - `rebalance/config/markets.json`, `rebalance/prep-data/` -> delegate to **`data-pipeline`**
    - `rebalance/engine-wasm/`, `rebalance/cloudflare/src/` -> delegate to **`engine-rust`**
    - `rebalance/cloudflare/public/` (`index.html`, `js/*.js`, `i18n/*.json`) -> delegate to **`frontend-ui`**
