@@ -10,9 +10,9 @@
 |---|---|---|
 | Phase 96 — Manual-Sync Signal Snapshots + Banner | **SELECTED** (approved direction, pending execution) | Full plan: [`PLAN.md`](./PLAN.md) (Revision 2, 2026-12-10). Cron design rejected for security/policy reasons — never re-propose worker cron or automatic R2 writes. |
 | Portfolio Overview tab (cross-market aggregate) | **SELECTED** (Phase 97 candidate, draft ready) | Full draft: [`PLAN-portfolio-overview.md`](./PLAN-portfolio-overview.md). Frontend-only; independent of 96 (before or after). Aggregation semantics (overlap-window daily grid, render-time FX) are settled in the draft. |
-| Signal history / alert inbox | **UNPLANNED** | Natural extension of 96: keep `signals/history/` snapshots + a panel of past set-changes. Read-only; uploads ride the same manual `-Upload` gate. Revisit only after 96 ships. |
+| Signal history / alert inbox | **REJECTED** | Cut by user decision 2026-12-10 (grooming follow-up). Do not re-propose. The Phase 95 local baseline + Phase 96 server banner are the accepted alerting scope. |
 | Production cutover (R2 enable → upload → deploy) | **GATED** | Not a code phase. Prerequisites: user enables R2 in Cloudflare Dashboard (currently `403 code 10042`), then explicitly approves `-Upload` + `wrangler deploy` in-conversation. Sequence: after 96 verification. |
-| PWA / offline-installable app | **UNPLANNED** | Service-worker cache of shell + last `quant.sqlite`. Caveats recorded: keep SRI integrity intact, never cache `/api/live` (`no-store`), auth cookies must not be cached. Medium effort; no urgency. |
+| PWA / offline-installable app | **REJECTED** | Cut by user decision 2026-12-10 (grooming follow-up). Do not re-propose. The SPA stays an ordinary web app; offline data needs are served by the existing Offline mode + cached `quant.sqlite`. |
 | Additional locales (ja/zh/…) | **UNPLANNED** | i18n framework already supports it; work = translation JSON + 1:1 key gate. Low risk, requires accurate financial terminology per locale (GEMINI.md rules apply to Thai). |
 | Web Push / email / SMS alerts | **REJECTED** | Cut twice (96 scope, grooming). Requires server-side subscription storage = automatic writes → conflicts with the manual-only R2 policy. Do not re-propose unless the user explicitly changes that policy. |
 
@@ -20,5 +20,5 @@
 
 1. Execute **Phase 96** (`PLAN.md`) first — local-only, all gates.
 2. **Portfolio Overview** can slot before or after 96 (different files, no overlap); it is the next selected feature.
-3. Unplanned items are picked up only when the user asks for a new phase — propose from this table, not from scratch.
+3. The only remaining UNPLANNED item is **additional locales**; it is picked up only when the user asks for a new phase — propose from this table, not from scratch.
 4. Any new idea that implies automatic R2 writes, worker cron, or server-side compute is **out by default** under the standing policy.
