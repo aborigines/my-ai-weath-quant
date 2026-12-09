@@ -355,6 +355,8 @@ function flashButton(btn, text) {
   btn.classList.add('btn-success', 'text-success-content');
   setTimeout(() => {
     btn.classList.remove('btn-success', 'text-success-content');
+    // Restore the original label unless the host re-rendered meanwhile.
+    if (prev && btn.textContent === text) btn.textContent = prev;
   }, 1200);
 }
 
