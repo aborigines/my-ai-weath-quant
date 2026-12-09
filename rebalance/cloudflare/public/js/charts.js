@@ -150,15 +150,21 @@ export function renderResults(container, response, ctx) {
       for (const pt of response.curve) {
         const lbl = pt.label || '';
         while (j + 1 < series.length && series[j + 1][0] <= lbl) j++;
-        rawPrices.push(series[j][0] > lbl ? series[0][1] : series[j][1]);
+        // No price at/before this date => the fund did not exist yet: leave a
+        // gap instead of padding with its first price (a flat 4-year line for a
+        // 2025/2026 Talis NAV looked like a broken series).
+        rawPrices.push(series[j][0] > lbl ? null : series[j][1]);
       }
-      const p0 = rawPrices[0];
-      if (p0 > 0) {
+      const firstIdx = rawPrices.findIndex((p) => p != null && p > 0);
+      if (firstIdx >= 0) {
+        const p0 = rawPrices[firstIdx];
+        const lastPrice = [...rawPrices].reverse().find((p) => p != null && p > 0) ?? p0;
         const baseEq = response.curve[0].strategy > 0 ? response.curve[0].strategy : 1;
         lead = {
           label: leadAssetId,
-          values: rawPrices.map((p) => baseEq * (p / p0)),
-          retPct: (rawPrices[rawPrices.length - 1] / p0 - 1) * 100
+          values: rawPrices.map((p) => (p == null ? null : baseEq * (p / p0))),
+          retPct: (lastPrice / p0 - 1) * 100,
+          startDate: response.curve[firstIdx]?.label || ''
         };
       }
     }
@@ -166,7 +172,7 @@ export function renderResults(container, response, ctx) {
   const legendHtml = (leadVisible) => `
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>${escapeHtml(t('chart.strategy'))}</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-base-content/45 inline-block"></span>${escapeHtml(t('chart.benchmark'))}</span>
-        ${leadVisible && lead ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-warning inline-block"></span>#1 ${escapeHtml(lead.label)} (${fmtPct(lead.retPct)})</span>` : ''}
+        ${leadVisible && lead ? `<span class="inline-flex items-center gap-1.5 break-words"><span class="w-2.5 h-2.5 rounded-full bg-warning inline-block"></span>#1 ${escapeHtml(lead.label)} (<span class="mono-num">${fmtPct(lead.retPct)}</span>${lead.startDate ? ' · ' + escapeHtml(t('chart.leadFrom', { date: lead.startDate })) : ''})</span>` : ''}
         ${showInvested ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>${escapeHtml(t('chart.invested'))}</span>` : ''}`;
 
   container.innerHTML = `

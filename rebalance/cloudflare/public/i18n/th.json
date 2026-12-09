@@ -74,6 +74,7 @@
   "chart.benchmark": "มาตรฐาน",
   "chart.invested": "เงินที่ลงทุน",
   "chart.leadToggle": "แสดงสินทรัพย์นำ",
+  "chart.leadFrom": "ตั้งแต่ {date}",
   "monthly.transfer": "การโอนย้าย (จาก → ไป)",
   "monthly.start": "เริ่มต้น",
   "search.title": "ค้นหา SQLite",

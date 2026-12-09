@@ -103,7 +103,7 @@
 - **Results Panel (keep mounted on recompute/empty basket — zero flicker):**
   - **Decision Hero Card:** `border-l-4` Bull/Bear accent, solid badges, action headline, target allocations (cash card label is `Cash`).
   - **Spot KPIs:** Final Equity shows opposite-currency FX equivalent; `Switches / Fees`; `.mono-num` on all numbers.
-  - **Equity Curve:** Apache ECharts with `#1` lead-asset overlay, themed live from DaisyUI `--color-*` tokens.
+  - **Equity Curve:** Apache ECharts with `#1` lead-asset overlay, themed live from DaisyUI `--color-*` tokens. The overlay is rebased to the strategy's first value at the lead fund's **first available price** and stays a gap before it (no padding with the first price), with the legend showing `from <date>` — 2025/2026 official-NAV funds would otherwise draw a misleading multi-year flat line. The benchmark anchors at the same first-priced date (pre-anchor it rides the invested line, mirroring `eval_buy_hold`).
   - **Paired 2-Column Tables (`.rq-scroll5` 5-row sticky-header viewports):**
     - Row 1: **Momentum Scores** (`By Score` / `By Basket`) | **Benchmark Comparison**
     - Row 2: **Year-by-Year Returns** | **Monthly Rotation Timeline** (`Start <capital>` oldest row, newest-first, `From → To` transfers + MoM %)

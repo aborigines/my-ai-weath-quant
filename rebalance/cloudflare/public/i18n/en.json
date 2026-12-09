@@ -74,6 +74,7 @@
   "chart.benchmark": "Benchmark",
   "chart.invested": "Invested",
   "chart.leadToggle": "Lead Asset Overlay",
+  "chart.leadFrom": "from {date}",
   "monthly.transfer": "Transfer (From → To)",
   "monthly.start": "Start",
   "search.title": "SQLite Search",
