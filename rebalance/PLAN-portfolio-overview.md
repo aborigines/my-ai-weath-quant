@@ -1,4 +1,4 @@
-# Wealth Rebalance — Plan: Phase 98 Candidate (Portfolio Overview, Frontend-Only)
+# Wealth Rebalance — Plan: Phase 99 Candidate (Portfolio Overview, Frontend-Only)
 
 > **Status:** SELECTED in the 2026-12-10 grooming (see [`PLAN-backlog.md`](./PLAN-backlog.md)) — plan drafted, awaiting an execution slot. Independent of Phase 96 (`PLAN.md`); can run before or after it.  
 > **Target App:** `rebalance/` (`wealth-rebalance-dashboard`)  

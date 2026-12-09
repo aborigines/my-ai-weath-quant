@@ -41,7 +41,7 @@ rebalance/config/markets.json (Single Source of Truth)
 ```powershell
 cd rebalance
 
-# 1) Sync Yahoo/Binance bars + official Talis NAV into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
+# 1) Sync Yahoo/Binance bars + official fund NAV into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
 #    Also recomputes local signal snapshots (prep-data/data/signals/) on every sync
 .\prep-data\sync-r2.ps1
 

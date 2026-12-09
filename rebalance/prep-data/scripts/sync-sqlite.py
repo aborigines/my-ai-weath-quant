@@ -2,10 +2,11 @@
 """Build the Rebalance Quant v2 data lake (``quant.sqlite``, schema v2).
 
 Reads ``config/markets.json``, downloads/caches Yahoo Finance daily bars,
-official Talis NAV history (assets carrying ``talis_code``, since inception)
-and Binance 4h klines under ``prep-data/data/`` (Hive-style monthly CSV layout,
-one copy per ticker), then rebuilds ``prep-data/data/quant.sqlite`` with
-deduplicated ``daily_bars`` (no ``lake`` column) and ``schema_version = "2"``.
+official Thai fund NAV history (assets carrying ``nav_source``/``nav_code``:
+``talis``, ``ktam``, ``scbam``, ``oneam``) and Binance 4h klines under
+``prep-data/data/`` (Hive-style monthly CSV layout, one copy per ticker), then
+rebuilds ``prep-data/data/quant.sqlite`` with deduplicated ``daily_bars``
+(no ``lake`` column) and ``schema_version = "2"``.
 
 Zero third-party dependencies (Python standard library only).
 """
@@ -17,6 +18,7 @@ import csv
 import datetime as dt
 import io
 import json
+import math
 import re
 import sqlite3
 import sys
@@ -28,6 +30,12 @@ import zipfile
 from pathlib import Path
 
 USER_AGENT = "Mozilla/5.0 (compatible; RebalanceQuant/2.0)"
+# Fund-manager sites intermittently reject the plain bot UA / bare requests.
+BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+BROWSER_ACCEPT = "application/json, text/html;q=0.9, */*;q=0.8"
 
 YAHOO_CHART_URL = (
     "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -46,6 +54,18 @@ TALIS_NAV_TABLE_URL = (
     "https://nav.talisam.co.th/index_NAV_Sum_Table.jsp"
     "?p_fund_code={code}&p_lang=TH&start_fund=start_fund"
 )
+# Phase 98: remaining Thai fund managers (see PLAN-thai-nav.md).
+# KTAM: HTML page with an inline ``const navDataAll = [["YYYY-MM-DD", nav, ...]]``.
+KTAM_NAV_PAGE_URL = "https://www.ktam.co.th/page/th/nav-list-table/fifetf-fund-information/{code}"
+# SCBAM: JSON ``[{"AsOfDate": "/Date(<ms>)/", "NAV_U": <float>}, ...]``; the ms
+# value is Bangkok midnight, so the date must be read in +07:00 (not UTC).
+SCBAM_NAV_JSON_URL = "https://www.scbam.com/funddata/navinc/NAVINC_{code}.json"
+# ONEAM: POST JSON API, ~4-month rolling window only (no inception history).
+ONEAM_NAV_HISTORY_URL = "https://api.one-asset.com/api/Fund/GetNAVHistory"
+
+BANGKOK_TZ = dt.timezone(dt.timedelta(hours=7))
+NAV_SOURCES = ("talis", "ktam", "scbam", "oneam")
+SCBAM_RETRY_PAUSE_SEC = 2.0
 
 DAILY_START = dt.date(2021, 1, 1)
 DAILY_OVERLAP_DAYS = 7
@@ -98,8 +118,26 @@ class FetchError(RuntimeError):
 # ---------------------------------------------------------------------------
 # Small helpers
 # ---------------------------------------------------------------------------
-def http_get(url: str, timeout: int = 30) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+def http_get(url: str, timeout: int = 30, headers: dict[str, str] | None = None) -> bytes:
+    merged = {"User-Agent": USER_AGENT}
+    if headers:
+        merged.update(headers)
+    request = urllib.request.Request(url, headers=merged)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+def http_post_json(
+    url: str,
+    payload: dict,
+    timeout: int = 30,
+    headers: dict[str, str] | None = None,
+) -> bytes:
+    merged = {"User-Agent": USER_AGENT, "Content-Type": "application/json"}
+    if headers:
+        merged.update(headers)
+    body = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(url, data=body, headers=merged, method="POST")
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
 
@@ -148,18 +186,19 @@ def load_config(path: Path) -> dict:
 def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
     """Return the sorted union of (daily Yahoo symbols, crypto Binance symbols).
 
-    Talis-sourced assets (``talis_code``) are fetched from nav.talisam.co.th by
-    ``collect_talis``/``sync_daily`` instead, so they are excluded here. Core
-    alignment symbols stay in the Yahoo union even when no asset proxies them
-    anymore (the engine requires them for date alignment).
+    Official-NAV assets (any entry carrying ``nav_source``) are fetched from
+    their manager's NAV feed by ``collect_nav_assets``/``fetch_nav`` instead, so
+    they are excluded here. Core alignment symbols stay in the Yahoo union even
+    when no asset proxies them anymore (the engine requires them for date
+    alignment).
     """
     daily: set[str] = set()
     for market in config.get("daily_markets") or []:
         for asset in market.get("assets") or []:
             if asset.get("fixed_yield_yr") is not None:
                 continue  # synthetic fixed-yield asset: generated in-engine, not fetched
-            if asset.get("talis_code"):
-                continue  # official Talis NAV source (Phase 97)
+            if asset.get("nav_source"):
+                continue  # official NAV source (Phase 97/98)
             symbol = asset.get("data_symbol")
             if symbol:
                 daily.add(str(symbol))
@@ -173,7 +212,7 @@ def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
             if market.get(key):
                 daily.add(str(market[key]))
         for cash in market.get("cash_options") or []:
-            if cash.get("talis_code"):
+            if cash.get("nav_source"):
                 continue
             symbol = cash.get("data_symbol")
             if symbol:
@@ -192,15 +231,29 @@ def collect_symbols(config: dict) -> tuple[list[str], list[str]]:
     return sorted(daily), sorted(crypto)
 
 
-def collect_talis(config: dict) -> list[tuple[str, str]]:
-    """Return (symbol id, Talis fund code) pairs for official-NAV assets/cash."""
-    pairs: list[tuple[str, str]] = []
+def collect_nav_assets(config: dict) -> list[tuple[str, str, str]]:
+    """Return sorted (symbol id, nav_source, nav_code) triples for official-NAV entries."""
+    triples: list[tuple[str, str, str]] = []
     for market in config.get("daily_markets") or []:
         for entry in (market.get("assets") or []) + (market.get("cash_options") or []):
-            code = entry.get("talis_code")
-            if code and entry.get("id"):
-                pairs.append((str(entry["id"]), str(code)))
-    return sorted(pairs)
+            source = entry.get("nav_source")
+            if not source:
+                continue
+            if source not in NAV_SOURCES:
+                raise SystemExit(
+                    f"[error] entry {entry.get('id')!r}: unknown nav_source {source!r} "
+                    f"(expected one of {', '.join(NAV_SOURCES)})"
+                )
+            code = entry.get("nav_code")
+            if not code:
+                raise SystemExit(
+                    f"[error] entry {entry.get('id')!r}: nav_source without nav_code in config"
+                )
+            symbol = entry.get("data_symbol") or entry.get("id")
+            if not symbol:
+                raise SystemExit(f"[error] NAV entry {code!r}: no data_symbol/id in config")
+            triples.append((str(symbol), str(source), str(code)))
+    return sorted(triples)
 
 
 # ---------------------------------------------------------------------------
@@ -276,19 +329,6 @@ def load_crypto_cache(cache_root: Path) -> dict[str, dict[int, tuple]]:
                 row = crypto_row(values)
                 cache.setdefault(row[0], {})[row[1]] = row
     return cache
-
-
-def read_daily_month(path: Path, symbol: str) -> dict[str, tuple]:
-    rows: dict[str, tuple] = {}
-    if not path.exists():
-        return rows
-    with path.open("r", encoding="utf-8", newline="") as handle:
-        for values in csv.DictReader(handle):
-            if values["symbol"] != symbol:
-                continue
-            row = daily_row(values)
-            rows[row[1]] = row
-    return rows
 
 
 def read_crypto_month(path: Path, symbol: str) -> dict[int, tuple]:
@@ -393,6 +433,35 @@ def fetch_yahoo_daily(symbol: str, start_date: dt.date) -> dict[str, tuple]:
     return rows
 
 
+def nav_row(symbol: str, date_utc: str, nav: float) -> tuple:
+    """Flat NAV bar: open=high=low=close=adj_close=NAV, volume=0."""
+    return (symbol, date_utc, nav, nav, nav, nav, nav, 0.0)
+
+
+def parse_iso_date(value: object) -> str | None:
+    """Return ``YYYY-MM-DD`` for an ISO-ish date string, else ``None``."""
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", value[:10])
+    if not match:
+        return None
+    try:
+        return dt.date(*(int(part) for part in match.groups())).isoformat()
+    except ValueError:
+        return None
+
+
+def parse_nav(value: object) -> float | None:
+    """Positive finite NAV as float, else ``None`` (skips blanks/zero quotes)."""
+    try:
+        nav = float(str(value).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(nav) or nav <= 0.0:
+        return None
+    return nav
+
+
 def fetch_talis_nav(symbol: str, code: str) -> dict[str, tuple]:
     """Full since-inception official NAV history for one Talis fund (THB).
 
@@ -422,10 +491,188 @@ def fetch_talis_nav(symbol: str, code: str) -> dict[str, tuple]:
             continue
         if not (nav > 0.0 and nav == nav):
             continue
-        rows[date_utc] = (symbol, date_utc, nav, nav, nav, nav, nav, 0.0)
+        rows[date_utc] = nav_row(symbol, date_utc, nav)
     if not rows:
         raise FetchError(f"no NAV rows parsed for fund code {code}")
     return rows
+
+
+def extract_json_array(text: str, marker: str) -> str | None:
+    """Return the JSON array literal following ``marker`` (balanced-bracket scan)."""
+    marker_at = text.find(marker)
+    if marker_at < 0:
+        return None
+    start = text.find("[", marker_at)
+    if start < 0:
+        return None
+    depth = 0
+    in_string = False
+    escaped = False
+    for index in range(start, len(text)):
+        char = text[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+            if depth == 0:
+                return text[start : index + 1]
+    return None
+
+
+def fetch_ktam_nav(symbol: str, code: str) -> dict[str, tuple]:
+    """Full since-inception official NAV history for one KTAM fund (THB).
+
+    The fund page embeds ``const navDataAll = [["YYYY-MM-DD", nav, ...], ...];``
+    where the date is already the (Thai local) NAV date.
+    """
+    url = KTAM_NAV_PAGE_URL.format(code=urllib.parse.quote(str(code), safe=""))
+    try:
+        html = http_get(
+            url,
+            headers={"User-Agent": BROWSER_USER_AGENT, "Accept": BROWSER_ACCEPT},
+        ).decode("utf-8", errors="replace")
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise FetchError(str(exc)) from exc
+
+    literal = extract_json_array(html, "navDataAll")
+    if literal is None:
+        raise FetchError(f"inline navDataAll array not found for KTAM code {code}")
+    try:
+        table = json.loads(literal)
+    except json.JSONDecodeError as exc:
+        raise FetchError(f"unparsable navDataAll array for KTAM code {code}: {exc}") from exc
+    if not isinstance(table, list) or not table:
+        raise FetchError(f"empty navDataAll array for KTAM code {code}")
+
+    rows: dict[str, tuple] = {}
+    for entry in table:
+        if not isinstance(entry, list) or len(entry) < 2:
+            continue
+        date_utc = parse_iso_date(entry[0])
+        nav = parse_nav(entry[1])
+        if date_utc is None or nav is None:
+            continue
+        rows[date_utc] = nav_row(symbol, date_utc, nav)
+    if not rows:
+        raise FetchError(f"no NAV rows parsed for KTAM code {code}")
+    return rows
+
+
+def fetch_scbam_nav(symbol: str, code: str) -> dict[str, tuple]:
+    """Full since-inception official NAV history for one SCBAM fund (THB).
+
+    ``NAVINC_<code>.json`` returns ``[{"AsOfDate": "/Date(<ms>)/", "NAV_U": ...}]``
+    where the epoch ms is *Bangkok midnight*: convert in +07:00 (a UTC conversion
+    shifts every date one day early). The site intermittently answers 406 to bare
+    requests, so retry once after a short pause.
+    """
+    url = SCBAM_NAV_JSON_URL.format(code=urllib.parse.quote(str(code), safe=""))
+    headers = {
+        "User-Agent": BROWSER_USER_AGENT,
+        "Accept": BROWSER_ACCEPT,
+        "Accept-Language": "th-TH,th;q=0.9,en;q=0.8",
+    }
+    raw: bytes | None = None
+    for attempt in (1, 2):
+        try:
+            raw = http_get(url, headers=headers)
+        except urllib.error.HTTPError as exc:
+            if attempt == 1 and exc.code in (406, 429, 503):
+                print(f"[warn] SCBAM {code}: HTTP {exc.code}; retrying once")
+                time.sleep(SCBAM_RETRY_PAUSE_SEC)
+                continue
+            raise FetchError(f"HTTP {exc.code} for {url}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise FetchError(str(exc)) from exc
+        break
+    if raw is None:
+        raise FetchError(f"no NAVINC response for SCBAM code {code}")
+
+    try:
+        payload = json.loads(raw.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        raise FetchError(f"unparsable NAVINC JSON for SCBAM code {code}: {exc}") from exc
+    if not isinstance(payload, list) or not payload:
+        raise FetchError(f"empty NAVINC JSON for SCBAM code {code}")
+
+    rows: dict[str, tuple] = {}
+    for entry in payload:
+        if not isinstance(entry, dict):
+            continue
+        match = re.search(r"/Date\((-?\d+)\)/", str(entry.get("AsOfDate") or ""))
+        if not match:
+            continue
+        moment = dt.datetime.fromtimestamp(int(match.group(1)) / 1000.0, tz=BANGKOK_TZ)
+        date_utc = moment.date().isoformat()
+        nav = parse_nav(entry.get("NAV_U"))
+        if nav is None:
+            continue
+        rows[date_utc] = nav_row(symbol, date_utc, nav)
+    if not rows:
+        raise FetchError(f"no NAV rows parsed for SCBAM code {code}")
+    return rows
+
+
+def fetch_oneam_nav(symbol: str, code: str) -> dict[str, tuple]:
+    """Official NAV history for one ONEAM fund (THB), ~4-month rolling window.
+
+    ``POST /api/Fund/GetNAVHistory {"fundCode": code}`` → ``{"Result": [...]}``;
+    the API ignores date/page filters, so history accumulates forward in our cache.
+    """
+    try:
+        raw = http_post_json(
+            ONEAM_NAV_HISTORY_URL,
+            {"fundCode": str(code)},
+            headers={"Accept": "application/json"},
+        )
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise FetchError(str(exc)) from exc
+
+    try:
+        payload = json.loads(raw.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        raise FetchError(f"unparsable NAV history JSON for ONEAM code {code}: {exc}") from exc
+    result = (payload or {}).get("Result") if isinstance(payload, dict) else None
+    if not isinstance(result, list) or not result:
+        raise FetchError(f"empty NAV history for ONEAM code {code}")
+
+    rows: dict[str, tuple] = {}
+    for entry in result:
+        if not isinstance(entry, dict):
+            continue
+        date_utc = parse_iso_date(entry.get("FundPriceDate"))
+        nav = parse_nav(entry.get("NavPublish"))
+        if date_utc is None or nav is None:
+            continue
+        rows[date_utc] = nav_row(symbol, date_utc, nav)
+    if not rows:
+        raise FetchError(f"no NAV rows parsed for ONEAM code {code}")
+    return rows
+
+
+def fetch_nav(source: str, symbol: str, code: str) -> dict[str, tuple]:
+    """Dispatch an official-NAV fetch to the fund manager's feed."""
+    if source == "talis":
+        return fetch_talis_nav(symbol, code)
+    if source == "ktam":
+        return fetch_ktam_nav(symbol, code)
+    if source == "scbam":
+        return fetch_scbam_nav(symbol, code)
+    if source == "oneam":
+        return fetch_oneam_nav(symbol, code)
+    raise FetchError(
+        f"unknown nav_source {source!r} for {symbol} (expected one of {', '.join(NAV_SOURCES)})"
+    )
 
 
 def sync_daily(
@@ -437,8 +684,10 @@ def sync_daily(
     overlap_days: int = DAILY_OVERLAP_DAYS,
     fetcher=None,
     label: str = "Yahoo",
+    cache: dict[str, dict[str, tuple]] | None = None,
 ) -> None:
-    cache = {} if fresh else load_daily_cache(cache_root)
+    if cache is None:
+        cache = {} if fresh else load_daily_cache(cache_root)
     for symbol in symbols:
         cached = dict(cache.get(symbol) or {})
         if cached:
@@ -741,35 +990,48 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"[error] config not found: {config_path}")
     config = load_config(config_path)
     daily_symbols, crypto_symbols = collect_symbols(config)
-    talis_pairs = collect_talis(config)
-    if not daily_symbols and not crypto_symbols and not talis_pairs:
+    nav_assets = collect_nav_assets(config)
+    if not daily_symbols and not crypto_symbols and not nav_assets:
         raise SystemExit(f"[error] {config_path}: no symbols found in daily_markets/crypto_markets")
 
     print(f"[config] {config_path}")
     print(f"[config] daily ({len(daily_symbols)}): {', '.join(daily_symbols)}")
-    print(f"[config] talis ({len(talis_pairs)}): {', '.join(f'{s}={c}' for s, c in talis_pairs)}")
+    print(
+        f"[config] nav ({len(nav_assets)}): "
+        + ", ".join(f"{s}={src}:{code}" for s, src, code in nav_assets)
+    )
     print(f"[config] crypto ({len(crypto_symbols)}): {', '.join(crypto_symbols)}")
 
     cache_root = args.cache_dir.resolve()
     cache_root.mkdir(parents=True, exist_ok=True)
 
-    sync_daily(cache_root, daily_symbols, args.fresh, args.no_net)
-    if talis_pairs:
-        # Official Talis NAV: one since-inception GET per fund, cached in the
-        # same monthly partitions as the Yahoo bars (symbol = asset id).
-        talis_codes = dict(talis_pairs)
-        sync_daily(
-            cache_root,
-            [symbol for symbol, _code in talis_pairs],
-            args.fresh,
-            args.no_net,
-            fetcher=lambda symbol, _start: fetch_talis_nav(symbol, talis_codes[symbol]),
-            label="Talis",
-        )
+    daily_cache = None if args.fresh else load_daily_cache(cache_root)
+    sync_daily(cache_root, daily_symbols, args.fresh, args.no_net, cache=daily_cache)
+    if nav_assets:
+        # Official NAV: one fetch per fund from its manager's feed, cached in the
+        # same monthly partitions as the Yahoo bars (symbol = asset id). Grouped
+        # by source so each provider gets its own fetch/label.
+        by_source: dict[str, list[tuple[str, str]]] = {}
+        for symbol, source, code in nav_assets:
+            by_source.setdefault(source, []).append((symbol, code))
+        for source in sorted(by_source):
+            pairs = by_source[source]
+            codes = dict(pairs)
+            sync_daily(
+                cache_root,
+                [symbol for symbol, _code in pairs],
+                args.fresh,
+                args.no_net,
+                fetcher=lambda symbol, _start, codes=codes, source=source: fetch_nav(
+                    source, symbol, codes[symbol]
+                ),
+                label=f"NAV/{source}",
+                cache=daily_cache,
+            )
     sync_crypto(cache_root, crypto_symbols, args.fresh, args.no_net)
 
-    # Every cached daily symbol (Yahoo + Talis) must land in daily_bars.
-    daily_symbols = sorted(set(daily_symbols) | {symbol for symbol, _code in talis_pairs})
+    # Every cached daily symbol (Yahoo + official NAV) must land in daily_bars.
+    daily_symbols = sorted(set(daily_symbols) | {symbol for symbol, _source, _code in nav_assets})
 
     meta = build_db(args.out.resolve(), cache_root, daily_symbols, crypto_symbols)
     print_summary(args.out.resolve(), meta)

@@ -98,8 +98,10 @@ export function getDb() {
 }
 
 function sqlInList(symbols) {
+  // Asset ids may contain parentheses (e.g. SCBSEMI(A)); the value is still
+  // single-quoted and escaped below, so keep the allow-list tight otherwise.
   return symbols
-    .filter((s) => /^[A-Za-z0-9.^=_-]+$/.test(s))
+    .filter((s) => /^[A-Za-z0-9.^=_()-]+$/.test(s))
     .map((s) => `'${s.replaceAll("'", "''")}'`)
     .join(',');
 }
