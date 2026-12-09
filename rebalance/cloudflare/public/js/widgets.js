@@ -10,7 +10,7 @@ import {
   downloadCsv, copyText
 } from './export.js';
 import { buildShareUrl, applyShareLink } from './share.js';
-import { loadHoldings, saveHoldings, resolvePrice, computeTickets, ticketsHtml, ticketsText, holdingsInputsHtml } from './tickets.js';
+import { resolvePrice, computeTargets, targetsHtml, targetsText } from './tickets.js';
 import { recordSignal, checkSignal, dismissSignal, bannerHtml, checkServerSignal, dismissServerSignal, serverBannerHtml } from './alerts.js';
 import { runSweep, sweepGrid, heatmapOption } from './sweep.js';
 import { listScenarios, addScenario, removeScenario, scenariosHtml, overlayOption } from './scenarios.js';
@@ -25,7 +25,6 @@ let serverFetchDone = false;   // one best-effort fetch per page load
 let sweepState = null;         // { cells, aborted, grid, running, controller }
 let sweepMetric = 'cagr_pct';
 let compareOpen = false;
-let holdTimer = null;
 
 const esc = (s) => deps.escapeHtml(s);
 
@@ -67,17 +66,14 @@ function actionDecoder() {
   };
 }
 
-function ticketRows(ctx) {
+function targetRows() {
   const response = deps.getResponse();
   const market = deps.getMarket();
   if (!response || !market) return [];
-  const holdings = loadHoldings(market.id);
-  const codes = [...new Set([...(response.targets || []).map((x) => x.code), ...Object.keys(holdings)])];
-  return computeTickets({
+  const codes = (response.targets || []).map((x) => x && x.code).filter(Boolean);
+  return computeTargets({
     response,
     market,
-    settings: deps.getSettings(),
-    holdings,
     priceMap: Object.fromEntries(
       codes.map((c) => [c, resolvePrice(c, response, market)]).filter(([, p]) => Number.isFinite(p))
     )
@@ -107,13 +103,9 @@ function shareExportCard(ctx) {
 
 function ticketsCard(ctx, market, response) {
   if (!response || !market || !response.targets?.length) return '';
-  const holdings = loadHoldings(market.id);
   return `
   <div class="card card-border bg-base-100 shadow-sm p-4">
-    <div class="grid lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] gap-4 items-start">
-      ${holdingsInputsHtml(market, holdings, ctx)}
-      <div id="rq-tickets-table" class="min-w-0">${ticketsHtml(ticketRows(ctx), ctx)}</div>
-    </div>
+    ${targetsHtml(targetRows(), ctx)}
   </div>`;
 }
 
@@ -382,28 +374,8 @@ function wireOnce() {
       removeScenario(market.id, btn.dataset.scenarioDel);
       renderExtras();
     } else if (btn.dataset.ticketCopy) {
-      if (await copyText(ticketsText(ticketRows(ctx), ctx))) flashButton(btn, ctx.t('share.copied'));
+      if (await copyText(targetsText(targetRows(), ctx))) flashButton(btn, ctx.t('share.copied'));
     }
-  });
-
-  extrasHost.addEventListener('input', (e) => {
-    if (!e.target.closest('[data-ticket-holdings]')) return;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      const market = deps.getMarket();
-      const response = deps.getResponse();
-      if (!market || !response) return;
-      const map = {};
-      extrasHost.querySelectorAll('[data-ticket-holdings]').forEach((inp) => {
-        const code = inp.dataset.holdCode;
-        const v = Number(inp.value);
-        if (code && Number.isFinite(v) && v > 0) map[code] = v;
-      });
-      saveHoldings(market.id, map);
-      if (typeof deps.refreshHoldings === 'function') deps.refreshHoldings();
-      const box = document.getElementById('rq-tickets-table');
-      if (box) box.innerHTML = ticketsHtml(ticketRows(baseCtx()), baseCtx());
-    }, 300);
   });
 
   // A closed sweep modal drops the stale controller reference only; results

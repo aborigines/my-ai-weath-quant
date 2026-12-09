@@ -15,15 +15,8 @@ function pctClass(v) {
   return v >= 0 ? 'text-success' : 'text-error';
 }
 
-// Lets the tickets card refresh the chart's Your Holdings line without a full
-// results re-render (which would destroy the units input being edited).
-let holdingsRefresh = null;
-export function refreshHoldings() {
-  holdingsRefresh?.();
-}
-
 export function renderResults(container, response, ctx) {
-  const { t, decodeTokens, fmtMoney, fmtAxis, getPriceSeries, market, triggerMode, dataMode, runMs, periodLabel, settings } = ctx;
+  const { t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
   if (!response) {
     container.innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm text-base-content/70">${escapeHtml(t('data.noData'))}</p></div>`;
     return;
@@ -130,63 +123,9 @@ export function renderResults(container, response, ctx) {
         }).join('')}</tbody>
       </table></div>`;
 
-  const priceWalker = (series) => {
-    if (!Array.isArray(series) || !series.length) return () => null;
-    let j = 0;
-    return (label) => {
-      while (j + 1 < series.length && series[j + 1][0] <= label) j++;
-      return series[j][0] > label ? null : series[j][1];
-    };
-  };
-  const assetById = new Map((market.assets || []).map((a) => [a.id, a]));
-  // Your Holdings: the units entered in the Rebalance Tickets card, valued on
-  // every curve date with the engine's own formula (raw price x FX unless the
-  // series is native x the annual drag), as a backcast of the CURRENT units
-  // (the app does not know when they were bought); a date without a price for a
-  // held fund simply sums the funds that have one.
-  const computeHoldingsLine = () => {
-    // Read the tickets card storage on every paint: a units edit must be picked
-    // up by refreshHoldings() without a full results re-render.
-    const rawHoldings = (() => {
-      try { return JSON.parse(localStorage.getItem(`rq_holdings_${market.id}`) || '{}'); } catch (_) { return {}; }
-    })();
-    const held = Object.entries(rawHoldings || {})
-      .map(([code, units]) => ({ asset: assetById.get(code), units: Number(units) }))
-      .filter((h) => h.asset && Number.isFinite(h.units) && h.units > 0);
-    if (!held.length || !getPriceSeries || !response.curve || response.curve.length < 2) return null;
-    const fxSeries = market.fx_symbol ? getPriceSeries(market.fx_symbol) : null;
-    const fxAt = priceWalker(fxSeries);
-    const started = Date.parse(response.curve[0]?.label || '');
-    const walkers = held.map((h) => ({ ...h, at: priceWalker(getPriceSeries(h.asset.data_symbol || h.asset.id)) }));
-    const values = response.curve.map((pt) => {
-      const label = pt.label || '';
-      let total = 0;
-      let priced = false;
-      for (const h of walkers) {
-        const price = h.at(label);
-        if (price == null || !(price > 0)) continue;
-        const native = h.asset.price_currency
-          && String(h.asset.price_currency).toUpperCase() === String(market.currency || '').toUpperCase();
-        const fx = native || !market.fx_symbol ? 1 : (fxAt(label) ?? 1);
-        const drag = Number.isFinite(h.asset.drag_yr) ? h.asset.drag_yr : (Number(settings?.mgmt_fee_yr ?? market.default_mgmt_fee_yr) || 0);
-        const years = Number.isFinite(started) ? Math.max(0, (Date.parse(label) - started) / (365.25 * 86400000)) : 0;
-        total += h.units * price * fx * Math.pow(1 - Math.min(Math.max(drag, 0), 0.999999), years);
-        priced = true;
-      }
-      return priced ? total : null;
-    });
-    return values.some((v) => v != null) ? { values, funds: walkers.length } : null;
-  };
-  let holdingsLine = computeHoldingsLine();
   const legendHtml = () => `
         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>${escapeHtml(t('chart.strategy'))}</span>
-        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-base-content/45 inline-block"></span>${escapeHtml(t('chart.benchmark'))}</span>
-        ${holdsLegend()}`;
-  function holdsLegend() {
-    return holdingsLine
-      ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-base-content inline-block"></span>${escapeHtml(t('chart.holdings'))}</span>`
-      : '';
-  }
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-base-content/45 inline-block"></span>${escapeHtml(t('chart.benchmark'))}</span>`;
 
   container.innerHTML = `
     <div class="card card-border bg-base-100 shadow-sm p-4 flex flex-col gap-2.5">
@@ -266,10 +205,6 @@ export function renderResults(container, response, ctx) {
 
   const renderChart = () => {
     const el = container.querySelector('#rq-curve');
-    const legendBox = container.querySelector('#rq-legend');
-    // Recompute the holdings line on every paint so units edits refresh it.
-    holdingsLine = computeHoldingsLine();
-    if (legendBox) legendBox.innerHTML = legendHtml();
     if (!el || typeof window.echarts === 'undefined') return;
     let chart = echarts.getInstanceByDom(el);
     if (!chart) chart = echarts.init(el);
@@ -316,10 +251,6 @@ export function renderResults(container, response, ctx) {
       z: 4
     });
     series.push({ name: t('chart.benchmark'), type: 'line', data: response.curve.map((p) => p.benchmark), showSymbol: false, lineStyle: { color: benchColor, width: 1.7, type: [5, 4] }, color: benchColor, z: 2 });
-    if (holdingsLine) {
-      const holdColor = tok('--color-base-content');
-      series.push({ name: t('chart.holdings'), type: 'line', data: holdingsLine.values, showSymbol: false, connectNulls: false, lineStyle: { color: holdColor, width: 2.2 }, color: holdColor, z: 3 });
-    }
     try { chart.setOption({
       animation: false,
       grid: { left: 58, right: 16, top: 14, bottom: 22, containLabel: false },
@@ -327,8 +258,8 @@ export function renderResults(container, response, ctx) {
         trigger: 'axis',
         axisPointer: { type: 'line', lineStyle: { color: pointerColor, width: 1.2, opacity: 0.7 } },
         formatter: (params) => {
-          // Series can carry gaps (a fund before its first NAV, holdings before
-          // the first held fund was priced); skip those instead of printing 0.
+          // Series can carry gaps (the benchmark before its first priced date);
+          // skip those instead of printing 0.
           const list = (Array.isArray(params) ? params : [params]).filter((pr) => {
             const v = Array.isArray(pr.value) ? pr.value[1] : pr.value;
             return v != null;
@@ -372,9 +303,6 @@ export function renderResults(container, response, ctx) {
     el._rqRo.observe(el);
   };
   renderChart();
-  holdingsRefresh = () => {
-    if (container.isConnected) renderChart();
-  };
   const setSort = (mode) => {
     scoreSort = mode;
     const body = container.querySelector('#rq-scores-body');

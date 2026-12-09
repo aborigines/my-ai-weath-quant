@@ -11,7 +11,7 @@ import {
 } from './db.js';
 import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
 import { renderControls } from './controls.js';
-import { renderResults, refreshHoldings } from './charts.js';
+import { renderResults } from './charts.js';
 import { renderSearch } from './search.js';
 import { init as initWidgets, render as renderWidgets, onRunDone as widgetsRunDone, tryApplyShareLink } from './widgets.js';
 
@@ -593,7 +593,6 @@ async function bootstrap() {
 
   initWidgets({
     t, decodeTokens, localeTag, escapeHtml, fmtMoney, fmtAxis,
-    refreshHoldings,
     token: (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
     getPriceSeries, displayCurrency,
     getResponse: () => lastResponse,
