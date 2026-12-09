@@ -30,7 +30,7 @@ rebalance/config/markets.json (Single Source of Truth)
 |---|---|---|
 | `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes, plus the browser-side feature pack: drawdown/risk KPIs, CSV export, share links, rebalance tickets, signal alerts, parameter sweep, scenario compare | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
 | `.agents/skills/` | Agent skill runbook (`rebalance-quant`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
-| `.opencode/agents/` + `.omp/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) for OpenCode and omp | [orchestrator](.opencode/agents/orchestrator.md) |
+| `.opencode/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) for OpenCode | [orchestrator](.opencode/agents/orchestrator.md) |
 | `AGENTS.md` / `GEMINI.md` | Agent ground rules, verification gates, and Thai financial terminology rules | [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md) |
 
 ---
