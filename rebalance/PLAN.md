@@ -4,7 +4,8 @@
 > **Source of truth:** [SPEC.md](./SPEC.md) §1 invariants · the Scope & Decisions below  
 > **Revision 2 (2026-12-10):** replaced the worker-cron design with **manual-sync computation** per user security decision — R2 updates stay 100% manual + gated, the worker gains only a read-only route, and no paid Workers CPU plan is required. Revision 1 (worker cron, approved 2026-12-09) is superseded.  
 > **Boundary:** dashboard + data-pipeline only. **No cron, no `scheduled` handler, no WASM in the worker, no automatic R2 writes.** Engine, config, and parity outputs stay identical. **No Web Push.**  
-> **Local-only (hard rule):** no `wrangler deploy`, no `sync-r2.ps1 -Upload`, no production R2 writes. Verification is `wrangler dev --local` on `http://127.0.0.1:8787/`. Production deploy/upload is **out of scope** until the user explicitly approves it.
+> **Local-only (hard rule):** no `wrangler deploy`, no `sync-r2.ps1 -Upload`, no production R2 writes. Verification is `wrangler dev --local` on `http://127.0.0.1:8787/`. Production deploy/upload is **out of scope** until the user explicitly approves it.  
+> **Groomed decisions & backlog:** [`PLAN-backlog.md`](./PLAN-backlog.md) — settled statuses for all other ideas (do not re-open them).
 
 ## Ready-to-Paste Prompt
 
