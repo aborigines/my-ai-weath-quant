@@ -1,4 +1,6 @@
-// Wealth Rebalance - cookie-backed UI state (rq_v2_sim) and defaults.
+// Wealth Rebalance - localStorage-backed UI state (rq_sim_v3) and defaults.
+// Per-market simulation settings left the cookie jar (4 KB ceiling) in
+// Phase 100.0; `rq_v2_sim` is now a read-once migration source only.
 
 export const THEMES = [
   'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate',
@@ -11,6 +13,10 @@ export const THEMES = [
 
 export const DEFAULT_FX = 33.82;
 const MAX_AGE = 60 * 60 * 24 * 365;
+// Per-market simulation settings live in localStorage (no 4 KB cookie ceiling).
+const SIM_STORAGE_KEY = 'rq_sim_v3';
+// Cookies written before Phase 100.0: read once for migration, then deleted.
+const LEGACY_SIM_COOKIE = 'rq_v2_sim';
 
 export function getCookie(name) {
   const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
@@ -19,6 +25,34 @@ export function getCookie(name) {
 
 export function setCookie(name, value) {
   document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax`;
+}
+
+// localStorage can throw (privacy mode, disabled or full storage): every access
+// is guarded and reports failure through its return value, never an exception.
+function readSimStorage() {
+  try {
+    return localStorage.getItem(SIM_STORAGE_KEY);
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeSimStorage(value) {
+  try {
+    localStorage.setItem(SIM_STORAGE_KEY, value);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function deleteLegacySimCookie() {
+  try {
+    document.cookie = `${LEGACY_SIM_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+  } catch (_) {
+    // Best effort: a surviving cookie only means the (idempotent) migration can
+    // run again, which writes the same settings back to localStorage.
+  }
 }
 
 export function getTheme() {
@@ -120,10 +154,35 @@ export function sanitizeSettings(market, raw) {
   return base;
 }
 
+// Reads the persisted sim JSON: localStorage is authoritative, and the legacy
+// `rq_v2_sim` cookie is read exactly once (migration) or when localStorage is
+// unavailable (restricted mode) so persistence keeps working either way.
+function readRawSim() {
+  const stored = readSimStorage();
+  if (stored) {
+    // Storage is authoritative. Drop a leftover legacy cookie once we have
+    // proven storage is writable (a failing setItem means the cookie may be
+    // the newer copy, so it must survive).
+    if (getCookie(LEGACY_SIM_COOKIE) && writeSimStorage(stored)) deleteLegacySimCookie();
+    return stored;
+  }
+  let legacy = null;
+  try {
+    legacy = getCookie(LEGACY_SIM_COOKIE);
+  } catch (_) {
+    return null;
+  }
+  if (!legacy) return null;
+  // One-time migration: persist to localStorage first, then delete the cookie
+  // so a later boot can never resurrect stale cookie settings.
+  if (writeSimStorage(legacy)) deleteLegacySimCookie();
+  return legacy;
+}
+
 export function loadSim(marketsById) {
   let parsed = EMPTY_SIM;
   try {
-    const raw = getCookie('rq_v2_sim');
+    const raw = readRawSim();
     if (raw) parsed = { ...EMPTY_SIM, ...JSON.parse(raw) };
   } catch (_) {
     parsed = EMPTY_SIM;
@@ -142,10 +201,19 @@ export function loadSim(marketsById) {
 }
 
 export function saveSim(sim) {
+  let json = null;
   try {
-    setCookie('rq_v2_sim', JSON.stringify(sim));
+    json = JSON.stringify(sim);
   } catch (_) {
-    // Cookie quota exceeded: settings simply will not persist.
+    return; // Non-serializable state: nothing to persist, never break the UI.
+  }
+  if (writeSimStorage(json)) return;
+  // localStorage unavailable (privacy mode): fall back to the legacy cookie so
+  // settings still persist; the next boot with working storage migrates it.
+  try {
+    setCookie(LEGACY_SIM_COOKIE, json);
+  } catch (_) {
+    // Cookie quota exceeded too: settings simply will not persist.
   }
 }
 

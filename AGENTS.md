@@ -61,10 +61,11 @@ python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI
   count as hardcoded).
 - Mobile-first: no horizontal page overflow, coarse-pointer targets ≥40px, text ≥12px (badge glyphs exempt),
   nothing hover-only, `grid-cols-2` pairs with no orphan cells, `.mono-num` on every figure.
-- Settings persist in cookie `rq_v2_sim` (JSON, ~1.7 KB with 3 markets; 4 KB cookie ceiling — do not add
-  bulk per-market data without a storage split). Share links carry a fixed key subset (`SETTINGS_KEYS` in
-  `share.js`) in `#s=<base64url>`, applied at boot through `sanitizeSettings`; extend that subset when
-  adding a persisted setting.
+- Per-market simulation settings persist in `localStorage['rq_sim_v3']` (the legacy `rq_v2_sim` cookie is
+  migrated once on boot, then deleted; the cookie is read/written again only when `localStorage` throws).
+  Theme/lang/FX/currency/mode stay in `rq2_*` cookies. Share links carry a fixed key subset
+  (`SETTINGS_KEYS` in `share.js`) in `#s=<base64url>`, applied at boot through `sanitizeSettings`; extend
+  that subset when adding a persisted setting.
 - Renaming an asset `id` needs both `markets.json` copies plus a legacy alias in `sanitizeSettings()`
   (`state.js`), otherwise saved baskets silently drop the asset.
 - Trigger mode: Calendar opens Advanced and Signal folds it, only on an actual switch (`modeChanged`).

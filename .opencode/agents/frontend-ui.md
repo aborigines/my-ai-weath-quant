@@ -25,7 +25,7 @@ You are the Frontend & UX engineer for `rebalance/cloudflare/public/`. Read `reb
 - **State Contracts:**
   - Unified `Rebalance` workspace (no Cash Park dropdown, no Strategy Presets, no Margin/Leverage, no Daily Target, no RMF). Idle slots park in fiat `Cash`.
   - `Calendar` opens Advanced and `Signal-Driven` folds it only on an actual mode switch (`modeChanged`).
-  - Basket `<details>` fold state (`basket_open`, default `true`) persists per market in `rq_v2_sim` via recompute-free `onBasketToggle`.
+  - Basket `<details>` fold state (`basket_open`, default `true`) persists per market in `localStorage['rq_sim_v3']` (migrated once from the legacy `rq_v2_sim` cookie, which is then deleted) via recompute-free `onBasketToggle`.
   - Asset `id` renames must mirror in both `markets.json` copies + legacy alias in `sanitizeSettings()` (`state.js`).
   - Boot `Offline` by default; `/api/live` only on `Online` with graceful fallback.
 
