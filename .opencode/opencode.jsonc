@@ -18,7 +18,8 @@
     "orchestrator": {
       // No pinned model (inherits the active /models selection); failover only.
       "fallback_models": [
-        "alibaba-token-plan/qwen4-max"
+        "alibaba-token-plan/qwen4-max",
+        "alibaba-token-plan/glm-5.4"
       ]
     },
     "data-pipeline": {
