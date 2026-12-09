@@ -5,7 +5,6 @@
   "fallback_models": [
     "alibaba-token-plan/deepseek-v4.1-flash-1017",
     "alibaba-token-plan/glm-5.3",
-    "alibaba-token-plan/qwen4-max",
     "opencode/big-pickle",
     "opencode/deepseek-v4.1-flash-free",
     "opencode/flint-40b-free",

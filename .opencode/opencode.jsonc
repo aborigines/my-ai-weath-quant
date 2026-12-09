@@ -10,12 +10,49 @@
     "subagent_depth": 2
   },
   "agent": {
-    "spec-reviewer": {
-      // Must differ from the agent's pinned model, otherwise the fallback
-      // plugin skips it ("identical to current") and quota errors surface.
+    // Per-agent failover chains. Rule: the alibaba-token-plan equivalent of the
+    // agent's pinned primary model comes FIRST, then the other plan models, then
+    // the free pool. Entries must differ from the pinned model, otherwise the
+    // runtime-fallback plugin skips them ("identical to current").
+    // qwen4-max is reserved for the orchestrator only.
+    "orchestrator": {
+      // No pinned model (inherits the active /models selection); failover only.
+      "fallback_models": [
+        "alibaba-token-plan/qwen4-max"
+      ]
+    },
+    "data-pipeline": {
+      // primary: opencode-go/deepseek-v4.1-flash
       "fallback_models": [
         "alibaba-token-plan/deepseek-v4.1-flash-1017",
         "alibaba-token-plan/glm-5.3",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/big-pickle"
+      ]
+    },
+    "engine-rust": {
+      // primary: opencode-go/deepseek-v4.1-flash
+      "fallback_models": [
+        "alibaba-token-plan/deepseek-v4.1-flash-1017",
+        "alibaba-token-plan/glm-5.3",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/big-pickle"
+      ]
+    },
+    "frontend-ui": {
+      // primary: opencode-go/glm-5.3-flash
+      "fallback_models": [
+        "alibaba-token-plan/glm-5.3",
+        "alibaba-token-plan/deepseek-v4.1-flash-1017",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/big-pickle"
+      ]
+    },
+    "spec-reviewer": {
+      // primary: opencode-go/glm-5.3-flash
+      "fallback_models": [
+        "alibaba-token-plan/glm-5.3",
+        "alibaba-token-plan/deepseek-v4.1-flash-1017",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/big-pickle"
       ]
