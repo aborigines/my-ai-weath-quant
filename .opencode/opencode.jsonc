@@ -11,8 +11,13 @@
   },
   "agent": {
     "spec-reviewer": {
+      // Must differ from the agent's pinned model, otherwise the fallback
+      // plugin skips it ("identical to current") and quota errors surface.
       "fallback_models": [
-        "opencode-go/glm-5.3-flash"
+        "alibaba-token-plan/deepseek-v4.1-flash-1017",
+        "alibaba-token-plan/glm-5.3",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/big-pickle"
       ]
     }
   }
