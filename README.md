@@ -55,7 +55,7 @@ cd cloudflare
 npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
 npx wrangler dev
 
-# Deploy worker + static assets to Cloudflare
+# Deploy worker + static assets to Cloudflare (GATED — explicit user approval required)
 npx wrangler deploy
 ```
 *(Optional private mode: set a `QUANT_PASS` / `AUTH_SECRET` secret — `/api/*` and static assets then require the `quant_auth` HMAC cookie in `rebalance/cloudflare/src/index.js`.)*

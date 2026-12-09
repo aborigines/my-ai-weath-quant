@@ -57,6 +57,8 @@ npx wrangler r2 bucket create quant-rotation-data   # once
 npx wrangler deploy
 ```
 
+> **Gated:** the upload/deploy commands above are production writes — run them only with explicit user approval in the current conversation. Default work stays local (`sync-r2.ps1` without `-Upload`, `--local` R2 seed, `wrangler dev`).
+
 Optional private mode: set a `QUANT_PASS` (or `AUTH_SECRET`) secret; `/api/*` and static assets then require the `quant_auth` HMAC cookie.
 
 ---

@@ -59,8 +59,10 @@ cd rebalance
 cd cloudflare
 npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
 npx wrangler dev          # serves http://127.0.0.1:8787/
-# npx wrangler deploy     # deploy worker + static assets
+# npx wrangler deploy     # deploy worker + static assets (GATED — explicit user approval required)
 ```
+
+> **Production gate:** `-Upload`, `wrangler deploy`, and any `wrangler r2 object put` **without** `--local` are production writes — run them only after the user explicitly approves that deploy/upload in the current conversation. Default data/dev work stays local (`sync-r2.ps1` without `-Upload`, `--local` R2 seed, `wrangler dev`).
 
 ---
 
@@ -102,3 +104,4 @@ Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` a
    - **Asset-id Renames:** Update both `rebalance/config/markets.json` and `rebalance/cloudflare/public/config/markets.json` together, and add a legacy alias in `sanitizeSettings()` (`js/state.js`).
    - **Security:** Zero inline `onclick=`; preserve `sql-wasm.js` and `echarts` SRI `integrity="sha384-..."` hashes.
 8. **Doc Sync (Mandatory Before Commit):** Whenever behavior, UI controls, state/cookies, markets, engine/worker, commands, or gates change, update `rebalance/CHANGELOG.md` (append Phase row), `rebalance/SPEC.md`, this `SKILL.md`, and `rebalance/README.md` / root `README.md` as applicable.
+9. **Production Is Gated (default local-only):** Never run `npx wrangler deploy`, `sync-r2.ps1 -Upload`, or any production R2 write (`wrangler r2 object put` without `--local`) unless the user explicitly approves that deploy/upload in the current conversation. Verify on `wrangler dev --local` / `http://127.0.0.1:8787/`; a plan listing production prerequisites is not approval to perform them.

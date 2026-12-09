@@ -42,7 +42,7 @@ Read rebalance/PLAN.md and execute Phase 96: worker cron computes the latest sig
 - **New file:** `rebalance/prep-data/scripts/export-r2-csv.py` (stdlib only).
 - **Change:** read `quant.sqlite` and write the exact CSV columns the frontend exports (`db.js` `exportDailyCsv`/`exportCryptoCsv`) per market to `rebalance/prep-data/data/csv/<marketId>.csv`; `sync-r2.ps1` gains a `-Csv` step (or always runs it after sync) and `-Upload` uploads `csv/*.csv` alongside `quant.sqlite` (production upload stays gated on explicit user approval — never run it as part of this phase).
 - **Why:** the worker cannot parse SQLite without sql.js (forbidden); the CSV is the engine's native input and matches the browser's parity path.
-- **Acceptance:** exported CSV for `th_fund` fed to the WASM runner reproduces the parity script's output for the same query; files land in R2 under `csv/`.
+- **Acceptance:** exported CSV for `th_fund` fed to the WASM runner reproduces the parity script's output for the same query; files land in **local** R2 under `csv/`.
 
 ### 96B — Worker cron + signal snapshots + read route (`engine-rust` owner, worker only)
 - **Files:** `cloudflare/src/index.js`, `cloudflare/wrangler.toml`.
@@ -52,7 +52,7 @@ Read rebalance/PLAN.md and execute Phase 96: worker cron computes the latest sig
   - Per market: fetch `csv/<marketId>.csv` from `QUANT_R2`, overlay `/api/live` quotes (same append logic as the frontend; skipped when offline), build the **default-settings query** from `markets.json` (`default_capital`, `default_top_k`, `default_trigger_mode` = signal, default fees, all basket assets), run `runDaily`/`runCrypto`, extract `{ regime_bull, action_summary, top_k, set: targets.map(t=>t.code), currency, ts }`.
   - Compare with the stored `signals/<marketId>.json`: `changed = set differs` (order-insensitive); keep `prev_set`/`prev_ts`; write the snapshot + `signals/latest.json` aggregate.
   - `GET /api/signal`: stream `signals/latest.json` (`Cache-Control: no-store`), auth-gated like `/api/db`; 404 → frontend falls back silently.
-- **Acceptance:** `wrangler dev --test-scheduled` then `curl "http://127.0.0.1:8787/__scheduled?cron=0+*/4+*+*+*"` writes all snapshots; two identical runs → `changed=false`; editing a stored set then re-running → `changed=true` once; `/api/signal` serves the aggregate.
+- **Acceptance:** `wrangler dev --local --test-scheduled` then `curl "http://127.0.0.1:8787/__scheduled?cron=0+*/4+*+*+*"` writes all snapshots; two identical runs → `changed=false`; editing a stored set then re-running → `changed=true` once; `/api/signal` serves the aggregate.
 
 ### 96C — Frontend banner upgrade (`frontend-ui`)
 - **Files:** `public/js/widgets.js` (alert path only), `public/i18n/{en,th}.json`, maybe `public/js/alerts.js`.
@@ -63,7 +63,7 @@ Read rebalance/PLAN.md and execute Phase 96: worker cron computes the latest sig
 ### 96D — Docs, gates, verification, commit
 - **Docs:** CHANGELOG Phase 96 row; SPEC §4 worker routes (`/api/signal` + cron) and §5 banner source; SKILL §1 (worker cron + CSV artifacts) and §3 (new gate step); READMEs.
 - **Gates:** `node --check` worker + public JS; `check-ui-i18n.py` ALL PASSED; `verify-sqlite-to-wasm.py` ALL PASSED unchanged; new cron smoke via `--test-scheduled`; browser verification at 8787 (desktop + 375px) including the offline fallback.
-- **Commit:** `feat(rebalance): Phase 96 - server signal snapshots + in-app banner` (remove this PLAN.md in the same commit).
+- **Commit:** `feat(rebalance): Phase 96 - server signal snapshots + in-app banner` (keep this PLAN.md tracked as the phase record; mark it done rather than deleting it).
 
 ## Risks & Fallbacks
 
