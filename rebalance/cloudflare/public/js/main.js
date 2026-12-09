@@ -81,10 +81,6 @@ function fmtMoney(value, nativeCurrency) {
   return fmtMoneyIn(value, nativeCurrency, displayCurrency());
 }
 
-function fmtOther(value, nativeCurrency) {
-  return fmtMoneyIn(value, nativeCurrency, displayCurrency() === 'THB' ? 'USD' : 'THB');
-}
-
 function fmtAxis(value, nativeCurrency) {
   const v = convertAmount(value, nativeCurrency);
   const disp = displayCurrency();
@@ -212,7 +208,6 @@ function renderLastResults(runMs = 0) {
     decodeTokens,
     fmtMoney,
     fmtAxis,
-    fmtOther,
     getPriceSeries,
     market,
     triggerMode: lastTriggerMode,
@@ -596,7 +591,7 @@ async function bootstrap() {
   saveSim(sim);
 
   initWidgets({
-    t, decodeTokens, localeTag, escapeHtml, fmtMoney, fmtAxis, fmtOther,
+    t, decodeTokens, localeTag, escapeHtml, fmtMoney, fmtAxis,
     token: (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
     getPriceSeries, displayCurrency,
     getResponse: () => lastResponse,

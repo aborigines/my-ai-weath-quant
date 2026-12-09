@@ -37,6 +37,14 @@ function snapshotOf(response) {
   return { bull: response.regime_bull === true, head };
 }
 
+// Recommendation amounts (`amt=…` in the action token) follow the portfolio
+// value, so they change on every sync/DCA edit without any signal change.
+// Compare the token with the amounts stripped; the raw head is still stored so
+// the banner can display it.
+function signalSignature(head) {
+  return String(head || '').replace(/\|?amt=[^|\]]*/g, '');
+}
+
 // Persist the latest signal baseline: { ts, bull: regime_bull, head: action_summary||regime_text }.
 // Raw (undecoded) token strings are stored so comparisons stay locale-independent.
 // A `dismissed` marker survives re-records of the SAME state (dismissing once
@@ -45,7 +53,7 @@ export function recordSignal(marketId, response) {
   const snap = snapshotOf(response);
   if (!snap) return;
   const stored = readSignal(marketId);
-  const unchanged = stored && stored.bull === snap.bull && stored.head === snap.head;
+  const unchanged = stored && stored.bull === snap.bull && signalSignature(stored.head) === signalSignature(snap.head);
   writeSignal(marketId, {
     ts: Date.now(),
     bull: snap.bull,
@@ -60,7 +68,7 @@ export function checkSignal(marketId, response) {
   const stored = readSignal(marketId);
   const snap = snapshotOf(response);
   if (!stored || !snap) return null;
-  const changed = stored.bull !== snap.bull || stored.head !== snap.head;
+  const changed = stored.bull !== snap.bull || signalSignature(stored.head) !== signalSignature(snap.head);
   if (!changed && stored.dismissed) return null; // user closed the banner; stay quiet until it changes again
   return { changed, prevTs: stored.ts, from: stored.head, to: snap.head };
 }

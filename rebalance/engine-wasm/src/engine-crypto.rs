@@ -830,7 +830,8 @@ pub fn run_crypto_bars(
     let mut targets: Vec<TargetAllocation> = live_weights
         .iter()
         .map(|(code, weight)| {
-            let amount = capital * weight;
+            // Sized to the last-bar equity (Final Equity), not the initial capital.
+            let amount = final_equity * weight;
             if let Some(asset) = cfg.asset(code) {
                 let price = close_maps
                     .get(&asset.data_symbol)

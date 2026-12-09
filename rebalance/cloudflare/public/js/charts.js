@@ -16,7 +16,7 @@ function pctClass(v) {
 }
 
 export function renderResults(container, response, ctx) {
-  const { t, decodeTokens, fmtMoney, fmtAxis, fmtOther, getPriceSeries, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
+  const { t, decodeTokens, fmtMoney, fmtAxis, getPriceSeries, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
   if (!response) {
     container.innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm text-base-content/70">${escapeHtml(t('data.noData'))}</p></div>`;
     return;
@@ -26,21 +26,6 @@ export function renderResults(container, response, ctx) {
     return opt ? t(opt.label_key) : code;
   };
   const fmtPct = (v) => `${Number(v || 0).toFixed(2)}%`;
-  const targetAmtByCode = new Map((response.targets || []).map((x) => [x.code, x.amount]));
-  const decodeAction = (text) => {
-    if (!text) return '';
-    const pre = String(text).replace(/\[\[@@(eng\.(?:daily|crypto)\.actionItem)\|([^\]]*)\]\]/g, (_m, key, raw) => {
-      const params = {};
-      for (const pair of raw.split(/[|,]/)) {
-        const eq = pair.indexOf('=');
-        if (eq > 0) params[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
-      }
-      const amt = targetAmtByCode.get(params.code);
-      if (amt != null) params.amt = fmtMoney(amt, response.currency);
-      return t(key, params);
-    });
-    return decodeTokens(pre);
-  };
   const feeOverrides = {
     'eng.daily.bhNoteFees': { fees: fmtMoney(response.total_fees, response.currency) },
     'eng.crypto.bhNoteFees': { fees: fmtMoney(response.total_fees, response.currency) }
@@ -51,11 +36,10 @@ export function renderResults(container, response, ctx) {
   const modeLabel = dataMode === 'online' ? t('status.liveOverlay') : t('status.dbReady');
   const regimeText = decodeTokens(response.regime_text || '');
 
-  const kpiCard = (label, value, cls = '', sub = '') =>
+  const kpiCard = (label, value, cls = '') =>
     `<div class="card card-border bg-base-100 shadow-sm p-3.5">
        <div class="text-xs font-semibold uppercase tracking-wide text-base-content/70 truncate">${escapeHtml(label)}</div>
        <div class="kpi-val mono-num text-lg sm:text-xl font-extrabold mt-1 ${cls} truncate">${escapeHtml(value)}</div>
-       ${sub ? `<div class="mono-num text-xs text-base-content/60 truncate mt-0.5">= ${escapeHtml(sub)}</div>` : ''}
      </div>`;
 
   const targets = (response.targets || [])
@@ -187,12 +171,11 @@ export function renderResults(container, response, ctx) {
         </div>
         <span class="mono-num text-xs text-base-content/70 font-semibold">${escapeHtml(periodLabel || '')} · ${escapeHtml(response.start_date)} → ${escapeHtml(response.end_date)}</span>
       </div>
-      ${response.action_summary ? `<div class="text-base sm:text-lg font-extrabold tracking-tight ${response.regime_bull ? 'text-success' : 'text-warning'}">${escapeHtml(decodeAction(response.action_summary))}</div>` : ''}
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${targets || `<p class="text-xs text-base-content/60">${escapeHtml(t('data.noData'))}</p>`}</div>
     </div>
 
     <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-      ${kpiCard(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency), '', fmtOther ? fmtOther(response.final_equity, response.currency) : '')}
+      ${kpiCard(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency))}
       ${kpiCard(t('data.kpiRoi'), fmtPct(response.roi_pct), pctClass(response.roi_pct))}
       ${kpiCard(t('data.kpiCagr'), `${fmtPct(response.cagr_pct)}/yr`, pctClass(response.cagr_pct))}
       ${kpiCard(t('data.kpiMaxDd'), fmtPct(response.max_dd_pct), 'text-error')}

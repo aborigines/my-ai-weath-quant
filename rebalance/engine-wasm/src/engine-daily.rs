@@ -1092,7 +1092,10 @@ pub fn run_daily_bars(
     let mut targets: Vec<TargetAllocation> = live_weights
         .iter()
         .map(|(code, weight)| {
-            let amount = capital * weight;
+            // Size the recommendation to the portfolio value at the last bar (it
+            // equals the Final Equity KPI) instead of the initial capital, so the
+            // action headline and target amounts match what the user holds today.
+            let amount = final_equity * weight;
             let note = if let Some(asset) = cfg.asset(code) {
                 asset_note(asset)
             } else if let Some(cash_option) = cfg.cash_option(code) {

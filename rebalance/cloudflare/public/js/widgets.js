@@ -38,7 +38,6 @@ function baseCtx() {
     escapeHtml: deps.escapeHtml,
     fmtMoney: deps.fmtMoney,
     fmtAxis: deps.fmtAxis,
-    fmtOther: deps.fmtOther,
     token: deps.token,
     getPriceSeries: deps.getPriceSeries,
     marketCurrency: response?.currency || deps.activeMarket()?.currency || 'USD',
@@ -47,9 +46,9 @@ function baseCtx() {
   };
 }
 
-// Same re-decode of eng.*.actionItem amounts as charts.js decodeAction, so
-// alert banner text shows display-currency amounts instead of raw engine
-// numbers (e.g. "35000.00").
+// Re-decodes eng.*.actionItem amounts from the current `targets`, so alert
+// banner text shows display-currency amounts instead of raw engine numbers
+// (e.g. "35000.00").
 function actionDecoder() {
   const response = deps.getResponse();
   const byCode = new Map((response?.targets || []).map((x) => [x.code, x.amount]));
