@@ -162,7 +162,7 @@ def main():
                     minheight_sels.add(sel)
     required_targets = [
         ".btn-sm", ".select-sm", ".input-sm",
-        "[data-basket-chip]", "[data-chip-move]", "[data-info-topic]",
+        "[data-basket-chip]", "[data-chip-move]", "[data-info-topic]", "[data-dca-info]",
         ".tab", "summary", "#rq-sort-score", "#rq-sort-basket",
         "#rq-sweep-metric-cagr", "#rq-sweep-metric-maxdd", "[data-scenario-load]",
         "[data-scenario-del]", "[data-ticket-copy]", "[data-alert-dismiss]",

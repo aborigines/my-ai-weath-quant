@@ -75,13 +75,6 @@ export function parseHash(hash) {
   }
 }
 
-export function buildShareUrl(marketId, settings, cur) {
-  const base = typeof location !== 'undefined'
-    ? `${location.origin}${location.pathname}`
-    : '';
-  return `${base}${encodeSetup(marketId, settings, cur)}`;
-}
-
 // sanitize: injected (market, raw) => settings function (state.js sanitizeSettings);
 // without it the link cannot be applied safely, so applyShareLink reports not-ok.
 export function applyShareLink(marketsById, sim, sanitize) {
