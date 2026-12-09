@@ -85,6 +85,13 @@
       .input-sm {
         min-height: 2.5rem;
       }
+      [data-basket-chip] {
+        min-height: 2.5rem;
+      }
+      [data-chip-move] {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+      }
       [data-info-topic] {
         min-width: 2.5rem;
         min-height: 2.5rem;
@@ -92,7 +99,6 @@
       /* Tap targets that are not .btn-sm/.select-sm/.input-sm */
       .tab,
       summary,
-      .rq-lead-label,
       #rq-sort-score,
       #rq-sort-basket {
         min-height: 2.5rem;
@@ -112,6 +118,22 @@
     #rq-curve {
       min-height: 245px;
     }
+    .rq-seq {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      flex: none;
+      vertical-align: middle;
+    }
+    .rq-seq.hidden {
+      display: none;
+    }
     .rq-scroll5 {
       max-height: calc(2.5rem + 5 * 2.15rem);
       overflow-y: auto;
@@ -120,6 +142,15 @@
     /* Readability floor: DaisyUI table-xs cells default to 11px; keep >=12px. */
     .rq-scroll5 :where(th, td) {
       font-size: 0.75rem;
+    }
+    .rq-basket-chevron {
+      transition: transform 0.2s ease;
+    }
+    #rq-basket-details[open] .rq-basket-chevron {
+      transform: rotate(180deg);
+    }
+    #rq-basket-details[open] .rq-basket-preview {
+      display: none;
     }
   </style>
 </head>

@@ -186,6 +186,14 @@ function renderControlsNow() {
       saveSim(sim);
       renderControlsNow();
       runActive();
+    },
+    // Fold state is pure UI: update sim + cookie only. No runActive()
+    // (no inputs changed) and no renderControlsNow() (nothing to rebuild).
+    onBasketToggle: (marketId, open) => {
+      const s = sim.markets[marketId];
+      if (!s || s.basket_open === open) return;
+      s.basket_open = open;
+      saveSim(sim);
     }
   });
   if (aside) aside.scrollTop = asideScroll;

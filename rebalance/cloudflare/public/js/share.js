@@ -6,7 +6,7 @@
 export const SHARE_PREFIX = 's=';
 
 const SETTINGS_KEYS = [
-  'top_k', 'trigger_mode', 'rebal_days', 'signal_buffer_pct',
+  'assets', 'top_k', 'trigger_mode', 'rebal_days', 'signal_buffer_pct',
   'capital', 'monthly_dca', 'start_ym', 'end_ym',
   'buy_fee', 'sell_fee', 'mgmt_fee_yr', 'cash_fund'
 ];
@@ -36,8 +36,8 @@ function isPlain(v) {
     || (Array.isArray(v) && v.every(isPlain));
 }
 
-// Subset + plain-JSON coercion: strips deposits and any non-plain value so the
-// hash stays small and predictable. (No asset list since Phase 99.)
+// Subset + plain-JSON coercion: strips deposits/basket_open and any
+// non-serializable or exotic value so the hash stays small and predictable.
 function pickSettings(settings) {
   const raw = settings && typeof settings === 'object' ? settings : {};
   const out = {};

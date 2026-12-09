@@ -20,7 +20,7 @@ One screen answering "ภาพรวมพอร์ตทุก market เป�
 ## Scope & Decisions (proposed)
 
 - **New tab** `Overview` (`data-tab="overview"`) in `#header-tabs` beside `Rebalance` / `SQLite Search`; i18n key `tab.overview` (en/th 1:1).
-- **Inputs:** every market in `markets.json` (daily + crypto), each run with its **saved settings** from `loadSim()` (fallback `defaultSettingsForMarket()`), via the same WASM engine the SPA already uses. Since Phase 99 every market asset is always active (no basket), so there is no empty-basket case to exclude.
+- **Inputs:** every market in `markets.json` (daily + crypto), each run with its **saved settings** from `loadSim()` (fallback `defaultSettingsForMarket()`), via the same WASM engine the SPA already uses. The Basket selector is live again (restored in Phase 99.3), so a market whose saved basket is empty must be **skipped** from the aggregates and reported as "no assets selected" instead of running the engine on an empty universe.
 - **Engine access:** reuse the `sweep.js` / `widgets.js` pattern — `getEngine()` + per-market CSV from `db.js` + query built from state; **no new WASM ABI, no engine edits**. Sequential runs with a generation guard (same `runSeq` idea as `main.js`) so tab switches/FX edits mid-run cannot render stale aggregates.
 - **Currency:** engine outputs stay native; convert **at render time** with the existing `fxRate()` / `fmtMoney` helpers (from `main.js` ctx like `widgets.js` receives). FX-pill or display-currency change re-renders conversions **without re-running engines**; settings changes mark the overview stale and re-run on next activation.
 - **Aggregation semantics (must be shown in the info modal):**
