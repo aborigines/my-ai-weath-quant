@@ -11,7 +11,7 @@ import {
 } from './export.js';
 import { buildShareUrl, applyShareLink } from './share.js';
 import { loadHoldings, saveHoldings, resolvePrice, computeTickets, ticketsHtml, ticketsText, holdingsInputsHtml } from './tickets.js';
-import { recordSignal, checkSignal, dismissSignal, bannerHtml } from './alerts.js';
+import { recordSignal, checkSignal, dismissSignal, bannerHtml, checkServerSignal, dismissServerSignal, serverBannerHtml } from './alerts.js';
 import { runSweep, sweepGrid, heatmapOption } from './sweep.js';
 import { listScenarios, addScenario, removeScenario, scenariosHtml, overlayOption } from './scenarios.js';
 
@@ -20,6 +20,8 @@ let wired = false;             // delegated listeners installed once
 let alertsHost = null;
 let extrasHost = null;
 const bannerCache = new Map(); // marketId -> banner HTML for this page load
+let serverSignals = null;      // Phase 96C: markets map from GET api/signal (null = unavailable)
+let serverFetchDone = false;   // one best-effort fetch per page load
 let sweepState = null;         // { cells, aborted, grid, running, controller }
 let sweepMetric = 'cagr_pct';
 let compareOpen = false;
@@ -257,11 +259,39 @@ function flashButton(btn, text) {
 
 // --- render ------------------------------------------------------------------
 
+// Phase 96C: one best-effort same-origin fetch per page load. Relative URL so
+// both '/' and sub-paths work. Any failure/timeout/404 leaves serverSignals
+// null and the Phase 95 local baseline banner path runs unchanged.
+function fetchServerSignals() {
+  if (serverFetchDone) return;
+  serverFetchDone = true;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  fetch('api/signal', { cache: 'no-store', signal: controller.signal })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const markets = data?.markets;
+      if (markets && typeof markets === 'object') {
+        serverSignals = markets;
+        renderAlerts();
+      }
+    })
+    .catch(() => { /* offline / 404 / timeout: silent local fallback */ })
+    .finally(() => clearTimeout(timer));
+}
+
 function renderAlerts() {
   if (!alertsHost || !deps) return;
   const response = deps.getResponse();
   const market = deps.getMarket();
   if (!response || !market) { alertsHost.innerHTML = ''; return; }
+  // Server snapshot takes precedence when it reports an unseen change;
+  // dismissing it stores the seen ts, after which the local path applies.
+  const serverDiff = checkServerSignal(market.id, serverSignals?.[market.id]);
+  if (serverDiff) {
+    alertsHost.innerHTML = serverBannerHtml(serverDiff, baseCtx());
+    return;
+  }
   if (!bannerCache.has(market.id)) {
     const ctx = { ...baseCtx(), decodeTokens: actionDecoder() };
     bannerCache.set(market.id, bannerHtml(checkSignal(market.id, response), ctx) || '');
@@ -385,14 +415,19 @@ function wireOnce() {
   }, true);
 
   // The signal banner lives in alertsHost (outside the extras tree), so its
-  // dismiss button needs its own delegated listener.
+  // dismiss button needs its own delegated listener. Server banners carry
+  // data-alert-dismiss="server" + the snapshot ts; local banners keep Phase 95.
   alertsHost.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-alert-dismiss]');
     if (!btn) return;
     const market = deps.getMarket();
     if (market) {
-      dismissSignal(market.id);
-      bannerCache.delete(market.id);
+      if (btn.dataset.alertDismiss === 'server') {
+        dismissServerSignal(market.id, btn.dataset.srvTs || '');
+      } else {
+        dismissSignal(market.id);
+        bannerCache.delete(market.id);
+      }
     }
     alertsHost.innerHTML = '';
   });
@@ -420,6 +455,7 @@ export function render(opts = {}) {
   extrasHost = opts.extrasHost || extrasHost;
   if (!extrasHost || !deps || !alertsHost) return;
   wireOnce();
+  fetchServerSignals();
   renderAlerts();
   renderExtras();
 }

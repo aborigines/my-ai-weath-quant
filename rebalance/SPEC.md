@@ -24,9 +24,9 @@
 | Layer | Path | Owner Agent | Responsibility |
 |---|---|---|---|
 | **Config** | `rebalance/config/markets.json` (+ mirror `cloudflare/public/config/markets.json`) | `data-pipeline` | Single source of truth for markets, assets, fees, FX, regime & lookbacks |
-| **Data & Gates** | `rebalance/prep-data/` (`sync-sqlite.py`, `sync-r2.{ps1,sh}`, `verify-sqlite-to-wasm.py`, `verify-wasm-runner.mjs`, `check-ui-i18n.py`) | `data-pipeline` | Build local `prep-data/data/quant.sqlite`, upload to R2, run parity & UI/i18n gates (incl. byte-identical `markets.json` mirror + zero v4 `*-bordered`) |
+| **Data & Gates** | `rebalance/prep-data/` (`sync-sqlite.py`, `sync-r2.{ps1,sh}`, `compute-signals.py`, `compute-signals-runner.mjs`, `verify-sqlite-to-wasm.py`, `verify-wasm-runner.mjs`, `check-ui-i18n.py`) | `data-pipeline` | Build local `prep-data/data/quant.sqlite` + signal snapshots, upload to R2 (gated), run parity & UI/i18n gates (incl. byte-identical `markets.json` mirror + zero v4 `*-bordered`) |
 | **WASM Engine** | `rebalance/engine-wasm/` (`lib.rs`, `common.rs`, `config.rs`, `engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs`, `tests/`) | `engine-rust` | Rust WASM Spot rotation engines compiled to `cloudflare/public/quant-wasm.wasm` |
-| **Worker** | `rebalance/cloudflare/src/index.js`, `wrangler.toml` | `engine-rust` | Dependency-free JS Worker: R2 `/api/db`, live `/api/live`, optional HMAC auth, `ASSETS` |
+| **Worker** | `rebalance/cloudflare/src/index.js`, `wrangler.toml` | `engine-rust` | Dependency-free JS Worker: R2 `/api/db`, live `/api/live`, read-only `/api/signal`, optional HMAC auth, `ASSETS`; no cron / `scheduled` handler |
 | **Frontend** | `rebalance/cloudflare/public/` (`index.html`, `wasm-bridge.js`, `i18n/*.json`, `js/*.js`) | `frontend-ui` | Unified `Rebalance` workspace + `SQLite Search` SPA |
 
 ---
@@ -51,6 +51,7 @@
   - `crypto_bars(symbol, ts_ms, dt_utc, open, high, low, close, volume)` — `PRIMARY KEY (symbol, ts_ms) WITHOUT ROWID`, index on `dt_utc`.
   - `daily_bars(symbol, date_utc, open, high, low, close, adj_close, volume)` — `PRIMARY KEY (symbol, date_utc) WITHOUT ROWID`, index on `date_utc`. No `lake` column; each shared Yahoo ticker (`SGOV`, `SHLD`, `XLE`, `THB=X`, ...) is stored once.
   - `sync_meta(key PRIMARY KEY, value)`.
+- **Signal snapshots (Phase 96, manual-sync):** every `sync-r2.{ps1,sh}` run recomputes `prep-data/data/signals/<marketId>.json` + `signals/latest.json` via `scripts/compute-signals.py` + `scripts/compute-signals-runner.mjs` — same parity path (SQLite -> `export_csvs()` imported from `verify-sqlite-to-wasm.py` -> same `quant-wasm.wasm`, raw-buffer ABI copied from `verify-wasm-runner.mjs`), default-settings signal-mode query per market (config defaults incl. explicit `default_*_fee`, all basket assets, native currency). Snapshot: `{ schema_version: 1, market_id, regime_bull, action_summary, top_k, set, currency, ts, changed, prev_set, prev_ts }`; `changed` = order-insensitive Top-K **set** difference vs the previous stored snapshot. `-Upload` puts them under the R2 `signals/` prefix alongside `quant.sqlite` (same gated switch). **No cron, no worker-side computation, no automatic R2 writes.**
 
 ---
 
@@ -71,6 +72,7 @@
 - Plain ES module (`export default { fetch }`), `wrangler.toml` sets `main = "src/index.js"`, `ASSETS` (`run_worker_first = true`), R2 binding `QUANT_R2`.
 - `GET | HEAD /api/db`: Stream `quant.sqlite` from R2; strip `W/` and quotes on `If-None-Match` (`etagDoesNotMatch` -> `304`).
 - `GET /api/live?market=<id>`: Dynamically fetch quotes from Binance Vision (crypto) or Yahoo Finance (daily) using imported `config/markets.json`; return `{ market, fetched_at_utc, ts_ms, date_utc, quotes: [{ symbol, price }] }` with `Cache-Control: no-store`.
+- `GET /api/signal` (Phase 96): stream `signals/latest.json` from R2 with `Cache-Control: no-store`; object missing -> `404` JSON (frontend falls back silently). Read-only — the worker never computes signals; snapshots come from the manual sync pipeline. Auth-gated by the same `/api/*` gate as `/api/db`. No `[triggers]` / `scheduled` export exists by design (manual-only R2 policy).
 - Optional HMAC-SHA256 cookie auth (`quant_auth`) guarding `/api/*` and assets when `QUANT_PASS` / `AUTH_SECRET` is set.
 
 ---
@@ -96,7 +98,7 @@
     - Row 1: **Momentum Scores** (`By Score` / `By Basket`) | **Benchmark Comparison**
     - Row 2: **Year-by-Year Returns** | **Monthly Rotation Timeline** (`Start <capital>` oldest row, newest-first, `From → To` transfers + MoM %)
 - **Phase 95 Feature Pack (below the core panels, rendered by `widgets.js` into stable `display:contents` hosts `#rq-alerts-host` / `#rq-extras` — the 2-column pairing above is unchanged):**
-  - **Signal-change banner:** first render per market per page load compares against the `rq_signal_<marketId>` localStorage baseline; dismiss persists until the signal actually changes again; amounts re-decoded through the charts.js `decodeAction` pattern.
+  - **Signal-change banner:** first render per market per page load compares against the `rq_signal_<marketId>` localStorage baseline; dismiss persists until the signal actually changes again; amounts re-decoded through the charts.js `decodeAction` pattern. **Phase 96 server path:** `widgets.js` makes one best-effort same-origin `fetch('api/signal')` per page load (4 s abort); when the active market's snapshot has `changed=true` and its `ts` is unseen (`rq_signal_srv_<marketId>` localStorage), a server banner (`alerts.serverChanged` + `server` tag, set `from -> to`, decoded action line formatted from the snapshot's native currency, snapshot timestamp) takes precedence; dismiss stores the seen `ts` (one alert per server change per browser). 404 / offline / timeout -> the Phase 95 local baseline path runs unchanged.
   - **Export & Tools card:** copy share link (`buildShareUrl`), copy summary text, three CSV downloads (timeline / yearly / switches, UTF-8 BOM), and the sweep modal button.
   - **Rebalance Tickets card:** holdings inputs (`rq_holdings_<marketId>`), engine-identical unit math (`units = amount×(1−buy_fee)/price` buy-side; `units = amount/(price×(1−sell_fee))` sell-side; per-asset config fees override; cash slots price 1), 0.5%-of-final-equity deadband, sells listed before buys, copyable.
   - **Drawdown card:** underwater ECharts curve + six risk KPI cards (Max/Current DD, Sharpe, Sortino, Volatility/yr, Win Rate, Longest Recovery; annualization 2190 steps crypto / 252 daily; contribution-adjusted returns so DCA never fakes losses).

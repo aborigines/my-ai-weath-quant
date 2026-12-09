@@ -1,5 +1,7 @@
 # Wealth Rebalance — Execution Plan: Phase 96 (Manual-Sync Signal Snapshots + In-App Banner)
 
+> **Status: DONE — executed 2026-12-10 (local-only).** Kept as the phase record; see the Phase 96 row in `CHANGELOG.md`. Groomed decisions for other ideas: [`PLAN-backlog.md`](./PLAN-backlog.md).
+
 > **Target App:** `rebalance/` (`wealth-rebalance-dashboard`)  
 > **Source of truth:** [SPEC.md](./SPEC.md) §1 invariants · the Scope & Decisions below  
 > **Revision 2 (2026-12-10):** replaced the worker-cron design with **manual-sync computation** per user security decision — R2 updates stay 100% manual + gated, the worker gains only a read-only route, and no paid Workers CPU plan is required. Revision 1 (worker cron, approved 2026-12-09) is superseded.  

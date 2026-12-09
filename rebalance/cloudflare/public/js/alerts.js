@@ -73,6 +73,49 @@ export function dismissSignal(marketId) {
   writeSignal(marketId, { ts: stored.ts, bull: stored.bull, head: stored.head, dismissed: true });
 }
 
+// --- Phase 96C: server snapshot path (manual-sync signals/latest.json) -------
+// The seen-marker stores the snapshot `ts` string: one alert per server-side
+// change per browser; dismissing persists until a NEWER snapshot ts appears.
+// Local Phase 95 baseline above stays the offline fallback, untouched.
+
+const SERVER_KEY = (marketId) => `rq_signal_srv_${marketId}`;
+
+function readServerSeen(marketId) {
+  try {
+    return localStorage.getItem(SERVER_KEY(String(marketId || ''))) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function dismissServerSignal(marketId, ts) {
+  try {
+    localStorage.setItem(SERVER_KEY(String(marketId || '')), String(ts || ''));
+  } catch {
+    // Quota / privacy-mode failures must never break the UI.
+  }
+}
+
+// Compare a per-market server snapshot against the seen-ts marker.
+// -> { changed, server, ts, prevTs, from, to, head, currency } | null.
+export function checkServerSignal(marketId, snapshot) {
+  if (!snapshot || typeof snapshot !== 'object' || snapshot.changed !== true) return null;
+  const ts = String(snapshot.ts || '');
+  if (!ts || readServerSeen(marketId) === ts) return null;
+  const set = Array.isArray(snapshot.set) ? snapshot.set.map(String) : [];
+  const prev = Array.isArray(snapshot.prev_set) ? snapshot.prev_set.map(String) : [];
+  return {
+    changed: true,
+    server: true,
+    ts,
+    prevTs: String(snapshot.prev_ts || ''),
+    from: prev.join(', ') || '—',
+    to: set.join(', ') || '—',
+    head: String(snapshot.action_summary || ''),
+    currency: String(snapshot.currency || '')
+  };
+}
+
 const X_CIRCLE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>';
 const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
 
@@ -95,5 +138,43 @@ export function bannerHtml(diff, ctx) {
       ${since}
     </div>
     <button type="button" data-alert-dismiss class="btn btn-sm btn-circle btn-ghost self-start" aria-label="${esc(t('alerts.dismiss'))}">${X_CIRCLE_ICON}</button>
+  </div>`;
+}
+
+// Server-snapshot banner (Phase 96C): same DaisyUI alert style as bannerHtml,
+// with a "server" tag, set from -> to, the decoded action line (amounts
+// formatted from the SNAPSHOT's native currency via ctx.fmtMoney), and the
+// snapshot timestamp so staleness between manual syncs is visible.
+export function serverBannerHtml(diff, ctx) {
+  if (!diff || !diff.changed) return '';
+  const t = ctx?.t || ((k) => k);
+  const esc = (s) => (typeof ctx?.escapeHtml === 'function' ? ctx.escapeHtml(s) : String(s ?? ''));
+  const decode = (text) => {
+    const pre = String(text ?? '').replace(/\[\[@@(eng\.(?:daily|crypto)\.actionItem)\|([^\]]*)\]\]/g, (_m, key, raw) => {
+      const params = {};
+      for (const pair of raw.split(/[|,]/)) {
+        const eq = pair.indexOf('=');
+        if (eq > 0) params[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+      }
+      if (typeof ctx?.fmtMoney === 'function' && diff.currency) {
+        params.amt = ctx.fmtMoney(Number(params.amt), diff.currency);
+      }
+      return t(key, params);
+    });
+    return typeof ctx?.decodeTokens === 'function' ? ctx.decodeTokens(pre) : pre;
+  };
+  const since = diff.ts
+    ? `<div class="text-xs text-base-content/70">${esc(t('alerts.serverSince', { date: new Date(diff.ts).toLocaleString(typeof ctx?.localeTag === 'function' ? ctx.localeTag() : undefined) }))}</div>`
+    : '';
+  return `
+  <div role="alert" class="alert alert-info">
+    ${INFO_ICON}
+    <div class="min-w-0">
+      <div class="text-sm font-bold">${esc(t('alerts.serverChanged'))} <span class="badge badge-sm badge-ghost ml-1">${esc(t('alerts.serverTag'))}</span></div>
+      <div class="text-xs break-words">${esc(diff.from)} &rarr; ${esc(diff.to)}</div>
+      <div class="text-xs break-words">${esc(decode(diff.head))}</div>
+      ${since}
+    </div>
+    <button type="button" data-alert-dismiss="server" data-srv-ts="${esc(diff.ts)}" class="btn btn-sm btn-circle btn-ghost self-start" aria-label="${esc(t('alerts.dismiss'))}">${X_CIRCLE_ICON}</button>
   </div>`;
 }

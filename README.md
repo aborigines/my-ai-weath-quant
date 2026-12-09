@@ -18,7 +18,7 @@ rebalance/config/markets.json (Single Source of Truth)
         │
         ├──▶ prep-data/sync-sqlite.py  ──▶ quant.sqlite (R2, schema v2)
         ├──▶ engine-wasm/ (Rust WASM)  ──▶ quant-wasm.wasm (Daily + Crypto 4H Spot)
-        ├──▶ cloudflare/src/index.js   ──▶ /api/db (R2+ETag) · /api/live · Auth · ASSETS
+        ├──▶ cloudflare/src/index.js   ──▶ /api/db (R2+ETag) · /api/live · /api/signal · Auth · ASSETS
         └──▶ cloudflare/public/        ──▶ Vanilla ESM + DaisyUI v5 + ECharts + EN/TH i18n
 ```
 
@@ -28,7 +28,7 @@ rebalance/config/markets.json (Single Source of Truth)
 
 | Path | Role | Docs |
 |---|---|---|
-| `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes, plus the browser-side feature pack: drawdown/risk KPIs, CSV export, share links, rebalance tickets, signal alerts, parameter sweep, scenario compare | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
+| `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes, plus the browser-side feature pack: drawdown/risk KPIs, CSV export, share links, rebalance tickets, signal alerts (local baseline + manual-sync server snapshots), parameter sweep, scenario compare | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
 | `.agents/skills/` | Agent skill runbook (`rebalance-quant`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
 | `.opencode/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) for OpenCode | [orchestrator](.opencode/agents/orchestrator.md) |
 | `AGENTS.md` / `GEMINI.md` | Agent ground rules, verification gates, and Thai financial terminology rules | [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md) |
@@ -41,6 +41,7 @@ rebalance/config/markets.json (Single Source of Truth)
 cd rebalance
 
 # 1) Sync Yahoo/Binance bars into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
+#    Also recomputes local signal snapshots (prep-data/data/signals/) on every sync
 .\prep-data\sync-r2.ps1
 
 # 2) Build the Rust WASM engine -> cloudflare/public/quant-wasm.wasm
@@ -53,6 +54,7 @@ python .\prep-data\scripts\check-ui-i18n.py
 # 4) Local dev server at http://127.0.0.1:8787/ (first time: seed local R2)
 cd cloudflare
 npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
+npx wrangler r2 object put quant-rotation-data/signals/latest.json --file ..\prep-data\data\signals\latest.json --local
 npx wrangler dev
 
 # Deploy worker + static assets to Cloudflare (GATED — explicit user approval required)

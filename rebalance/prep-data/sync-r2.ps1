@@ -21,6 +21,13 @@ if ($NoNet) { $argsList += "--no-net" }
 python @argsList
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# Phase 96A: always recompute local signal snapshots after a successful sync
+# (same quant-wasm.wasm as the SPA; needs Node on PATH, like the parity gate).
+# Local computation only — uploads below stay behind the gated -Upload switch.
+$signalsScript = Join-Path $PSScriptRoot "scripts\compute-signals.py"
+python $signalsScript
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 if ($Upload) {
     $wranglerArgs = @(
         "wrangler", "r2", "object", "put", "$Bucket/quant.sqlite",
@@ -30,4 +37,17 @@ if ($Upload) {
     if ($Remote) { $wranglerArgs += "--remote" }
     npx @wranglerArgs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # Signal snapshots ride the same gated upload (signals/ prefix only).
+    $signalsDir = Join-Path $PSScriptRoot "data\signals"
+    Get-ChildItem -Path $signalsDir -Filter "*.json" | ForEach-Object {
+        $signalArgs = @(
+            "wrangler", "r2", "object", "put", "$Bucket/signals/$($_.Name)",
+            "--file", $_.FullName,
+            "--content-type", "application/json"
+        )
+        if ($Remote) { $signalArgs += "--remote" }
+        npx @signalArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
 }

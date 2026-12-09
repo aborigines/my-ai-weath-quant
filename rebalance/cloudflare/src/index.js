@@ -1,13 +1,16 @@
 // Wealth Rebalance (wealth-rebalance-dashboard) - dependency-free JavaScript Cloudflare Worker.
 // Routes: GET|HEAD /api/db (R2 quant.sqlite), GET /api/live?market=<id>
-// (config-driven Binance/Yahoo quotes), static assets via the ASSETS
-// binding, optional HMAC cookie auth (QUANT_PASS / AUTH_SECRET).
+// (config-driven Binance/Yahoo quotes), GET /api/signal (read-only
+// signals/latest.json snapshot computed by the manual sync pipeline),
+// static assets via the ASSETS binding, optional HMAC cookie auth
+// (QUANT_PASS / AUTH_SECRET). No cron / scheduled handler by design.
 
 import marketsConfig from "../../config/markets.json";
 
 const COOKIE_NAME = "quant_auth";
 const MAX_AGE_SEC = 30 * 24 * 60 * 60; // 30 days
 const DB_OBJECT_KEY = "quant.sqlite";
+const SIGNALS_OBJECT_KEY = "signals/latest.json";
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -172,6 +175,32 @@ async function handleDb(request, env) {
     return new Response(null, { status: 304, headers });
   }
   if (!obj.body) return new Response(null, { status: 304, headers });
+  return new Response(obj.body, { status: 200, headers });
+}
+
+// Phase 96B: read-only signal snapshot route. The worker NEVER computes
+// signals — snapshots are produced by the manual sync pipeline
+// (prep-data/scripts/compute-signals.py) and uploaded via the gated -Upload
+// switch. Auth is enforced by the shared /api/* gate in fetch() below.
+async function handleSignal(env) {
+  const bucket = env.QUANT_R2;
+  if (!bucket) {
+    return jsonResponse(
+      { error: "QUANT_R2 binding not configured. Check wrangler.toml [[r2_buckets]]." },
+      503
+    );
+  }
+  const obj = await bucket.get(SIGNALS_OBJECT_KEY);
+  if (!obj) {
+    return jsonResponse(
+      { error: "signals/latest.json not found in R2. Run sync-r2 to compute snapshots." },
+      404
+    );
+  }
+  const headers = new Headers();
+  headers.set("Content-Type", "application/json");
+  headers.set("Cache-Control", "no-store");
+  if (obj.httpEtag) headers.set("ETag", obj.httpEtag);
   return new Response(obj.body, { status: 200, headers });
 }
 
@@ -378,6 +407,9 @@ export default {
     }
     if (path === "/api/live" && method === "GET") {
       return handleLive(request);
+    }
+    if (path === "/api/signal" && method === "GET") {
+      return handleSignal(env);
     }
 
     return env.ASSETS.fetch(request);

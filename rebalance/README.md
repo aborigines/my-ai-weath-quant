@@ -11,10 +11,10 @@ For the compact technical specification and hard invariants, see [SPEC.md](./SPE
 | Layer | Path | Notes |
 |---|---|---|
 | **Config (Single Source of Truth)** | `config/markets.json` (+ mirror `cloudflare/public/config/markets.json`) | Markets, assets, fees, FX, regime & lookbacks. Adding a market = edit config + i18n keys + sync data. |
-| **Data Pipeline** | `prep-data/` | `scripts/sync-sqlite.py` (Python stdlib only) builds deduplicated `quant.sqlite` (`schema_version = 2`, shared tickers stored once). `sync-r2.{ps1,sh}` wraps sync + optional R2 upload. |
+| **Data Pipeline** | `prep-data/` | `scripts/sync-sqlite.py` (Python stdlib only) builds deduplicated `quant.sqlite` (`schema_version = 2`, shared tickers stored once). `sync-r2.{ps1,sh}` wraps sync + signal-snapshot computation (`compute-signals.py`, same WASM parity path) + optional gated R2 upload (`quant.sqlite` + `signals/*.json`). |
 | **Rust WASM Engine** | `engine-wasm/` | Crate `rebalance-quant-wasm`: unified config-driven `engine-daily.rs` (TH Fund + US ETF) and spot-only `engine-crypto.rs` (4H). Raw-buffer ABI: `runDaily` / `runCrypto`. |
-| **Cloudflare Worker** | `cloudflare/src/index.js` | Dependency-free JavaScript Worker: `/api/db` (R2 stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes), optional HMAC cookie auth, static `ASSETS`. |
-| **Frontend SPA** | `cloudflare/public/` | Vanilla ESM (`js/*.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned, token-themed), Flowbite outline SVG icons, 1:1 EN/TH i18n. Unified `Rebalance` workspace + `SQLite Search`, Offline-First (IndexedDB) + on-demand Online live overlay. Feature pack: drawdown & risk KPIs, CSV/summary export, share links, rebalance tickets, signal-change banner, parameter sweep heatmap, saved scenario compare. |
+| **Cloudflare Worker** | `cloudflare/src/index.js` | Dependency-free JavaScript Worker: `/api/db` (R2 stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes), `/api/signal` (read-only manual-sync snapshot aggregate, `no-store`, 404 fallback), optional HMAC cookie auth, static `ASSETS`. No cron / server-side computation. |
+| **Frontend SPA** | `cloudflare/public/` | Vanilla ESM (`js/*.js`), Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned, token-themed), Flowbite outline SVG icons, 1:1 EN/TH i18n. Unified `Rebalance` workspace + `SQLite Search`, Offline-First (IndexedDB) + on-demand Online live overlay. Feature pack: drawdown & risk KPIs, CSV/summary export, share links, rebalance tickets, signal-change banner (local baseline + manual-sync server snapshot via `/api/signal`), parameter sweep heatmap, saved scenario compare. |
 
 ---
 
@@ -24,7 +24,7 @@ For the compact technical specification and hard invariants, see [SPEC.md](./SPE
 cd rebalance
 
 # 1. Build + seed the local SQLite lake (Yahoo daily + Binance 4H)
-.\prep-data\sync-r2.ps1            # add -Fresh to re-download, -NoNet for cache-only
+.\prep-data\sync-r2.ps1            # add -Fresh to re-download, -NoNet for cache-only; also recomputes data/signals/
 
 # 2. Build the Rust WASM engine -> cloudflare/public/quant-wasm.wasm
 .\engine-wasm\build-wasm.ps1
@@ -36,6 +36,7 @@ python .\prep-data\scripts\check-ui-i18n.py
 # 4. Local dev server at http://127.0.0.1:8787/ (first time: seed local R2)
 cd cloudflare
 npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
+npx wrangler r2 object put quant-rotation-data/signals/latest.json --file ..\prep-data\data\signals\latest.json --local
 npx wrangler dev
 ```
 
@@ -43,8 +44,9 @@ Notes:
 - Boots in **Offline** mode from IndexedDB-cached `quant.sqlite`; switch to **Online** to overlay live Binance/Yahoo quotes via `/api/live`.
 - `verify-sqlite-to-wasm.py` verifies every market in `config/markets.json` in both **Calendar** and **Signal** modes.
 - On Windows, if `node` is installed via fnm (`%APPDATA%\fnm\node-versions\*\installation\node.exe`), `check-ui-i18n.py` detects it automatically.
+- `sync-r2` also recomputes signal snapshots (`data/signals/`) on every run, so it needs Node on PATH just like the parity gate; `/api/signal` serves the uploaded aggregate read-only (404 until seeded/uploaded).
 - Localhost dev auto-reloads when `index.html`, `js/*.js`, `i18n/*.json`, `config/markets.json`, or `quant-wasm.wasm` change.
-- Feature state is browser-local (`localStorage`): holdings `rq_holdings_<marketId>`, signal baseline `rq_signal_<marketId>`, scenarios `rq_scenarios_<marketId>`; setups share via `#s=` URL hash.
+- Feature state is browser-local (`localStorage`): holdings `rq_holdings_<marketId>`, signal baseline `rq_signal_<marketId>`, seen server-snapshot ts `rq_signal_srv_<marketId>`, scenarios `rq_scenarios_<marketId>`; setups share via `#s=` URL hash.
 
 ---
 

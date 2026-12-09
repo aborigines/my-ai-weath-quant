@@ -32,8 +32,20 @@ if [[ "$DO_NO_NET" == "1" ]]; then ARGS+=("--no-net"); fi
 
 "$PYTHON" "${ARGS[@]}"
 
+# Phase 96A: always recompute local signal snapshots after a successful sync
+# (same quant-wasm.wasm as the SPA; needs Node on PATH, like the parity gate).
+# Local computation only — uploads below stay behind the gated --upload flag.
+"$PYTHON" "$SCRIPT_DIR/scripts/compute-signals.py"
+
 if [[ "$DO_UPLOAD" == "1" ]]; then
   UPLOAD_ARGS=(wrangler r2 object put "$BUCKET/quant.sqlite" --file "$DB_PATH" --content-type application/vnd.sqlite3)
   if [[ "$DO_REMOTE" == "1" ]]; then UPLOAD_ARGS+=("--remote"); fi
   npx "${UPLOAD_ARGS[@]}"
+
+  # Signal snapshots ride the same gated upload (signals/ prefix only).
+  for SIGNAL_FILE in "$SCRIPT_DIR"/data/signals/*.json; do
+    SIGNAL_ARGS=(wrangler r2 object put "$BUCKET/signals/$(basename "$SIGNAL_FILE")" --file "$SIGNAL_FILE" --content-type application/json)
+    if [[ "$DO_REMOTE" == "1" ]]; then SIGNAL_ARGS+=("--remote"); fi
+    npx "${SIGNAL_ARGS[@]}"
+  done
 fi
