@@ -56,25 +56,3 @@ export function computeTargets({ response, market, priceMap }) {
   }
   return rows;
 }
-
-function pctText(v) {
-  const n = Number(v);
-  return `${(Number.isFinite(n) ? n : 0).toFixed(2)}%`;
-}
-
-function money(ctx, value) {
-  if (typeof ctx?.fmtMoney === 'function') return ctx.fmtMoney(value, ctx.marketCurrency);
-  return (Number(value) || 0).toFixed(2);
-}
-
-function esc(ctx, s) {
-  return typeof ctx?.escapeHtml === 'function' ? ctx.escapeHtml(s) : String(s ?? '');
-}
-
-// Plain-text copy of the table, one line per target (same three columns).
-export function targetsText(rows, ctx) {
-  const t = ctx?.t || ((k) => k);
-  const list = Array.isArray(rows) ? rows : [];
-  const lines = list.map((r) => `${r.code} | ${money(ctx, r.price)} | ${money(ctx, r.target_native)} (${pctText(r.target_pct)})`);
-  return [t('tickets.title'), ...lines].join('\n');
-}

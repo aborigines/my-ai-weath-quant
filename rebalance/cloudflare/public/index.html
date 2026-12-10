@@ -177,7 +177,17 @@
           <button role="tab" data-tab="rebalance" class="tab tab-active font-bold" aria-selected="true" data-i18n="tab.rebalance">Rebalance</button>
           <button role="tab" data-tab="search" class="tab font-bold" aria-selected="false" data-i18n="tab.search">SQLite Search</button>
         </div>
-        <button id="settings-gear" type="button" class="btn btn-sm btn-ghost flex-none ml-auto lg:hidden" data-i18n-aria="nav.settings" aria-label="Settings">
+        <div id="header-actions" class="flex items-center gap-1.5 ml-auto flex-none">
+          <button id="nav-export" type="button" class="btn btn-sm btn-primary font-bold flex-none" data-i18n-aria="export.excel" aria-label="Export to Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="M12 4v9m0 0 3.5-3.5M12 13 8.5 9.5M5 20h14"/></svg>
+            <span class="hidden sm:inline" data-btn-label data-i18n="export.excel">Export to Excel</span>
+          </button>
+          <button id="nav-share" type="button" class="btn btn-sm btn-outline font-bold flex-none" data-i18n-aria="nav.share" aria-label="Share">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="m8.3 10.8 6.4-3.6m-6.4 6 6.4 3.6"/></svg>
+            <span class="hidden sm:inline" data-btn-label data-i18n="nav.share">Share</span>
+          </button>
+        </div>
+        <button id="settings-gear" type="button" class="btn btn-sm btn-ghost flex-none lg:hidden" data-i18n-aria="nav.settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 shrink-0" aria-hidden="true"><path d="M21 13v-2a1 1 0 0 0-1-1h-.757l-.707-1.707.535-.536a1 1 0 0 0 0-1.414l-1.414-1.414a1 1 0 0 0-1.414 0l-.536.535L14 4.757V4a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v.757l-1.707.707-.536-.535a1 1 0 0 0-1.414 0L4.929 6.343a1 1 0 0 0 0 1.414l.536.536L4.757 10H4a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h.757l.707 1.707-.535.536a1 1 0 0 0 0 1.414l1.414 1.414a1 1 0 0 0 1.414 0l.536-.535 1.707.707V20a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-.757l1.707-.708.536.536a1 1 0 0 0 1.414 0l1.414-1.414a1 1 0 0 0 0-1.414l-.535-.536.707-1.707H20a1 1 0 0 0 1-1Z"/><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>
         </button>
       </div>
@@ -202,14 +212,6 @@
           <button id="nav-mode-online" type="button" class="btn btn-sm join-item font-bold" data-i18n="nav.modeOnline">Online</button>
         </div>
         <button id="sync-btn" type="button" class="btn btn-sm btn-primary font-bold flex-none" data-i18n="nav.syncDb">Sync DB</button>
-        <div class="dropdown dropdown-end flex-none">
-          <button id="nav-export" type="button" tabindex="0" class="btn btn-sm btn-outline font-bold" data-i18n="nav.export">Export</button>
-          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-50 w-52 p-1 shadow-lg border border-base-300">
-            <li><button type="button" data-export="excel" class="btn btn-sm btn-ghost justify-start w-full" data-i18n="export.excel">Excel workbook</button></li>
-            <li><button type="button" data-export="summary" class="btn btn-sm btn-ghost justify-start w-full" data-i18n="export.summary">Copy summary</button></li>
-            <li><button type="button" data-export="targets" class="btn btn-sm btn-ghost justify-start w-full" data-i18n="export.targets">Copy targets</button></li>
-          </ul>
-        </div>
       </div>
     </div>
   </header>

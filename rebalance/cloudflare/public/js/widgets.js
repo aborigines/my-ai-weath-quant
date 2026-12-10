@@ -5,11 +5,11 @@
 // No inline onclick, no hardcoded colors, every label via t(key).
 
 import {
-  buildSummaryText, copyText, buildXlsx, downloadXlsx,
+  copyText, buildXlsx, downloadXlsx,
   summarySheet, timelineSheet, yearlySheet, switchesSheet
 } from './export.js';
 import { applyShareLink } from './share.js';
-import { resolvePrice, computeTargets, targetsText } from './tickets.js';
+import { resolvePrice, computeTargets } from './tickets.js';
 import { recordSignal, checkSignal, dismissSignal, bannerHtml, checkServerSignal, dismissServerSignal, serverBannerHtml } from './alerts.js';
 import { runSweep, sweepGrid, heatmapOption } from './sweep.js';
 import { listScenarios, addScenario, removeScenario, scenariosHtml, overlayOption } from './scenarios.js';
@@ -304,13 +304,16 @@ function setSweepProgress(text) {
 
 function flashButton(btn, text) {
   if (!btn) return;
-  const prev = btn.textContent;
-  btn.textContent = text;
+  // Icon buttons carry their label in a span; writing to the button itself would
+  // wipe the icon (Phase 101.5).
+  const labelEl = btn.querySelector('[data-btn-label]') || btn;
+  const prev = labelEl.textContent;
+  labelEl.textContent = text;
   btn.classList.add('btn-success', 'text-success-content');
   setTimeout(() => {
     btn.classList.remove('btn-success', 'text-success-content');
     // Restore the original label unless the host re-rendered meanwhile.
-    if (prev && btn.textContent === text) btn.textContent = prev;
+    if (prev && labelEl.textContent === text) labelEl.textContent = prev;
   }, 1200);
 }
 
@@ -393,7 +396,7 @@ function renderExtras() {
   }
 }
 
-// Navbar Export menu: one Excel workbook (4 sheets) or a clipboard copy.
+// Navbar actions: one Excel workbook (4 sheets) and a share/copy-link button.
 async function handleExport(btn) {
   if (!deps) return;
   const response = deps.getResponse();
@@ -401,20 +404,11 @@ async function handleExport(btn) {
   if (!response || !market) return;
   const ctx = baseCtx();
   const settings = deps.getSettings();
-  const kind = btn.dataset.export;
-  if (kind === 'summary') {
-    const lines = [dcaSummaryLine(ctx, settings)].filter(Boolean);
-    if (await copyText(buildSummaryText(response, market, ctx, lines))) flashButton(btn, ctx.t('share.copied'));
-    return;
-  }
-  if (kind === 'targets') {
-    if (await copyText(targetsText(targetRows(), ctx))) flashButton(btn, ctx.t('share.copied'));
-    return;
-  }
-  // Excel: Summary (KPIs + settings + targets), Timeline, Yearly, Switches.
-  const label = btn.textContent;
+  // Summary (KPIs + settings + targets), Timeline, Yearly, Switches.
+  const labelEl = btn.querySelector('[data-btn-label]') || btn;
+  const label = labelEl.textContent;
   btn.disabled = true;
-  btn.textContent = ctx.t('export.building');
+  labelEl.textContent = ctx.t('export.building');
   try {
     const sheets = [
       summarySheet(response, market, ctx, {
@@ -431,11 +425,28 @@ async function handleExport(btn) {
       downloadXlsx(`rq-${market.id}-${response.start_date}_${response.end_date}.xlsx`, bytes);
     }
   } catch (_) {
-    // A failed build must leave the UI usable; the item just restores its label.
+    // A failed build must leave the UI usable; the button just restores its label.
   } finally {
     btn.disabled = false;
-    btn.textContent = label;
+    labelEl.textContent = label;
   }
+}
+
+// Share button: native share sheet when the browser has one, clipboard otherwise.
+async function handleShare(btn) {
+  if (!deps) return;
+  const url = location.href;
+  const share = typeof navigator !== 'undefined' ? navigator.share : null;
+  if (typeof share === 'function') {
+    try {
+      await share.call(navigator, { title: document.title, url });
+      return;
+    } catch (err) {
+      // The user closing the sheet must not fall through to a clipboard flash.
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (await copyText(url)) flashButton(btn, deps.t('share.copied'));
 }
 
 function applyDcaPatch(patch) {
@@ -530,8 +541,15 @@ function wireOnce() {
       }
       return;
     }
-    const exportBtn = target.closest('[data-export]');
-    if (exportBtn) handleExport(exportBtn);
+    const exportBtn = target.closest('#nav-export');
+    if (exportBtn) {
+      handleExport(exportBtn);
+      return;
+    }
+    const shareBtn = target.closest('#nav-share');
+    if (shareBtn) {
+      handleShare(shareBtn);
+    }
   });
 
   // DCA plan edits re-run the engine, so they apply on `change` (blur / Enter)

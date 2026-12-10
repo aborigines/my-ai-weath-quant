@@ -227,15 +227,13 @@
   "dca.infoPlus": "ฐาน + เพิ่มเติม - ได้ยอดคงที่ทุกเดือน บวกยอดที่ระบุเพิ่มเข้าไป",
   "dca.infoAnchor": "เดือนแรกของช่วงทดสอบปกติไม่ได้รับเงินออม ถ้าระบุในแผนก็จะเติมให้ตามนั้น",
   "dca.close": "ปิด",
-  "nav.export": "ส่งออก",
-  "export.excel": "ไฟล์ Excel",
-  "export.summary": "คัดลอกสรุป",
-  "export.targets": "คัดลอกสัดส่วนเป้าหมาย",
+  "export.excel": "ส่งออกเป็น Excel",
   "export.building": "กำลังสร้างไฟล์...",
   "export.field": "รายการ",
   "export.value": "ค่า",
   "export.targetAmount": "จำนวนเงินเป้าหมาย",
   "analysis.title": "การวิเคราะห์",
   "analysis.show": "แสดง",
-  "analysis.hide": "ซ่อน"
+  "analysis.hide": "ซ่อน",
+  "nav.share": "แชร์"
 }

@@ -227,15 +227,13 @@
   "dca.infoPlus": "Base + extra - the flat amount every month plus the listed amounts on top.",
   "dca.infoAnchor": "The first month of the run normally gets no DCA; listing it here does add cash.",
   "dca.close": "Close",
-  "nav.export": "Export",
-  "export.excel": "Excel workbook",
-  "export.summary": "Copy summary",
-  "export.targets": "Copy targets",
+  "export.excel": "Export to Excel",
   "export.building": "Building file...",
   "export.field": "Item",
   "export.value": "Value",
   "export.targetAmount": "Target amount",
   "analysis.title": "Analysis",
   "analysis.show": "Show",
-  "analysis.hide": "Hide"
+  "analysis.hide": "Hide",
+  "nav.share": "Share"
 }

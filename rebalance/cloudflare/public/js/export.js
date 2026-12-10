@@ -111,7 +111,7 @@ export function summarySheet(response, market, ctx, opts = {}) {
   const targets = Array.isArray(opts.targets) ? opts.targets : [];
   if (targets.length) {
     push('', '');
-    push(t('export.targets'), t('export.targetAmount'));
+    push(t('tickets.title'), t('export.targetAmount'));
     for (const row of targets) {
       push(`${row.code} (${Number(row.target_pct || 0).toFixed(2)}%)`, money(row.target_native));
     }
@@ -388,41 +388,6 @@ export function downloadXlsx(filename, bytes) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-}
-
-// --- Plain-text summary (clipboard/share) ----------------------------------
-
-export function buildSummaryText(response, market, ctx, extraLines = []) {
-  if (!response) return '';
-  const { t, decodeTokens, fmtMoney } = ctx;
-  const cur = response.currency;
-  const fmt = (label, value) => `${t(label)}: ${value}`;
-  const pct = (v) => `${Number(v ?? 0).toFixed(2)}%`;
-  const lines = [
-    decodeTokens(response.strategy_name || ''),
-    '',
-    fmt('data.kpiFinal', fmtMoney(response.final_equity, cur)),
-    fmt('data.kpiRoi', pct(response.roi_pct)),
-    fmt('data.kpiCagr', pct(response.cagr_pct)),
-    fmt('data.kpiMaxDd', pct(response.max_dd_pct)),
-    fmt('data.kpiProfit', fmtMoney(response.net_profit, cur)),
-    fmt('data.kpiInvested', fmtMoney(response.total_invested, cur)),
-    fmt('data.kpiFees', fmtMoney(response.total_fees, cur)),
-    fmt('data.kpiSwitches', String(response.switches ?? 0)),
-    '',
-    fmt('ctrl.triggerMode', response.trigger_mode === 'calendar'
-      ? `${t('ctrl.trigCalendar')} ${response.rebal_days}d`
-      : t('ctrl.trigSignal')),
-    `${t('ctrl.capital')}: ${fmtMoney(response.capital, cur)}`,
-    response.monthly_dca > 0
-      ? `${t('ctrl.monthlyDca')}: ${fmtMoney(response.monthly_dca, cur)}` : null,
-    ...(Array.isArray(extraLines) ? extraLines : []),
-    `${response.start_date} → ${response.end_date}`,
-    '',
-    decodeTokens(response.regime_text || ''),
-    decodeTokens(response.action_summary || '')
-  ].filter((x) => x !== null);
-  return lines.join('\n');
 }
 
 // --- Browser actions --------------------------------------------------------
