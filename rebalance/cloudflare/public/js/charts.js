@@ -342,18 +342,29 @@ export function renderResults(container, response, ctx) {
   };
 
   // Drawdown lives inside the collapsible analysis group now; paint it lazily so
-  // a closed group never initialises ECharts in a zero-width container.
+  // a closed group never initialises ECharts in a zero-width container. The
+  // height can still be 0 on the first frame (runtime Tailwind has not injected
+  // `h-[180px]` yet), and ECharts bakes that size into its canvas - so repaint
+  // once on the next frame and keep a ResizeObserver, exactly like the equity
+  // curve (Phase 101.6: the chart went missing in THB for this reason).
   const paintDrawdown = () => {
     const el = container.querySelector('#rq-drawdown');
     if (!el || el.clientWidth === 0 || typeof window.echarts === 'undefined') return;
     let chart = echarts.getInstanceByDom(el);
     if (!chart) chart = echarts.init(el);
-    try {
-      chart.setOption(drawdownOption(computeRisk(response, market), {
-        ...ctx, token: readToken, escapeHtml: (s) => escapeHtml(s)
-      }), { notMerge: true });
-      chart.resize();
-    } catch (_) { /* chart failed to paint; the KPI cards still render */ }
+    const draw = () => {
+      try {
+        chart.setOption(drawdownOption(computeRisk(response, market), {
+          ...ctx, token: readToken, escapeHtml: (s) => escapeHtml(s)
+        }), { notMerge: true });
+        chart.resize();
+      } catch (_) { /* chart failed to paint; the KPI cards still render */ }
+    };
+    draw();
+    requestAnimationFrame(draw);
+    if (el._rqRo) el._rqRo.disconnect();
+    el._rqRo = new ResizeObserver(() => chart.resize());
+    el._rqRo.observe(el);
   };
 
   const analysisBody = container.querySelector('#rq-analysis-body');
