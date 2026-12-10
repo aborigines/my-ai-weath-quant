@@ -68,7 +68,7 @@ export function switchesSheet(response) {
 
 // Summary: engine KPIs + the settings that produced them + one row per target
 // (the Target Allocation card was removed from the UI in Phase 101; the data
-// lives here and in `targetsText`).
+// lives here for the workbook Summary sheet).
 export function summarySheet(response, market, ctx, opts = {}) {
   const t = ctx?.t || ((k) => k);
   const { decodeTokens, fmtMoney } = ctx || {};
