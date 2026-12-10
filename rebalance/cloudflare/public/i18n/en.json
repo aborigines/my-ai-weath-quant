@@ -68,7 +68,6 @@
   "data.scoresByBasket": "By Basket",
   "data.monthly": "Monthly Rotation Timeline",
   "data.noData": "No results yet. Run a simulation.",
-  "data.currentHoldings": "Current Holdings",
   "chart.strategy": "Strategy",
   "chart.benchmark": "Benchmark",
   "monthly.transfer": "Transfer (From → To)",
