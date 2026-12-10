@@ -25,7 +25,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # fetch-depth: 0 checks out the branch ref instead of fetching the commit
+      # SHA. Pushing the ~8.5 MB database plus several commits in one go can make
+      # a SHA fetch race the object replication ("couldn't find remote ref"),
+      # which is exactly how the first Phase 102 run failed.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Fails with a readable message when the repository still has Pages set to
+      # "Deploy from a branch" instead of "GitHub Actions".
+      - uses: actions/configure-pages@v5
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
