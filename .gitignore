@@ -2,11 +2,13 @@
 # Rust build artifacts & binaries
 rebalance/engine-wasm/target/
 
-# Cached market data lakes & SQLite snapshots (generated locally or synced to R2)
+# Cached market data lakes & SQLite snapshots (generated locally)
 rebalance/prep-data/data/
 *.sqlite
 *.sqlite3
 *.db
+# ...but the static site ships one database for browsers (Phase 102)
+!rebalance/cloudflare/public/data/quant.sqlite
 
 # Python caches
 **/__pycache__/

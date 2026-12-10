@@ -8,16 +8,11 @@
   "nav.fx": "1 USD = {rate} บาท",
   "nav.fxLabel": "อัตรา USD/THB",
   "nav.displayCurrency": "สกุลเงินที่แสดง",
-  "nav.modeOffline": "ออฟไลน์",
-  "nav.modeOnline": "ออนไลน์",
-  "nav.syncDb": "ซิงก์ฐานข้อมูล",
-  "nav.refreshLive": "รีเฟรชข้อมูลสด",
   "nav.sidebar": "สลับแผงตั้งค่า",
   "nav.settings": "ตั้งค่า",
   "status.loadingSqlite": "กำลังโหลด quant.sqlite…",
   "status.ready": "พร้อมใช้งาน",
-  "status.dbReady": "ออฟไลน์ • ฐานข้อมูล",
-  "status.liveOverlay": "ออนไลน์ • ข้อมูลสด",
+  "status.dbReady": "ฐานข้อมูลท้องถิ่น",
   "status.manual": "แดชบอร์ดเท่านั้น (สั่งการเอง)",
   "status.period": "{start} → {end} | อัปเดต {dt} ({ms} ms)",
   "status.error": "ข้อผิดพลาด",
@@ -235,5 +230,6 @@
   "analysis.title": "การวิเคราะห์",
   "analysis.show": "แสดง",
   "analysis.hide": "ซ่อน",
-  "nav.share": "แชร์"
+  "nav.share": "แชร์",
+  "nav.refresh": "รีเฟรชข้อมูล"
 }

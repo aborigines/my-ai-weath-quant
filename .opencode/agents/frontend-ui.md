@@ -27,7 +27,7 @@ You are the Frontend & UX engineer for `rebalance/cloudflare/public/`. Read `reb
   - `Calendar` opens Advanced and `Signal-Driven` folds it only on an actual mode switch (`modeChanged`).
   - Basket `<details>` fold state (`basket_open`, default `true`) persists per market in `localStorage['rq_sim_v3']` (migrated once from the legacy `rq_v2_sim` cookie, which is then deleted) via recompute-free `onBasketToggle`.
   - Asset `id` renames must mirror in both `markets.json` copies + legacy alias in `sanitizeSettings()` (`state.js`).
-  - Boot `Offline` by default; `/api/live` only on `Online` with graceful fallback.
+  - Boot from the static `data/quant.sqlite`; **Refresh data** re-fetches it (no live mode since Phase 102).
 
 ## Required Verification Before Finishing
 1. `python rebalance\prep-data\scripts\check-ui-i18n.py` (from repo root; must end with `ALL UI & I18N CHECKS PASSED`).

@@ -2,12 +2,12 @@
 
 import {
   THEMES, DEFAULT_FX, getCookie, setCookie, getTheme, applyTheme, getLang,
-  getFx, getDisplayCurrency, getDataMode, loadSim, saveSim, depositsToQueryString, sanitizeSettings
+  getFx, getDisplayCurrency, loadSim, saveSim, depositsToQueryString, sanitizeSettings
 } from './state.js';
 import { loadLocales, loadLocale, t, decodeTokens, applyI18n, localeTag, getLang as uiLang } from './i18n.js';
 import {
   ensureSqlDb, exportDailyCsv, exportCryptoCsv, listSymbols,
-  searchBars, runReadonlySql, fetchLiveQuotes, appendLiveDaily, appendLiveCrypto, getPriceSeries
+  searchBars, runReadonlySql, getPriceSeries
 } from './db.js';
 import { loadWasmFromUrl, getEngine } from '../wasm-bridge.js';
 import { renderControls } from './controls.js';
@@ -89,10 +89,6 @@ function persistSim() {
   if (!sim) return;
   saveSim(sim);
   scheduleUrlSync();
-}
-
-function dataMode() {
-  return getCookie('rq2_mode') === 'online' ? 'online' : 'offline';
 }
 
 function convertAmount(value, nativeCurrency) {
@@ -278,7 +274,6 @@ function renderLastResults(runMs = 0) {
     market,
     triggerMode: lastTriggerMode,
     settings: sim.markets[lastMarketId],
-    dataMode: dataMode(),
     runMs,
     periodLabel: t('status.period', {
       start: lastResponse.start_date,
@@ -367,20 +362,7 @@ async function runActive() {
     }
     const engine = getEngine();
     const isCrypto = market.type === 'crypto';
-    let csv = isCrypto ? exportCryptoCsv(cryptoSymbolsFor(market)) : exportDailyCsv(dailySymbolsFor(market));
-    if (dataMode() === 'online') {
-      try {
-        const live = await fetchLiveQuotes(market.id);
-        if (isCrypto) {
-          const dtUtc = String(live.fetched_at_utc || '').replace(' UTC', '');
-          csv = appendLiveCrypto(csv, live.quotes, live.ts_ms, dtUtc).csv;
-        } else {
-          csv = appendLiveDaily(csv, live.quotes, live.date_utc).csv;
-        }
-      } catch (_) {
-        // Live overlay is best-effort; offline DB data still runs.
-      }
-    }
+    const csv = isCrypto ? exportCryptoCsv(cryptoSymbolsFor(market)) : exportDailyCsv(dailySymbolsFor(market));
     const query = buildQuery(market, settings);
     const response = isCrypto
       ? engine.runCrypto(csv, market, query)
@@ -412,18 +394,6 @@ async function runActive() {
   }
 }
 
-function updateModeButtons() {
-  const online = dataMode() === 'online';
-  const off = el('nav-mode-offline');
-  const on = el('nav-mode-online');
-  off?.classList.toggle('btn-primary', !online);
-  off?.classList.toggle('btn-outline', online);
-  on?.classList.toggle('btn-primary', online);
-  on?.classList.toggle('btn-outline', !online);
-  const sync = el('sync-btn');
-  if (sync) sync.textContent = online ? t('nav.refreshLive') : t('nav.syncDb');
-}
-
 function updateTabButtons() {
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     const active = btn.dataset.tab === currentTab;
@@ -440,7 +410,6 @@ async function setLanguage(lang) {
   setCookie('rq2_lang', lang);
   await loadLocale(lang);
   applyI18n(document);
-  updateModeButtons();
   renderControlsNow();
   renderLastResults(0);
   if (currentTab === 'search' && searchRendered) {
@@ -566,16 +535,6 @@ function wireHeader() {
       refreshDisplay();
     });
   }
-  el('nav-mode-offline')?.addEventListener('click', () => {
-    setCookie('rq2_mode', 'offline');
-    updateModeButtons();
-    runActive();
-  });
-  el('nav-mode-online')?.addEventListener('click', () => {
-    setCookie('rq2_mode', 'online');
-    updateModeButtons();
-    runActive();
-  });
   el('sync-btn')?.addEventListener('click', async () => {
     try {
       await ensureSqlDb(true);
@@ -724,7 +683,6 @@ async function bootstrap() {
   });
 
   wireHeader();
-  updateModeButtons();
   updateTabButtons();
   // Normalise the URL for the settled state (replaceState = no extra history
   // entry, so Back still leaves the page), then every mutation pushes.

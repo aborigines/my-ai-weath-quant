@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09T19:49:17Z",
+  "markets": {
+    "th_fund": {
+      "schema_version": 1,
+      "market_id": "th_fund",
+      "regime_bull": false,
+      "action_summary": "[[@@eng.daily.actionItem|code=KT-ENERGY|pct=100|amt=33362.86]]",
+      "top_k": 1,
+      "set": [
+        "KT-ENERGY"
+      ],
+      "currency": "THB",
+      "ts": "2026-12-09T19:49:17Z",
+      "changed": false,
+      "prev_set": [
+        "KT-ENERGY"
+      ],
+      "prev_ts": "2026-12-09T19:27:59Z"
+    },
+    "us_etf": {
+      "schema_version": 1,
+      "market_id": "us_etf",
+      "regime_bull": false,
+      "action_summary": "[[@@eng.daily.actionItem|code=SHLD|pct=50|amt=1218.62]] + [[@@eng.daily.actionItem|code=XLE|pct=50|amt=1218.62]]",
+      "top_k": 2,
+      "set": [
+        "SHLD",
+        "XLE"
+      ],
+      "currency": "USD",
+      "ts": "2026-12-09T19:49:17Z",
+      "changed": false,
+      "prev_set": [
+        "SHLD",
+        "XLE"
+      ],
+      "prev_ts": "2026-12-09T19:27:59Z"
+    },
+    "crypto_global_4h": {
+      "schema_version": 1,
+      "market_id": "crypto_global_4h",
+      "regime_bull": false,
+      "action_summary": "[[@@eng.crypto.actionItem|code=USDT|pct=100|amt=10581.43]]",
+      "top_k": 2,
+      "set": [
+        "USDT"
+      ],
+      "currency": "USD",
+      "ts": "2026-12-09T19:49:17Z",
+      "changed": false,
+      "prev_set": [
+        "USDT"
+      ],
+      "prev_ts": "2026-12-09T19:27:59Z"
+    }
+  }
+}

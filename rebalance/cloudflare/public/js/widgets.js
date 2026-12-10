@@ -19,7 +19,7 @@ let wired = false;             // delegated listeners installed once
 let alertsHost = null;
 let extrasHost = null;
 const bannerCache = new Map(); // marketId -> banner HTML for this page load
-let serverSignals = null;      // Phase 96C: markets map from GET api/signal (null = unavailable)
+let serverSignals = null;      // markets map from data/signals/latest.json (null = unavailable)
 let serverFetchDone = false;   // one best-effort fetch per page load
 let sweepState = null;         // { cells, aborted, grid, running, controller }
 let sweepMetric = 'cagr_pct';
@@ -319,15 +319,15 @@ function flashButton(btn, text) {
 
 // --- render ------------------------------------------------------------------
 
-// Phase 96C: one best-effort same-origin fetch per page load. Relative URL so
-// both '/' and sub-paths work. Any failure/timeout/404 leaves serverSignals
-// null and the Phase 95 local baseline banner path runs unchanged.
+// Phase 96C/102: one best-effort fetch of the static signal snapshot per page
+// load. Relative URL so both '/' and sub-paths work. Any failure/timeout/404
+// leaves serverSignals null and the local baseline banner path runs unchanged.
 function fetchServerSignals() {
   if (serverFetchDone) return;
   serverFetchDone = true;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
-  fetch('api/signal', { cache: 'no-store', signal: controller.signal })
+  fetch('data/signals/latest.json', { cache: 'no-store', signal: controller.signal })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       const markets = data?.markets;

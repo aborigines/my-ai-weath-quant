@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "market_id": "us_etf",
+  "regime_bull": false,
+  "action_summary": "[[@@eng.daily.actionItem|code=SHLD|pct=50|amt=1218.62]] + [[@@eng.daily.actionItem|code=XLE|pct=50|amt=1218.62]]",
+  "top_k": 2,
+  "set": [
+    "SHLD",
+    "XLE"
+  ],
+  "currency": "USD",
+  "ts": "2026-12-09T19:49:17Z",
+  "changed": false,
+  "prev_set": [
+    "SHLD",
+    "XLE"
+  ],
+  "prev_ts": "2026-12-09T19:27:59Z"
+}

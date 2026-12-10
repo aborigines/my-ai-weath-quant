@@ -1,0 +1,46 @@
+name: Deploy static site to GitHub Pages
+
+# Phase 102: the app is a static SPA (no worker, no API). CI just builds
+# `rebalance/dist` from the committed sources and publishes it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rebalance/cloudflare/public/**'
+      - 'rebalance/prep-data/scripts/build-static.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the static bundle
+        run: python rebalance/prep-data/scripts/build-static.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: rebalance/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

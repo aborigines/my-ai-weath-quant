@@ -16,13 +16,13 @@ You are a strict read-only Spec & Doc-Sync Reviewer for `rebalance/`. Never edit
    - Spot-only (no `leverage`, `borrow_apr`, `total_interest`, `liq_count`, `liq_dates`, no RMF/alt-code).
    - Dashboard-only (no automated trading).
    - Config-driven from `config/markets.json` (kept byte-identical with `cloudflare/public/config/markets.json`).
-   - `Offline` default on startup; `/api/live` only in `Online` mode with graceful fallback.
+   - Static `data/quant.sqlite` only; the online/live mode was removed in Phase 102.
 2. **Naming & Dependencies (`AGENTS.md`):**
    - All `rebalance/` files, scripts, and Rust `.rs` files use `kebab-case` (`-`), mapped via `#[path = "..."]` in `lib.rs`.
-   - Python stdlib only in `prep-data/`; dependency-free JS Worker in `cloudflare/src/index.js` (no npm packages or Cargo/Rust worker).
+   - Python stdlib only in `prep-data/`; dependency-free static SPA in `cloudflare/public/` (no npm packages or Cargo/Rust worker).
 3. **Encoding, Security & i18n (`AGENTS.md`, `GEMINI.md`):**
    - Strict UTF-8 (no BOM), Unix `LF`, zero mojibake (`à¸¿`, `â†’`, `Ã—`, `\uFFFD`).
-   - Strict 1:1 key parity across `en.json` and `th.json`, zero hardcoded Thai in Rust/Worker/JS, Thai copy uses `ค่าธรรมเนียม` (never `ฟี`).
+   - Strict 1:1 key parity across `en.json` and `th.json`, zero hardcoded Thai in Rust/JS, Thai copy uses `ค่าธรรมเนียม` (never `ฟี`).
    - Zero inline `onclick=`; SRI `integrity="sha384-..."` preserved on `sql-wasm.js` and `echarts`.
 4. **UI/UX & Theme Hygiene (`rebalance/SPEC.md` §5):**
    - DaisyUI v5 default classes/tokens only (zero hardcoded hex/`rgb()`/palette colors in `rebalance/cloudflare/`; no dead v4 `*-bordered` classes; use `<label class="input">` wrapper for labeled/icon inputs).

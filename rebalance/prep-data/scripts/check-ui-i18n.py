@@ -45,7 +45,7 @@ def find_node():
 def main():
     # JS syntax
     node = find_node()
-    js_files = sorted(PUBLIC.glob("js/*.js")) + [PUBLIC / "wasm-bridge.js", ROOT / "cloudflare" / "src" / "index.js"]
+    js_files = sorted(PUBLIC.glob("js/*.js")) + [PUBLIC / "wasm-bridge.js"]
     if node:
         tmp = ROOT / "_check_tmp.mjs"
         all_ok = True
@@ -101,7 +101,9 @@ def main():
     # Text hygiene: BOM / CRLF / mojibake / onclick across public text files
     bad = []
     for p in sorted(PUBLIC.rglob("*")):
-        if p.is_dir() or p.suffix == ".wasm":
+        # Phase 102 ships data/quant.sqlite inside public/ - binary files must not
+        # be decoded by the text-hygiene scan.
+        if p.is_dir() or p.suffix in {".wasm", ".sqlite", ".sqlite3", ".db", ".png", ".jpg", ".ico"}:
             continue
         raw = p.read_bytes()
         if raw.startswith(b"\xef\xbb\xbf"):
@@ -125,9 +127,6 @@ def main():
     )
     color_bad = []
     scan_files = [f for f in PUBLIC.rglob("*") if f.is_file() and f.suffix in {".js", ".html"} and f.suffix != ".wasm"]
-    worker_js = ROOT / "cloudflare" / "src" / "index.js"
-    if worker_js.exists():
-        scan_files.append(worker_js)
     for f in sorted(scan_files):
         text = f.read_text(encoding="utf-8")
         for pat in (pat_hex, pat_fn, pat_cls):

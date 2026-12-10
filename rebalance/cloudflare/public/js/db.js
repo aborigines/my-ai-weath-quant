@@ -51,12 +51,12 @@ async function fetchDbBytes() {
   const headers = {};
   if (cached?.etag) headers['If-None-Match'] = cached.etag;
   try {
-    const resp = await fetch('/api/db', { headers, cache: 'no-store' });
+    const resp = await fetch('data/quant.sqlite', { headers, cache: 'no-store' });
     if (resp.status === 304 && cached?.bytes) {
       dbMeta = { etag: cached.etag || '', loadedFromCache: true, loadedAtMs: Date.now(), bytes: cached.bytes.byteLength };
       return cached.bytes;
     }
-    if (!resp.ok) throw new Error(`/api/db HTTP ${resp.status}`);
+    if (!resp.ok) throw new Error(`data/quant.sqlite HTTP ${resp.status}`);
     const bytes = await resp.arrayBuffer();
     const etag = resp.headers.get('ETag') || '';
     dbMeta = { etag, loadedFromCache: false, loadedAtMs: Date.now(), bytes: bytes.byteLength };
@@ -178,53 +178,4 @@ export function getPriceSeries(symbol) {
     if (px > 0) byDay.set(String(r[0]).slice(0, 10), px);
   }
   return [...byDay.entries()];
-}
-
-export async function fetchLiveQuotes(marketId) {
-  const resp = await fetch(`/api/live?market=${encodeURIComponent(marketId)}`, { cache: 'no-store' });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(data.error || `/api/live HTTP ${resp.status}`);
-  return data;
-}
-
-function lastKeyBySymbol(csvText, keyIndex) {
-  const last = new Map();
-  for (const line of csvText.split('\n')) {
-    if (!line || line.startsWith('symbol,')) continue;
-    const cols = line.split(',');
-    if (cols.length < 3) continue;
-    const prev = last.get(cols[0]);
-    if (prev === undefined || cols[keyIndex] > prev) last.set(cols[0], cols[keyIndex]);
-  }
-  return last;
-}
-
-export function appendLiveDaily(csvText, quotes, dateUtc) {
-  if (!csvText || !quotes?.length || !dateUtc) return { csv: csvText, applied: 0 };
-  const lastDate = lastKeyBySymbol(csvText, 1);
-  const extra = [];
-  for (const q of quotes) {
-    const price = Number(q.price);
-    if (!Number.isFinite(price) || price <= 0) continue;
-    const seen = lastDate.get(q.symbol);
-    if (seen !== undefined && seen >= dateUtc) continue;
-    extra.push(`${q.symbol},${dateUtc},${price},${price},${price},${price},${price},0`);
-  }
-  if (extra.length === 0) return { csv: csvText, applied: 0 };
-  return { csv: `${csvText}\n${extra.join('\n')}`, applied: extra.length };
-}
-
-export function appendLiveCrypto(csvText, quotes, tsMs, dtUtc) {
-  if (!csvText || !quotes?.length || !tsMs) return { csv: csvText, applied: 0 };
-  const lastTs = lastKeyBySymbol(csvText, 1);
-  const extra = [];
-  for (const q of quotes) {
-    const price = Number(q.price);
-    if (!Number.isFinite(price) || price <= 0) continue;
-    const seen = Number(lastTs.get(q.symbol) || 0);
-    if (seen >= tsMs) continue;
-    extra.push(`${q.symbol},${tsMs},${dtUtc},${price},${price},${price},${price},0`);
-  }
-  if (extra.length === 0) return { csv: csvText, applied: 0 };
-  return { csv: `${csvText}\n${extra.join('\n')}`, applied: extra.length };
 }

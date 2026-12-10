@@ -3,11 +3,11 @@ name: rebalance-quant
 description: >-
   Runbook, architecture guide, build/verify commands, and UI/UX ground rules for
   Wealth Rebalance (wealth-rebalance-dashboard / rebalance/ — spec-driven,
-  AI-coded multi-market Dual Momentum dashboard on Cloudflare Workers JS + R2
+  AI-coded multi-market Dual Momentum dashboard, shipped as a static SPA
   quant.sqlite + Rust WASM + sql.js + DaisyUI v5 + Apache ECharts). Use when
   working on rebalance/, adding or tuning markets/assets in config/markets.json,
-  modifying the Rust WASM engines, syncing quant.sqlite/R2, or updating the
-  Cloudflare Worker or frontend SPA.
+  modifying the Rust WASM engines, syncing quant.sqlite, or updating the
+  static frontend SPA / deploy bundle.
 ---
 
 # Wealth Rebalance Skill Guide (`wealth-rebalance-dashboard`)
@@ -36,7 +36,7 @@ Authoritative references:
   - `common.rs` (`TriggerMode::Signal` daily hysteresis & `TriggerMode::Calendar` N-day rebalance, Momentum-only with first buy = `basket[0]` at 100%, `EngineResponse` with `[[@@key|k=v]]` i18n tokens)
   - **DCA inputs (Phase 100.1):** `monthly_dca` (flat, native currency) lands on every calendar-month change **except the run's anchor month**; optional `dca_plan` (`YYYY-MM:amount`, `,`/`;` separated, same CSV style as `deposits`) overrides single months — `0` = "no contribution this month", and a plan entry for the anchor month makes it contribute. `deposits` stay additive on top of the effective amount in every month (anchor included); malformed/non-finite/negative plan entries are ignored. `common.rs::parse_dca_plan` + `effective_dca(plan, ym, monthly_dca, is_first)` are the **only** source of the amount: the daily strategy month block, the benchmark curve, every `eval_buy_hold` benchmark and the crypto "spread the monthly DCA across current positions" branch all call it, and TWR/`total_invested` bookkeeping counts exactly the injected cash. An absent/empty `dca_plan` is identical to pre-100.1 behavior; the frontend sends it only in `custom` mode (`base_plus` reuses additive `deposits`, `equal` sends no plan and only forwards the legacy `deposits` field — `main.js` `buildQuery`).
   - `wasm-api.rs` (raw-buffer ABI `runDaily` / `runCrypto`, no `wasm-bindgen`)
-- **Cloudflare Worker (`rebalance/cloudflare/src/index.js`):** Dependency-free JavaScript (`wrangler.toml` `main = "src/index.js"`). Serves `/api/db` (R2 `QUANT_R2` stream + ETag `304`), `/api/live?market=<id>` (config-driven Binance/Yahoo quotes — entries with `nav_source` are skipped, Phases 97–98: official NAV is not intraday and has no Yahoo ticker, `Cache-Control: no-store`), `/api/signal` (read-only R2 `signals/latest.json` stream, `no-store`, 404 when absent — worker never computes signals; no `scheduled` handler / `[triggers]`), optional `QUANT_PASS`/`AUTH_SECRET` HMAC cookie auth, and `ASSETS`.
+- **Static hosting (Phase 102 — no worker, no API):** the app is `cloudflare/public/` served as plain files (dev) or `rebalance/dist/` (deploy). `db.js` fetches `data/quant.sqlite` relatively (IndexedDB cache + `If-None-Match` when the host sends an ETag); the signal banner reads `data/signals/latest.json`. No live quotes (Yahoo blocks CORS), no auth. `prep-data/scripts/build-static.py` produces the deployable folder (adds `.nojekyll`).
 - **Frontend SPA (`rebalance/cloudflare/public/`):** Vanilla ES modules (`js/{state,db,i18n,controls,charts,search,main}.js` core + Phase 95 feature pack `js/{risk,export,share,tickets,alerts,sweep,scenarios,widgets}.js` — `tickets.js` supplies the target rows for the workbook `Summary` sheet (`computeTargets`); the Target Allocation card and its `targetsText` clipboard copy were removed in Phase 101/101.5, Tailwind v4 + DaisyUI v5, Apache ECharts (SRI-pinned, two-series equity curve: Strategy + Benchmark), Flowbite outline SVG icons, strict 1:1 `i18n/{en,th}.json`, Offline-First (IndexedDB-cached `quant.sqlite`) + on-demand Online live overlay. Feature state lives in localStorage: `rq_sim_v3` (per-market simulation settings + active market, Phase 100.0 — the legacy `rq_v2_sim` cookie is read once on boot, written to localStorage, then deleted; `saveSim` writes the cookie only as a restricted-mode fallback), `rq_signal_<marketId>`, `rq_signal_srv_<marketId>` (seen server-snapshot ts, Phase 96), `rq_scenarios_<marketId>` (Phase 100.2 removed the holdings-units feature and Phase 101 removed the Target Allocation card — only the export helpers remain and stale `rq_holdings_<marketId>` keys are never read); share links ride `#s=<base64url>` (15-key subset since Phase 100.3, including `dca_mode`/`dca_plan`) and are applied through `sanitizeSettings` at boot. The results column is Hero → KPI strip → collapsible **Analysis** group (equity curve, scores/benchmark, yearly/monthly, drawdown; fold state in the `rq2_analysis` cookie) and the navbar carries **Export to Excel** (single button; icon-only on phones) which builds a real `.xlsx` in the browser (four sheets: Summary/Timeline/Yearly/Switches) with no third-party library, plus **Share** (native share sheet, clipboard fallback). Both sit in `#header-actions` outside the settings modal. Theme / lang / FX / display-currency / data-mode preferences persist in `rq2_*` cookies (`state.js` getters); `main.js` `displayCurrency()` reads the live `#nav-currency` select, so boot code must seed that select from `getDisplayCurrency()` before anything formats money or the saved currency is ignored.
 
 ---
@@ -50,37 +50,34 @@ cd rebalance
 
 # 1) Sync Yahoo/Binance bars + official fund NAV into local quant.sqlite
 #    (Talis / KTAM / SCBAM / ONEAM; add -Fresh to re-download, -NoNet for cache-only)
-#    Phase 96: every sync also recomputes local signal snapshots (prep-data/data/signals/)
-.\prep-data\sync-r2.ps1
-# Optional R2 upload:
-# .\prep-data\sync-r2.ps1 -Upload -Bucket quant-rotation-data
+#    Phase 96: every sync also recomputes signal snapshots (prep-data/data/signals/)
+#    Phase 102: then copies quant.sqlite + signals into cloudflare/public/data/
+.\prep-data\sync-data.ps1
 
 # 2) Build Rust WASM -> cloudflare/public/quant-wasm.wasm
 .\engine-wasm\build-wasm.ps1
 
-# 3) Local dev server (seed local R2 once before first run)
-cd cloudflare
-npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
-npx wrangler r2 object put quant-rotation-data/signals/latest.json --file ..\prep-data\data\signals\latest.json --local
-npx wrangler dev          # serves http://127.0.0.1:8787/
-# npx wrangler deploy     # deploy worker + static assets (GATED — explicit user approval required)
+# 3) Serve the static site (no worker) at http://127.0.0.1:8787/
+python -m http.server 8787 --directory cloudflare\public
+
+# 4) Build the deployable folder (dist/ + .nojekyll) for Pages / any static host
+python .\prep-data\scripts\build-static.py
 ```
 
-> **Production gate:** `-Upload`, `wrangler deploy`, and any `wrangler r2 object put` **without** `--local` are production writes — run them only after the user explicitly approves that deploy/upload in the current conversation. Default data/dev work stays local (`sync-r2.ps1` without `-Upload`, `--local` R2 seed, `wrangler dev`).
+> **Publishing gate:** enabling GitHub Pages, running a deploy, or uploading `dist/` publishes the dashboard publicly — do it only after the user explicitly approves that deploy in the current conversation.
 
 ---
 
 ## 3. Required Verification Gates (Before Any Commit)
 
-Run all gates from the **repo root** whenever engine, config, worker, or UI files change (steps 3–4 need Python stdlib + Node):
+Run all gates from the **repo root** whenever engine, config, or UI files change (steps 3–4 need Python stdlib + Node):
 
 ```powershell
-# 1) Rust WASM + Worker syntax check (cargo test covers the engine fixtures,
+# 1) Rust WASM check (cargo test covers the engine fixtures,
 #    incl. the Talis-NAV rows, plus the Phase 97 as-of/FX/benchmark-anchor unit
 #    tests and the Phase 100.1 dca_plan/effective_dca unit tests)
 cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
 cargo test --manifest-path rebalance/engine-wasm/Cargo.toml
-node --check rebalance/cloudflare/src/index.js
 
 # 2) Rebuild WASM artifact (whenever engine-wasm/ changes)
 cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..
@@ -98,6 +95,9 @@ python rebalance\prep-data\scripts\compute-signals.py
 
 # 4) UI, JS syntax, i18n 1:1 parity, DaisyUI color gate, SRI & encoding hygiene
 python rebalance\prep-data\scripts\check-ui-i18n.py
+
+# 5) Static bundle used by every deploy target (dist/ + .nojekyll)
+python rebalance\prep-data\scripts\build-static.py
 ```
 
 Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` and `ALL UI & I18N CHECKS PASSED`). The UI gate runs **12 checks**, including a byte-identical `config/markets.json` ↔ `cloudflare/public/config/markets.json` mirror check, a zero dead v4 `*-bordered` class check, and a coarse-pointer coverage check that requires every interactive widget family (`.btn-sm`, `.select-sm`, `.input-sm`, `.tab`, `summary`, `#rq-sort-score`, `#rq-sort-basket`, `#rq-sweep-metric-cagr`, `#rq-sweep-metric-maxdd`, `[data-scenario-load]`, `[data-scenario-del]`, `[data-ticket-copy]`, `[data-alert-dismiss]`, basket chips, chip-move and info buttons) to appear in a `min-height: 2.5rem` rule of the `@media (pointer: coarse)` block — all are blocking failures, not warnings. If `verify-sqlite-to-wasm.py` prints `BLOCKED: node not found`, prepend the fnm node install dir (`$env:APPDATA\fnm\node-versions\<ver>\installation`) to `PATH` (the UI gate auto-detects fnm itself).
@@ -121,4 +121,4 @@ Both Python gates must end cleanly (`ALL SQLITE -> WASM MARKET CHECKS PASSED!` a
    - **Asset-id Renames:** Update both `rebalance/config/markets.json` and `rebalance/cloudflare/public/config/markets.json` together, and add a legacy alias in `sanitizeSettings()` (`js/state.js`).
    - **Security:** Zero inline `onclick=`; preserve `sql-wasm.js` and `echarts` SRI `integrity="sha384-..."` hashes.
 8. **Doc Sync (Mandatory Before Commit):** Whenever behavior, UI controls, state/cookies, markets, engine/worker, commands, or gates change, update `rebalance/CHANGELOG.md` (append Phase row), `rebalance/SPEC.md`, this `SKILL.md`, and `rebalance/README.md` / root `README.md` as applicable.
-9. **Production Is Gated (default local-only):** Never run `npx wrangler deploy`, `sync-r2.ps1 -Upload`, or any production R2 write (`wrangler r2 object put` without `--local`) unless the user explicitly approves that deploy/upload in the current conversation. Verify on `wrangler dev --local` / `http://127.0.0.1:8787/`; a plan listing production prerequisites is not approval to perform them.
+9. **Publishing Is Gated (default local-only):** Never enable GitHub Pages, run a deploy, or publish `dist/` unless the user explicitly approves it in the current conversation. Pushing to `main` is normal; the workflow only deploys once Pages is enabled. Verify on `wrangler dev --local` / `http://127.0.0.1:8787/`; a plan listing production prerequisites is not approval to perform them.

@@ -2,7 +2,7 @@
 
 > **Project:** `wealth-rebalance-dashboard` (`rebalance/`, Spec-Driven & AI-Coded)  
 > **Boundary:** Dashboard Only — Manual Execution, **100% Spot-Only**  
-> **Stack:** `config/markets.json` -> `quant.sqlite` (`schema_version = 2`) -> Rust WASM (`rebalance-quant-wasm`) -> Cloudflare JS Worker (`src/index.js`) -> Vanilla ESM + Tailwind v4 + DaisyUI v5 + Apache ECharts  
+> **Stack:** `config/markets.json` -> `quant.sqlite` (`schema_version = 2`) -> Rust WASM (`rebalance-quant-wasm`) -> static SPA (`src/index.js`) -> Vanilla ESM + Tailwind v4 + DaisyUI v5 + Apache ECharts  
 > **Runbook:** [README.md](./README.md) · **History:** [CHANGELOG.md](./CHANGELOG.md)
 
 ---
@@ -13,7 +13,7 @@
 |---|---|---|
 | **Scope** | Dashboard-only rebalance signals, target allocations & simulations; 100% 1x Spot | No auto-trading, no leverage/margin/borrow APR/liquidation, no RMF/alt-code mode |
 | **Config** | Drive markets, assets, fees & FX from `config/markets.json` (kept byte-identical to `cloudflare/public/config/markets.json`) | Never hardcode markets, tickers, or fees in Rust, Worker, or JS |
-| **Dependencies** | Python stdlib only (`prep-data/`); dependency-free JS Worker (`cloudflare/`); browser ESM + SRI-pinned CDNs (`sql-wasm.js`, `echarts`) | No `pandas`/`pyarrow`, no npm packages or Rust in `cloudflare/`, no frontend bundler |
+| **Dependencies** | Python stdlib only (`prep-data/`); **static** browser ESM SPA (no worker, no API); SRI-pinned CDNs (`sql-wasm.js`, `echarts`, Tailwind/DaisyUI) | No `pandas`/`pyarrow`, no npm packages or Rust in `cloudflare/`, no frontend bundler |
 | **UI & Styling** | DaisyUI v5 default classes/tokens; Apache ECharts (token-themed); Flowbite outline SVG icons; mobile-first (`<lg` stacked, >=40px coarse touch targets incl. tabs/summaries/sort buttons, >=12px text incl. table cells, badge glyphs exempt); multi-part info copy as intro + bullets | No hardcoded hex/`rgb()`/palette colors, no v4 `*-bordered` classes (v5 borders by default), no custom CSS over DaisyUI colors, no hand-drawn SVG charts/icons, no inline `onclick=`, no hover-only actions, no run-on-paragraph info modals |
 | **Encoding & i18n** | UTF-8 (no BOM), Unix `LF`, `kebab-case` filenames; strict 1:1 `en.json` / `th.json`; Rust emits `[[@@key|k=v]]` tokens; Thai uses `ค่าธรรมเนียม` | No BOM/CRLF/mojibake, no hardcoded Thai in Rust/Worker/JS, never write `ฟี` for fee |
 
@@ -24,9 +24,8 @@
 | Layer | Path | Owner Agent | Responsibility |
 |---|---|---|---|
 | **Config** | `rebalance/config/markets.json` (+ mirror `cloudflare/public/config/markets.json`) | `data-pipeline` | Single source of truth for markets, assets, fees, FX, regime & lookbacks |
-| **Data & Gates** | `rebalance/prep-data/` (`sync-sqlite.py`, `sync-r2.{ps1,sh}`, `compute-signals.py`, `compute-signals-runner.mjs`, `verify-sqlite-to-wasm.py`, `verify-wasm-runner.mjs`, `check-ui-i18n.py`) | `data-pipeline` | Build local `prep-data/data/quant.sqlite` + signal snapshots, upload to R2 (gated), run parity & UI/i18n gates (incl. byte-identical `markets.json` mirror + zero v4 `*-bordered`) |
+| **Data & Gates** | `rebalance/prep-data/` (`sync-sqlite.py`, `sync-data.{ps1,sh}`, `build-static.py`, `compute-signals.py`, `compute-signals-runner.mjs`, `verify-sqlite-to-wasm.py`, `verify-wasm-runner.mjs`, `check-ui-i18n.py`) | `data-pipeline` | Build local `prep-data/data/quant.sqlite` + signal snapshots, upload to R2 (gated), run parity & UI/i18n gates (incl. byte-identical `markets.json` mirror + zero v4 `*-bordered`) |
 | **WASM Engine** | `rebalance/engine-wasm/` (`lib.rs`, `common.rs`, `config.rs`, `engine-daily.rs`, `engine-crypto.rs`, `wasm-api.rs`, `tests/`) | `engine-rust` | Rust WASM Spot rotation engines compiled to `cloudflare/public/quant-wasm.wasm` |
-| **Worker** | `rebalance/cloudflare/src/index.js`, `wrangler.toml` | `engine-rust` | Dependency-free JS Worker: R2 `/api/db`, live `/api/live`, read-only `/api/signal`, optional HMAC auth, `ASSETS`; no cron / `scheduled` handler |
 | **Frontend** | `rebalance/cloudflare/public/` (`index.html`, `wasm-bridge.js`, `i18n/*.json`, `js/*.js`) | `frontend-ui` | Unified `Rebalance` workspace + `SQLite Search` SPA |
 
 ---
@@ -58,11 +57,11 @@
   - `oneam` — `POST https://api.one-asset.com/api/Fund/GetNAVHistory` `{fundCode}` → `Result[].{FundPriceDate, NavPublish}`. ONEAM exposes only a **~4-month rolling window** (no `startDate`/paging), so old rows are not backfillable — our cache accumulates forward from the first sync. `ONE-GOLD-X-UH` (IPO 4–9 Jun 2026, registered 9–10 Jun 2026) therefore has no official rows before 2026-08-10 and becomes scoreable ~Feb 2027.
   - `TUSTREASURY` (TISCO) has **no public history endpoint** (SPA API needs an auth token) and keeps its `GOVT` Yahoo proxy (iShares US Treasury = the fund's master fund) — tracked in `PLAN-backlog.md`.
   A fund simply has no bars (and no score) before its own first NAV: `TLMMF-A` 2016-12-09, `TLUSNDQ-UH-X` 2025-02-13, `TLUS500-UH-X` 2025-03-12, `TLUSGOV`/`TLWORLD-X` 2026-01-05, `TLUSHD-UH` 2026-04-29, `TLDEFENSE` 2026-07-22, `KT-ENERGY` 2011-05-04, `SCBSEMI(A)` 2021-06-15, `ONE-GOLD-X-UH` 2026-08-10 (API window; real inception 2026-06-09/10). Yahoo keeps the regime/hurdle/FX series, `core_alignment_symbols` (IVV/QQQM/VT/GLDM/SMH/SGOV), the `us_etf` asset list and `TUSTREASURY`; the SPA's SQLite→CSV export (`dailySymbolsFor`) and the worker's `/api/live` symbol list both include `core_alignment_symbols`, because the engine aligns its timeline on them and the old Thai proxies no longer supply QQQM/VT. **Known consequence:** momentum scores are computed on the raw fetched series, so `th_fund` mixes THB NAV returns (official-NAV funds, FX effect included) with USD proxy returns (`TUSTREASURY` and the `SGOV` hurdle); a market-currency scoring pass is a documented follow-up, not part of these phases.
-- **Signal snapshots (Phase 96, manual-sync):** every `sync-r2.{ps1,sh}` run recomputes `prep-data/data/signals/<marketId>.json` + `signals/latest.json` via `scripts/compute-signals.py` + `scripts/compute-signals-runner.mjs` — same parity path (SQLite -> `export_csvs()` imported from `verify-sqlite-to-wasm.py` -> same `quant-wasm.wasm`, raw-buffer ABI copied from `verify-wasm-runner.mjs`), default-settings signal-mode query per market (config defaults incl. explicit `default_*_fee`, all market assets, native currency). Snapshot: `{ schema_version: 1, market_id, regime_bull, action_summary, top_k, set, currency, ts, changed, prev_set, prev_ts }`; `changed` = order-insensitive Top-K **set** difference vs the previous stored snapshot. `-Upload` puts them under the R2 `signals/` prefix alongside `quant.sqlite` (same gated switch). **No cron, no worker-side computation, no automatic R2 writes.**
+- **Signal snapshots (Phase 96, manual-sync):** every `sync-data.{ps1,sh}` run recomputes `prep-data/data/signals/<marketId>.json` + `signals/latest.json` via `scripts/compute-signals.py` + `scripts/compute-signals-runner.mjs` — same parity path (SQLite -> `export_csvs()` imported from `verify-sqlite-to-wasm.py` -> same `quant-wasm.wasm`, raw-buffer ABI copied from `verify-wasm-runner.mjs`), default-settings signal-mode query per market (config defaults incl. explicit `default_*_fee`, all market assets, native currency). Snapshot: `{ schema_version: 1, market_id, regime_bull, action_summary, top_k, set, currency, ts, changed, prev_set, prev_ts }`; `changed` = order-insensitive Top-K **set** difference vs the previous stored snapshot. `-Upload` puts them under the R2 `signals/` prefix alongside `quant.sqlite` (same gated switch). **No cron, no worker-side computation, no automatic R2 writes.**
 
 ---
 
-## 4. Rust WASM Engine & JS Worker Contract (`engine-rust`)
+## 4. Rust WASM Engine Contract (`engine-rust`)
 
 ### Rust WASM (`rebalance/engine-wasm/`, crate `rebalance-quant-wasm`)
 - **ABI (`wasm-api.rs`):** Raw-buffer exports `runDaily(csv, marketCfgJson, queryJson)` and `runCrypto(csv, marketCfgJson, queryJson)` (no `wasm-bindgen`). Returns unified `EngineResponse` JSON (equity curve, KPIs, yearly returns, benchmarks, momentum scores, target allocations, monthly timeline) with `[[@@key|k=v]]` i18n tokens.
@@ -85,21 +84,20 @@
   - **`TriggerMode::Signal`:** Checks every bar; instant exit on regime/hurdle failure; `signal_buffer_pct` hysteresis on risk-to-risk switches.
   - **`TriggerMode::Calendar`:** Rebalances every `rebal_days` (1–365; `30` = first trading day of month); monthly DCA injects before rebalance execution.
 
-### Cloudflare Worker (`rebalance/cloudflare/src/index.js`)
-- Plain ES module (`export default { fetch }`), `wrangler.toml` sets `main = "src/index.js"`, `ASSETS` (`run_worker_first = true`), R2 binding `QUANT_R2`.
-- `GET | HEAD /api/db`: Stream `quant.sqlite` from R2; strip `W/` and quotes on `If-None-Match` (`etagDoesNotMatch` -> `304`).
-- `GET /api/live?market=<id>`: Dynamically fetch quotes from Binance Vision (crypto) or Yahoo Finance (daily) using imported `config/markets.json`; return `{ market, fetched_at_utc, ts_ms, date_utc, quotes: [{ symbol, price }] }` with `Cache-Control: no-store`. Config entries carrying `nav_source` are **skipped** (Phases 97–98): official NAV is not an intraday quote and has no Yahoo ticker, so their latest published NAV from `quant.sqlite` stays authoritative; as-of scoring keeps those funds rankable on the live bar.
-- `GET /api/signal` (Phase 96): stream `signals/latest.json` from R2 with `Cache-Control: no-store`; object missing -> `404` JSON (frontend falls back silently). Read-only — the worker never computes signals; snapshots come from the manual sync pipeline. Auth-gated by the same `/api/*` gate as `/api/db`. No `[triggers]` / `scheduled` export exists by design (manual-only R2 policy).
-- Optional HMAC-SHA256 cookie auth (`quant_auth`) guarding `/api/*` and assets when `QUANT_PASS` / `AUTH_SECRET` is set.
+### Static hosting (Phase 102 — no server)
+- The app is a plain folder: `cloudflare/public/` in development, `rebalance/dist/` when deploying (`build-static.py` copies it and adds `.nojekyll`).
+- Data arrives as committed files: `data/quant.sqlite` (8.3 MB, `If-None-Match` when the host sends an ETag) and `data/signals/latest.json` (the Phase 96 snapshot the banner reads). Both are fetched with **relative** URLs, so sub-path hosting (GitHub Pages project sites) works.
+- There is no live-quote endpoint and no auth: Yahoo blocks browser CORS, so the Online mode was removed in Phase 102. The only network dependency is the CDN set (Tailwind/DaisyUI/ECharts/sql.js/fonts).
+- Deployment targets: GitHub Pages via `.github/workflows/pages.yml`, Cloudflare Pages (`build-static.py` + `dist/`), or any static host.
 
 ---
 
 ## 5. Frontend UX Contract (`frontend-ui`)
 
-- **Modules (`cloudflare/public/js/`):** `state.js` (per-market sim settings in `localStorage['rq_sim_v3']`; the legacy `rq_v2_sim` cookie is migrated once on boot — written to localStorage, then deleted — and is read/written only as the fallback when localStorage throws, so restricted mode still persists; exports `sanitizeSettings`), `db.js` (sql.js + IndexedDB ETag cache + `/api/live`), `i18n.js` (`[[@@key|k=v]]` decoder), `controls.js`, `charts.js` (Apache ECharts), `search.js`, `main.js` (boot + `localhost` auto-reload + `runSeq` generation guard), plus the Phase 95 feature pack: `risk.js` (drawdown/risk analytics), `export.js` (browser xlsx writer + sheet builders + `monthlyEnriched` shared with charts), `share.js` (`#s=` base64url setup links), `tickets.js` (target rows for the workbook `Summary` sheet: `computeTargets`; the card itself was removed in Phase 101), `alerts.js` (signal-change banner), `sweep.js` (parameter sweep), `scenarios.js` (named setups), `widgets.js` (orchestrated integration host for all seven).
+- **Modules (`cloudflare/public/js/`):** `state.js` (per-market sim settings in `localStorage['rq_sim_v3']`; the legacy `rq_v2_sim` cookie is migrated once on boot — written to localStorage, then deleted — and is read/written only as the fallback when localStorage throws, so restricted mode still persists; exports `sanitizeSettings`), `db.js` (sql.js + an IndexedDB cache of the static `data/quant.sqlite`), `i18n.js` (`[[@@key|k=v]]` decoder), `controls.js`, `charts.js` (Apache ECharts), `search.js`, `main.js` (boot + `localhost` auto-reload + `runSeq` generation guard), plus the Phase 95 feature pack: `risk.js` (drawdown/risk analytics), `export.js` (browser xlsx writer + sheet builders + `monthlyEnriched` shared with charts), `share.js` (`#s=` base64url setup links), `tickets.js` (target rows for the workbook `Summary` sheet: `computeTargets`; the card itself was removed in Phase 101), `alerts.js` (signal-change banner), `sweep.js` (parameter sweep), `scenarios.js` (named setups), `widgets.js` (orchestrated integration host for all seven).
 - **Navigation & Mode:**
   - 2 tabs: **`Rebalance`** (all markets) and **`SQLite Search`**.
-  - **Navbar:** Fixed `#sidebar-toggle` hamburger immediately left of the brand logo (always visible; never inside the settings modal). Desktop shows tabs + header controls (`EN`/`TH` default `en`, 35 DaisyUI themes default `light`, editable FX pill via `<label class="input input-sm">` `1$=XX.XX฿` (saving the rate re-runs the engine on non-search tabs when display currency ≠ market native currency, since `toNativeAmount()` feeds FX-converted capital/DCA into WASM; otherwise only the display refreshes), `USD`/`THB` display switcher — the `rq2_cur` cookie is written before re-rendering (no stale-currency flash), the select is seeded from that cookie at boot (`getDisplayCurrency()`) so a saved currency survives reloads, and switching rescales every market's `capital` and `monthly_dca` by the FX factor, **`Offline`/`Online`** default `Offline`, **`Sync DB`/`Refresh Live`**). Below `lg`, a far-right Flowbite cog button (`#settings-gear`) opens a DaisyUI settings modal holding the moved tabs + header controls stacked vertically (close button + backdrop/Esc); switching a tab auto-closes it. Bootstrap failures render a visible `alert alert-error` in `#results-view` (no silent boot).
+  - **Navbar:** Fixed `#sidebar-toggle` hamburger immediately left of the brand logo (always visible; never inside the settings modal). Desktop shows tabs + header controls (`EN`/`TH` default `en`, 35 DaisyUI themes default `light`, editable FX pill via `<label class="input input-sm">` `1$=XX.XX฿` (saving the rate re-runs the engine on non-search tabs when display currency ≠ market native currency, since `toNativeAmount()` feeds FX-converted capital/DCA into WASM; otherwise only the display refreshes), `USD`/`THB` display switcher — the `rq2_cur` cookie is written before re-rendering (no stale-currency flash), the select is seeded from that cookie at boot (`getDisplayCurrency()`) so a saved currency survives reloads, and switching rescales every market's `capital` and `monthly_dca` by the FX factor, **`Refresh data`** (re-fetches `data/quant.sqlite` with a cache-busting query)). Below `lg`, a far-right Flowbite cog button (`#settings-gear`) opens a DaisyUI settings modal holding the moved tabs + header controls stacked vertically (close button + backdrop/Esc); switching a tab auto-closes it. Bootstrap failures render a visible `alert alert-error` in `#results-view` (no silent boot).
 - **Controls Sidebar (exact order, no footer status block):**
   1. **Type / Region / Market Selector** (localized via `region_key`, `name_key`; `desc_key` shown in Market info modal).
   2. **Basket (`<details>`, expanded by default; fold state `basket_open` persisted per market in the `rq_sim_v3` localStorage key via recompute-free `onBasketToggle`):** Draggable + tap-reorderable (`←`/`→`) single-line pills with circular sequence numbers (`1 2 3`); top-right Flowbite `chevron-down` rotates 180° when open; folded state previews the first 3 chips. The selected set is the strategy's universe (engine `assets` query).
@@ -125,17 +123,16 @@
   - **Saved Scenarios card:** up to 12 named setups per market (`rq_scenarios_<marketId>`), Load restores via `sanitizeSettings` + re-run, Compare overlays each saved query's equity curve re-run client-side on one ECharts instance.
   - **Parameter Sweep modal (button in the analysis group header):** Top-K 1..min(basket,5) × buffer [0,.5,1,2,3,5] (Signal) or rebal days [7,14,21,30,60,90] (Calendar); yields to the event loop between cells, abortable (partial results), CAGR / Max-DD heatmap via ECharts visualMap (token colors only).
   - **Live URL sync + share links (Phase 100.4):** the address bar always mirrors the active market's setup — `#s=<base64url(JSON)>` carrying the 15-key settings subset plus `cur` (the display currency those numbers are stored in; a 60-month plan still keeps the hash near 1.7 KB). A settings mutation writes `rq_sim_v3` and pushes **one** debounced (400 ms) history entry after a string-compare dedupe (`main.js` `persistSim` → `scheduleUrlSync`); `popstate` re-applies the hash (settings + `cur`, never rescaling the stored numbers) and re-runs the engine. The hash wins at boot: applied before the first render through `sanitizeSettings`, then normalised once with `replaceState` so Back leaves the page instead of replaying the first render. An unparsable or unknown-market link keeps the local state, replaces the hash with the current state and shows a localized warning. Two tabs on the same origin share `rq_sim_v3` and the URL (last writer wins) — known and accepted.
-- **Dev Verification:** Verify at `http://127.0.0.1:8787/` (hard-reload) on mobile (375px) and desktop.
+- **Dev Verification:** Serve `cloudflare/public/` statically (`python -m http.server 8787 --directory rebalance/cloudflare/public`) and verify at `http://127.0.0.1:8787/` (hard-reload) on mobile (375px) and desktop.
 
 ---
 
 ## 6. Verification Gates (Required Before Commit)
 
 ```powershell
-# Run from the repo root. Steps 3-4 need Python (stdlib) + Node (parity runner + JS syntax check).
-# 1) Rust WASM check + JS Worker syntax (cargo test optional when host MSVC/Linux linker is installed)
+# Run from the repo root. Steps 3-5 need Python (stdlib) + Node (parity runner + JS syntax check).
+# 1) Rust WASM check (cargo test optional when host MSVC/Linux linker is installed)
 cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
-node --check rebalance/cloudflare/src/index.js
 
 # 2) Rebuild WASM artifact (whenever engine-wasm/ changes)
 cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..
@@ -145,4 +142,7 @@ python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py
 
 # 4) UI, JS syntax, i18n 1:1 parity, DaisyUI color & SRI gate
 python rebalance\prep-data\scripts\check-ui-i18n.py
+
+# 5) Static bundle (dist/ + .nojekyll) used by every deploy target
+python rebalance\prep-data\scripts\build-static.py
 ```

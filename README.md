@@ -7,7 +7,7 @@
 
 > **Repo:** `wealth-rebalance-dashboard` · **Spec-driven, AI-coded** multi-market Dual Momentum Rebalance Dashboard (Manual Execution — 100% Spot-Only).
 
-Covers **Thai Mutual Funds**, **US ETFs**, and **Crypto 4H** in one unified offline-first web app powered by **Cloudflare Workers (JavaScript) + R2 (`quant.sqlite`) + Rust WebAssembly (`rebalance-quant-wasm`) + SQLite WASM (`sql.js`) + Tailwind v4 / DaisyUI v5 + Apache ECharts**.
+Covers **Thai Mutual Funds**, **US ETFs**, and **Crypto 4H** in one unified offline-first web app powered by **Rust WebAssembly (`rebalance-quant-wasm`) + SQLite WASM (`sql.js`) + Tailwind v4 / DaisyUI v5 + Apache ECharts** - shipped as a **static site** (GitHub Pages / Cloudflare Pages / any static host) with no server or API.
 
 ---
 
@@ -16,10 +16,10 @@ Covers **Thai Mutual Funds**, **US ETFs**, and **Crypto 4H** in one unified offl
 ```text
 rebalance/config/markets.json (Single Source of Truth)
         │
-        ├──▶ prep-data/sync-sqlite.py  ──▶ quant.sqlite (R2, schema v2)
-        ├──▶ engine-wasm/ (Rust WASM)  ──▶ quant-wasm.wasm (Daily + Crypto 4H Spot)
-        ├──▶ cloudflare/src/index.js   ──▶ /api/db (R2+ETag) · /api/live · /api/signal · Auth · ASSETS
-        └──▶ cloudflare/public/        ──▶ Vanilla ESM + DaisyUI v5 + ECharts + EN/TH i18n
+        ├──▶ prep-data/sync-data.ps1 ─▶ quant.sqlite + signals/*.json ─▶ public/data/ (committed)
+        ├──▶ engine-wasm/ (Rust)      ─▶ quant-wasm.wasm (Daily + Crypto 4H Spot)
+        └──▶ public/ (static SPA)     ─▶ Vanilla ESM + DaisyUI v5 + ECharts + EN/TH i18n
+                                        deploy: build-static.py ─▶ dist/ ─▶ GitHub Pages / Cloudflare Pages
 ```
 
 ---
@@ -28,7 +28,7 @@ rebalance/config/markets.json (Single Source of Truth)
 
 | Path | Role | Docs |
 |---|---|---|
-| `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB) + on-demand `/api/live`, `Signal-Driven` & `Calendar` rebalance modes, plus the browser-side feature pack: drawdown/risk KPIs, Excel export, share links, per-month DCA plan, signal alerts (local baseline + manual-sync server snapshots), parameter sweep, scenario compare — settings & feature state browser-local (`localStorage` `rq_sim_v3`, Phase 100.0; theme/lang/FX prefs in `rq2_*` cookies) | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
+| `rebalance/` | **Wealth Rebalance** Web Dashboard — config-driven multi-market SPA (`Rebalance` + `SQLite Search`), Offline-First (IndexedDB-cached `quant.sqlite` served as a static file), `Signal-Driven` & `Calendar` rebalance modes, plus the browser-side feature pack: drawdown/risk KPIs, Excel export, share links, per-month DCA plan, signal alerts (local baseline + manual-sync server snapshots), parameter sweep, scenario compare — settings & feature state browser-local (`localStorage` `rq_sim_v3`, Phase 100.0; theme/lang/FX prefs in `rq2_*` cookies) | [README](rebalance/README.md) · [SPEC](rebalance/SPEC.md) · [CHANGELOG](rebalance/CHANGELOG.md) |
 | `.agents/skills/` | Agent skill runbook (`rebalance-quant`) | [rebalance-quant](.agents/skills/rebalance-quant/SKILL.md) |
 | `.opencode/agents/` | Multi-agent roles (`orchestrator`, `data-pipeline`, `engine-rust`, `frontend-ui`, `spec-reviewer`) for OpenCode | [orchestrator](.opencode/agents/orchestrator.md) |
 | `.opencode/*.jsonc` | OpenCode model config: per-agent `fallback_models` chains (`opencode.jsonc`) + project-level failover pool on 429/quota exhaustion (`opencode-fallback.jsonc`, plan models first then free pool) | [opencode.jsonc](.opencode/opencode.jsonc) · [opencode-fallback.jsonc](.opencode/opencode-fallback.jsonc) |
@@ -41,9 +41,9 @@ rebalance/config/markets.json (Single Source of Truth)
 ```powershell
 cd rebalance
 
-# 1) Sync Yahoo/Binance bars + official fund NAV into local quant.sqlite (add -Fresh to re-download, -NoNet for cache-only)
-#    Also recomputes local signal snapshots (prep-data/data/signals/) on every sync
-.\prep-data\sync-r2.ps1
+# 1) Rebuild quant.sqlite + signal snapshots and publish them into cloudflare/public/data/
+#    (add -Fresh to re-download, -NoNet for cache-only)
+.\prep-data\sync-data.ps1
 
 # 2) Build the Rust WASM engine -> cloudflare/public/quant-wasm.wasm
 .\engine-wasm\build-wasm.ps1
@@ -52,16 +52,12 @@ cd rebalance
 python .\prep-data\scripts\verify-sqlite-to-wasm.py
 python .\prep-data\scripts\check-ui-i18n.py
 
-# 4) Local dev server at http://127.0.0.1:8787/ (first time: seed local R2)
-cd cloudflare
-npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local
-npx wrangler r2 object put quant-rotation-data/signals/latest.json --file ..\prep-data\data\signals\latest.json --local
-npx wrangler dev
+# 4) Serve the static site (no worker, no API) at http://127.0.0.1:8787/
+python -m http.server 8787 --directory cloudflare\public
 
-# Deploy worker + static assets to Cloudflare (GATED — explicit user approval required)
-npx wrangler deploy
+# 5) Build the deployable folder (adds .nojekyll, ready for GitHub/Cloudflare Pages)
+python .\prep-data\scripts\build-static.py
 ```
-*(Optional private mode: set a `QUANT_PASS` / `AUTH_SECRET` secret — `/api/*` and static assets then require the `quant_auth` HMAC cookie in `rebalance/cloudflare/src/index.js`.)*
 
 ---
 
@@ -70,7 +66,7 @@ npx wrangler deploy
 This repository is engineered to be developed and maintained directly with AI coding agents:
 1. **[rebalance/SPEC.md](rebalance/SPEC.md)** — Compact, agent-first source of truth with top-level `MUST / MUST NOT` invariants mapped 1:1 to agent domains.
 2. **[AGENTS.md](AGENTS.md) & [.agents/skills/](.agents/skills/rebalance-quant/SKILL.md)** — Repository commands, UI/UX ground rules (DaisyUI-first, Apache ECharts, Flowbite SVG, mobile-first), and strict verification gates.
-3. **Script-Enforced Quality Gates** — `cargo check --target wasm32-unknown-unknown`, `cargo test`, `node --check`, `verify-sqlite-to-wasm.py`, and `check-ui-i18n.py` guarantee parity, engine fixtures, zero hardcoded colors, SRI integrity, and 1:1 EN/TH localization before every commit.
+3. **Script-Enforced Quality Gates** — `cargo check --target wasm32-unknown-unknown`, `cargo test`, `verify-sqlite-to-wasm.py`, and `check-ui-i18n.py` (which also runs `node --check` over every module) guarantee parity, engine fixtures, zero hardcoded colors, SRI integrity, and 1:1 EN/TH localization before every commit.
 
 ---
 

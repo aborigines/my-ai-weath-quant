@@ -84,10 +84,6 @@ export function getDisplayCurrency() {
   return getCookie('rq2_cur') === 'THB' ? 'THB' : 'USD';
 }
 
-export function getDataMode() {
-  return getCookie('rq2_mode') === 'online' ? 'online' : 'offline';
-}
-
 // Analysis panel fold state (charts.js): default open, remembered per browser.
 export function getAnalysisOpen() {
   return getCookie('rq2_analysis') !== 'closed';

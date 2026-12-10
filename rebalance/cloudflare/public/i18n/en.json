@@ -8,16 +8,11 @@
   "nav.fx": "1 USD = {rate} THB",
   "nav.fxLabel": "USD/THB rate",
   "nav.displayCurrency": "Display currency",
-  "nav.modeOffline": "Offline",
-  "nav.modeOnline": "Online",
-  "nav.syncDb": "Sync DB",
-  "nav.refreshLive": "Refresh Live",
   "nav.sidebar": "Toggle settings panel",
   "nav.settings": "Settings",
   "status.loadingSqlite": "Loading quant.sqlite…",
   "status.ready": "Ready",
-  "status.dbReady": "Offline • DB",
-  "status.liveOverlay": "Online • Live",
+  "status.dbReady": "Static DB",
   "status.manual": "Dashboard Only (Manual)",
   "status.period": "{start} → {end} | Updated {dt} ({ms} ms)",
   "status.error": "Error",
@@ -235,5 +230,6 @@
   "analysis.title": "Analysis",
   "analysis.show": "Show",
   "analysis.hide": "Hide",
-  "nav.share": "Share"
+  "nav.share": "Share",
+  "nav.refresh": "Refresh data"
 }

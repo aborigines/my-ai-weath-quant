@@ -24,7 +24,7 @@ function pctClass(v) {
 }
 
 export function renderResults(container, response, ctx) {
-  const { t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode, dataMode, runMs, periodLabel } = ctx;
+  const { t, decodeTokens, fmtMoney, fmtAxis, market, triggerMode, runMs, periodLabel } = ctx;
   if (!response) {
     container.innerHTML = `<div class="card bg-base-100 border border-base-300 shadow-sm p-4"><p class="text-sm text-base-content/70">${escapeHtml(t('data.noData'))}</p></div>`;
     return;
@@ -41,7 +41,6 @@ export function renderResults(container, response, ctx) {
   const trigLabel = triggerMode === 'calendar'
     ? `${t('ctrl.trigCalendar')} ${response.rebal_days}d`
     : t('ctrl.trigSignal');
-  const modeLabel = dataMode === 'online' ? t('status.liveOverlay') : t('status.dbReady');
   const regimeText = decodeTokens(response.regime_text || '');
 
   // One strip instead of eight cards: label above, value below, hairline
@@ -146,7 +145,7 @@ export function renderResults(container, response, ctx) {
           <h2 class="text-sm sm:text-base font-extrabold mr-1">${escapeHtml(decodeTokens(response.strategy_name))}</h2>
           <span class="badge badge-sm ${response.regime_bull ? 'badge-success' : 'badge-warning'} font-bold">${escapeHtml(regimeText)}</span>
           <span class="badge badge-sm badge-primary badge-soft font-bold">${escapeHtml(trigLabel)}</span>
-          <span class="badge badge-sm ${dataMode === 'online' ? 'badge-success badge-soft' : 'badge-ghost'} font-bold">${escapeHtml(modeLabel)}</span>
+          <span class="badge badge-sm badge-ghost font-bold">${escapeHtml(t('status.dbReady'))}</span>
           <span class="badge badge-sm badge-outline">${escapeHtml(t('data.manual'))}</span>
         </div>
         <span class="mono-num text-xs text-base-content/70 font-semibold">${escapeHtml(periodLabel || '')} · ${escapeHtml(response.start_date)} → ${escapeHtml(response.end_date)}</span>

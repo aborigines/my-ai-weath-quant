@@ -11,10 +11,11 @@ commands that are not in these scripts/manifests.
   `src/engine-crypto.rs` (4H spot), `src/common.rs`; raw-buffer ABI `runDaily`/`runCrypto`.
   The built artifact `rebalance/cloudflare/public/quant-wasm.wasm` **is committed** — rebuild and commit
   it with every engine change, or the SPA keeps running the old engine.
-- `rebalance/prep-data/` — `sync-r2.ps1|sh` (rebuilds `data/quant.sqlite` + `data/signals/`, optional
-  gated R2 upload) → `scripts/sync-sqlite.py`, `scripts/compute-signals.py`.
-- `rebalance/cloudflare/` — dependency-free Worker `src/index.js` + static ESM SPA `public/`
-  (no bundler, no npm dependencies; CDN scripts carry SRI `integrity`).
+- `rebalance/prep-data/` — `sync-data.ps1|sh` (rebuilds `data/quant.sqlite` + `data/signals/`, then copies
+  both into `cloudflare/public/data/`; `scripts/build-static.py` bundles the site into `dist/`).
+- `rebalance/cloudflare/public/` — **static** ESM SPA (no worker, no API): `data/quant.sqlite` and
+  `data/signals/latest.json` are committed files fetched relatively (no bundler, no npm deps; CDN
+  scripts carry SRI `integrity`). Deploy target = `dist/` from `scripts/build-static.py`.
 - Docs: `rebalance/SPEC.md` (invariants), `rebalance/CHANGELOG.md` (one row per phase),
   `rebalance/PLAN-backlog.md` (status table), `rebalance/PLAN-*.md` (drafts),
   `.agents/skills/rebalance-quant/SKILL.md` (runbook).
@@ -22,16 +23,15 @@ commands that are not in these scripts/manifests.
 ## Gates (run in this order, from repo root, before any commit)
 ```powershell
 cargo check --target wasm32-unknown-unknown --manifest-path rebalance/engine-wasm/Cargo.toml
-node --check rebalance/cloudflare/src/index.js
 cd rebalance; .\engine-wasm\build-wasm.ps1; cd ..   # also copies quant-wasm.wasm into cloudflare/public
 python rebalance\prep-data\scripts\verify-sqlite-to-wasm.py   # must end: ALL SQLITE -> WASM MARKET CHECKS PASSED!
 python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI & I18N CHECKS PASSED
+python rebalance\prep-data\scripts\build-static.py            # must end: STATIC SITE READY
 ```
-- Data build: `cd rebalance; .\prep-data\sync-r2.ps1` (`-Fresh` re-download, `-NoNet` cache only).
-- Dev server: the user runs `wrangler dev` at `http://127.0.0.1:8787/` — verify there with a hard reload
-  (module cache); do not start another static server. First-time local R2 seed:
-  `npx wrangler r2 object put quant-rotation-data/quant.sqlite --file ..\prep-data\data\quant.sqlite --local`
-  (plus `signals/latest.json`).
+- Data build: `cd rebalance; .\prep-data\sync-data.ps1` (`-Fresh` re-download, `-NoNet` cache only) —
+  it rebuilds the DB + signal snapshots and copies them into `cloudflare/public/data/`.
+- Dev server: serve the static folder at `http://127.0.0.1:8787/` —
+  `python -m http.server 8787 --directory rebalance/cloudflare/public` (no worker/wrangler any more).
 - `verify-sqlite-to-wasm.py` needs Node on PATH (`BLOCKED: node not found`);
   `check-ui-i18n.py` only WARNs and silently skips its JS syntax check when node is missing — fix PATH
   rather than accepting that pass (fnm installs are auto-detected).
@@ -90,14 +90,16 @@ python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI
 
 ## Definition of done
 `SPEC.md` + a `CHANGELOG.md` phase row + the `PLAN-backlog.md` status row + `SKILL.md` when commands/gates
-change + all gates green + browser check at 8787 on desktop and mobile; then `spec-reviewer`, which blocks
+change + all gates green + browser check at the static dev server on desktop and mobile; then `spec-reviewer`, which blocks
 on missing doc sync.
 
 ## Hard limits
-- **Production is gated**: never run `npx wrangler deploy`, `sync-r2.ps1 -Upload`, or a non-`--local`
-  `wrangler r2 object put` without explicit approval in the current conversation.
-- Never commit generated data/artifacts: `prep-data/data/`, `*.sqlite*`, `engine-wasm/target/`, `__pycache__/`,
-  `.wrangler/`, `node_modules/` — but **do** commit `cloudflare/public/quant-wasm.wasm`.
+- **Publishing is gated**: never enable GitHub Pages, run a deploy, or publish `dist/` without explicit
+  approval in the current conversation. Pushing code to `main` is normal; the Pages workflow only runs
+  once Pages is enabled (Settings → Pages → Source: GitHub Actions).
+- Never commit generated artifacts: `prep-data/data/`, `engine-wasm/target/`, `dist/`, `__pycache__/`,
+  `node_modules/` — but **do** commit `cloudflare/public/quant-wasm.wasm` **and**
+  `cloudflare/public/data/quant.sqlite` (+ `data/signals/*.json`), which the static site serves.
 - Subagents: `orchestrator` (primary) + `data-pipeline` / `engine-rust` / `frontend-ui` / `spec-reviewer`;
   failover chains live in `.opencode/opencode.jsonc` and `.opencode/opencode-fallback.jsonc` (keep both in
   sync); run one subagent at a time.

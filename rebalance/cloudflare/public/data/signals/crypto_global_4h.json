@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "market_id": "crypto_global_4h",
+  "regime_bull": false,
+  "action_summary": "[[@@eng.crypto.actionItem|code=USDT|pct=100|amt=10581.43]]",
+  "top_k": 2,
+  "set": [
+    "USDT"
+  ],
+  "currency": "USD",
+  "ts": "2026-12-09T19:49:17Z",
+  "changed": false,
+  "prev_set": [
+    "USDT"
+  ],
+  "prev_ts": "2026-12-09T19:27:59Z"
+}

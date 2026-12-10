@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "market_id": "th_fund",
+  "regime_bull": false,
+  "action_summary": "[[@@eng.daily.actionItem|code=KT-ENERGY|pct=100|amt=33362.86]]",
+  "top_k": 1,
+  "set": [
+    "KT-ENERGY"
+  ],
+  "currency": "THB",
+  "ts": "2026-12-09T19:49:17Z",
+  "changed": false,
+  "prev_set": [
+    "KT-ENERGY"
+  ],
+  "prev_ts": "2026-12-09T19:27:59Z"
+}
