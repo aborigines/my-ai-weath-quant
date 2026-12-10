@@ -87,7 +87,7 @@
 ### Static hosting (Phase 102 — no server)
 - The app is a plain folder: `cloudflare/public/` in development, `rebalance/dist/` when deploying (`build-static.py` copies it and adds `.nojekyll`).
 - Data arrives as committed files: `data/quant.sqlite` (8.3 MB, `If-None-Match` when the host sends an ETag) and `data/signals/latest.json` (the Phase 96 snapshot the banner reads). Both are fetched with **relative** URLs, so sub-path hosting (GitHub Pages project sites) works.
-- There is no live-quote endpoint and no auth: Yahoo blocks browser CORS, so the Online mode was removed in Phase 102. The only network dependency is the CDN set (Tailwind/DaisyUI/ECharts/sql.js/fonts).
+- There is no live-quote mode and no auth in the SPA: Yahoo blocks browser CORS, so the Online mode was removed in Phase 102. The Worker files stay in the repo as an optional deploy surface (it serves the same static `public/` folder); `/api/db` and `/api/live` are simply unused by the app. The only network dependency is the CDN set (Tailwind/DaisyUI/ECharts/sql.js/fonts).
 - Deployment targets: GitHub Pages via `.github/workflows/pages.yml`, Cloudflare Pages (`build-static.py` + `dist/`), or any static host.
 
 ---

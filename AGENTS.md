@@ -16,6 +16,8 @@ commands that are not in these scripts/manifests.
 - `rebalance/cloudflare/public/` — **static** ESM SPA (no worker, no API): `data/quant.sqlite` and
   `data/signals/latest.json` are committed files fetched relatively (no bundler, no npm deps; CDN
   scripts carry SRI `integrity`). Deploy target = `dist/` from `scripts/build-static.py`.
+  The Cloudflare Worker files (`src/index.js`, `wrangler.toml`, `package.json`) are kept as an
+  optional deploy surface serving the same `public/` folder.
 - Docs: `rebalance/SPEC.md` (invariants), `rebalance/CHANGELOG.md` (one row per phase),
   `rebalance/PLAN-backlog.md` (status table), `rebalance/PLAN-*.md` (drafts),
   `.agents/skills/rebalance-quant/SKILL.md` (runbook).
