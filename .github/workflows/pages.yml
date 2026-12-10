@@ -25,10 +25,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # This repository is SHA-256 (git init --object-format=sha256). Actions
+      # checkouts run `git init` in the workspace, which defaults to SHA-1, and
+      # fetching a sha256 remote into a sha1 repo fails with
+      # "mismatched algorithms: client sha1; server sha256".
+      - name: Match the repository's SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
       # fetch-depth: 0 checks out the branch ref instead of fetching the commit
-      # SHA. Pushing the ~8.5 MB database plus several commits in one go can make
-      # a SHA fetch race the object replication ("couldn't find remote ref"),
-      # which is exactly how the first Phase 102 run failed.
+      # SHA, which keeps the checkout to a single ref fetch.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
