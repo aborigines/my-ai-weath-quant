@@ -142,16 +142,6 @@ function xmlEscape(value) {
   return s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 }
 
-function columnName(index) {
-  let n = index + 1;
-  let out = '';
-  while (n > 0) {
-    const rem = (n - 1) % 26;
-    out = String.fromCharCode(65 + rem) + out;
-    n = Math.floor((n - 1) / 26);
-  }
-  return out;
-}
 
 function sheetName(name, fallback) {
   const cleaned = String(name || fallback || 'Sheet').replace(/[:\\/?*[\]]/g, ' ').trim();
