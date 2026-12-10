@@ -46,12 +46,15 @@ async function idbPut(value) {
   }
 }
 
-async function fetchDbBytes() {
+async function fetchDbBytes(bust = false) {
   const cached = await idbGet();
   const headers = {};
   if (cached?.etag) headers['If-None-Match'] = cached.etag;
+  // Static hosts cache aggressively; Refresh data appends a cache-buster so the
+  // CDN/browser cannot serve a stale database (Phase 102).
+  const url = bust ? `data/quant.sqlite?v=${Date.now()}` : 'data/quant.sqlite';
   try {
-    const resp = await fetch('data/quant.sqlite', { headers, cache: 'no-store' });
+    const resp = await fetch(url, { headers, cache: 'no-store' });
     if (resp.status === 304 && cached?.bytes) {
       dbMeta = { etag: cached.etag || '', loadedFromCache: true, loadedAtMs: Date.now(), bytes: cached.bytes.byteLength };
       return cached.bytes;
@@ -74,7 +77,7 @@ async function fetchDbBytes() {
 export async function ensureSqlDb(force = false) {
   if (sqlDb && !force) return sqlDb;
   const t0 = performance.now();
-  const bytes = await fetchDbBytes();
+  const bytes = await fetchDbBytes(force);
   if (!SQLRuntime) {
     if (typeof window.initSqlJs !== 'function') {
       throw new Error('sql.js failed to load from CDN');
