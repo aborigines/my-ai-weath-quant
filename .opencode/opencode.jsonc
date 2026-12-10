@@ -19,8 +19,10 @@
       // No pinned model (inherits the active /models selection); failover only.
       "fallback_models": [
         "alibaba-token-plan/qwen4-max",
-        "alibaba-token-plan/glm-5.4",
-        "alibaba-token-plan/deepseek-v4.1-flash-1017"
+        "alibaba-token-plan/glm-5.3",
+        "openrouter/z-ai/glm-5.3-flash",
+        "alibaba-token-plan/deepseek-v4.1-flash-1017",
+        "openrouter/deepseek/deepseek-v4.1-flash-1017"
       ]
     },
     "data-pipeline": {
@@ -28,6 +30,8 @@
       "fallback_models": [
         "alibaba-token-plan/deepseek-v4.1-flash-1017",
         "alibaba-token-plan/glm-5.3",
+        "openrouter/z-ai/glm-5.3-flash",
+        "openrouter/deepseek/deepseek-v4.1-flash-1017",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/big-pickle"
       ]
@@ -37,6 +41,8 @@
       "fallback_models": [
         "alibaba-token-plan/deepseek-v4.1-flash-1017",
         "alibaba-token-plan/glm-5.3",
+        "openrouter/z-ai/glm-5.3-flash",
+        "openrouter/deepseek/deepseek-v4.1-flash-1017",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/big-pickle"
       ]
@@ -46,6 +52,8 @@
       "fallback_models": [
         "alibaba-token-plan/glm-5.3",
         "alibaba-token-plan/deepseek-v4.1-flash-1017",
+        "openrouter/deepseek/deepseek-v4.1-flash-1017",
+        "openrouter/z-ai/glm-5.3-flash",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/big-pickle"
       ]
@@ -55,7 +63,9 @@
       "fallback_models": [
         "alibaba-token-plan/glm-5.3",
         "alibaba-token-plan/glm-5.4",
+        "openrouter/z-ai/glm-5.3-flash",
         "alibaba-token-plan/deepseek-v4.1-flash-1017",
+        "openrouter/deepseek/deepseek-v4.1-flash-1017",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/big-pickle"
       ]
