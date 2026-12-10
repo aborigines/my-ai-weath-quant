@@ -71,42 +71,6 @@ function esc(ctx, s) {
   return typeof ctx?.escapeHtml === 'function' ? ctx.escapeHtml(s) : String(s ?? '');
 }
 
-// Target Allocation table: Asset | Price | Target (amount + %).
-// No action/current/delta/fee columns and no buy/sell labels - this card is a
-// statement of the destination weights, not a trade list.
-export function targetsHtml(rows, ctx) {
-  const t = ctx?.t || ((k) => k);
-  const list = Array.isArray(rows) ? rows : [];
-  const head = `
-  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-    <h3 class="text-sm font-extrabold">${esc(ctx, t('tickets.title'))}</h3>
-    <button type="button" data-ticket-copy="1" class="btn btn-sm btn-soft" aria-label="${esc(ctx, t('tickets.copy'))}">${esc(ctx, t('tickets.copy'))}</button>
-  </div>`;
-
-  if (list.length === 0) {
-    return `${head}<p class="text-xs text-base-content/60">${esc(ctx, t('data.noData'))}</p>`;
-  }
-
-  const body = list.map((r) => `
-    <tr data-ticket-code="${esc(ctx, r.code)}">
-      <td class="font-bold">${esc(ctx, r.code)}</td>
-      <td class="mono-num text-right">${esc(ctx, money(ctx, r.price))}</td>
-      <td class="mono-num text-right font-bold">${esc(ctx, money(ctx, r.target_native))} <span class="font-normal text-base-content/70">${esc(ctx, pctText(r.target_pct))}</span></td>
-    </tr>`).join('');
-
-  return `${head}
-  <div class="rq-scroll5">
-    <table class="table table-xs text-xs table-pin-rows w-full">
-      <thead><tr>
-        <th>${esc(ctx, t('tickets.code'))}</th>
-        <th class="text-right">${esc(ctx, t('tickets.price'))}</th>
-        <th class="text-right">${esc(ctx, t('tickets.target'))}</th>
-      </tr></thead>
-      <tbody>${body}</tbody>
-    </table>
-  </div>`;
-}
-
 // Plain-text copy of the table, one line per target (same three columns).
 export function targetsText(rows, ctx) {
   const t = ctx?.t || ((k) => k);

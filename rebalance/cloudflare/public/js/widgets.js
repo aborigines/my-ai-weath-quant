@@ -4,13 +4,12 @@
 // listeners attach once; module renderers are pure HTML/ECharts-option builders.
 // No inline onclick, no hardcoded colors, every label via t(key).
 
-import { computeRisk, drawdownOption, riskKpiHtml } from './risk.js';
 import {
-  buildTimelineCsv, buildYearlyCsv, buildSwitchesCsv, buildSummaryText,
-  downloadCsv, copyText
+  buildSummaryText, copyText, buildXlsx, downloadXlsx,
+  summarySheet, timelineSheet, yearlySheet, switchesSheet
 } from './export.js';
 import { applyShareLink } from './share.js';
-import { resolvePrice, computeTargets, targetsHtml, targetsText } from './tickets.js';
+import { resolvePrice, computeTargets, targetsText } from './tickets.js';
 import { recordSignal, checkSignal, dismissSignal, bannerHtml, checkServerSignal, dismissServerSignal, serverBannerHtml } from './alerts.js';
 import { runSweep, sweepGrid, heatmapOption } from './sweep.js';
 import { listScenarios, addScenario, removeScenario, scenariosHtml, overlayOption } from './scenarios.js';
@@ -83,33 +82,6 @@ function targetRows() {
 }
 
 // --- card builders ----------------------------------------------------------
-
-function shareExportCard(ctx) {
-  return `
-  <div class="card card-border bg-base-100 shadow-sm p-4 flex flex-col gap-2">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-sm font-extrabold">${esc(ctx.t('extras.title'))}</h3>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" id="rq-share-copy" class="btn btn-sm btn-outline">${esc(ctx.t('share.copyLink'))}</button>
-        <button type="button" id="rq-copy-summary" class="btn btn-sm btn-outline">${esc(ctx.t('extras.copySummary'))}</button>
-      </div>
-    </div>
-    <div class="flex flex-wrap items-center gap-1.5">
-      <button type="button" id="rq-csv-timeline" class="btn btn-sm btn-soft">${esc(ctx.t('extras.csvTimeline'))}</button>
-      <button type="button" id="rq-csv-yearly" class="btn btn-sm btn-soft">${esc(ctx.t('extras.csvYearly'))}</button>
-      <button type="button" id="rq-csv-switches" class="btn btn-sm btn-soft">${esc(ctx.t('extras.csvSwitches'))}</button>
-      <button type="button" id="rq-sweep-open" class="btn btn-sm btn-primary">${esc(ctx.t('sweep.title'))}</button>
-    </div>
-  </div>`;
-}
-
-function ticketsCard(ctx, market, response) {
-  if (!response || !market || !response.targets?.length) return '';
-  return `
-  <div class="card card-border bg-base-100 shadow-sm p-4">
-    ${targetsHtml(targetRows(), ctx)}
-  </div>`;
-}
 
 // --- DCA plan card (Phase 100.3) ---------------------------------------------
 
@@ -219,20 +191,6 @@ function dcaSummaryLine(ctx, settings) {
   return `${ctx.t('dca.title')}: ${ctx.t('dca.total', { n: plan.length, amount: deps.fmtMoney(total, deps.displayCurrency()) })}`;
 }
 
-function riskCard(ctx, response, market) {
-  if (!response?.curve || response.curve.length < 2) return '';
-  return `
-  <div class="card card-border bg-base-100 shadow-sm p-4">
-    <div class="flex items-center justify-between gap-2 mb-1">
-      <h3 class="text-sm font-extrabold">${esc(ctx.t('risk.chartTitle'))} <span class="badge badge-sm badge-ghost mono-num ml-1">${esc(response.currency)}</span></h3>
-    </div>
-    <div id="rq-drawdown" class="w-full h-[180px]"></div>
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-2">
-      ${riskKpiHtml(computeRisk(response, market), ctx)}
-    </div>
-  </div>`;
-}
-
 function scenariosCard(ctx, market) {
   if (!market) return '';
   const list = listScenarios(market.id);
@@ -291,10 +249,6 @@ function mountChart(el, option) {
   el._rqRo = new ResizeObserver(() => chart.resize());
   el._rqRo.observe(el);
   return chart;
-}
-
-function paintDrawdown(ctx, response, market) {
-  mountChart(document.getElementById('rq-drawdown'), drawdownOption(computeRisk(response, market), ctx));
 }
 
 function paintSweepHeatmap() {
@@ -413,17 +367,10 @@ function renderExtras() {
   const ctx = baseCtx();
   const settings = deps.getSettings();
   const wasSweepOpen = document.getElementById('rq-sweep-modal')?.open === true;
-  const targets = ticketsCard(ctx, market, response);
-  const dcaCard = dcaPlanCard(ctx, market, settings);
-  // Phase 100.3: the DCA plan control takes the left column the removed
-  // holdings-units block used to occupy; the target card keeps the right one.
-  const decisionRow = targets
-    ? `<div class="grid gap-4 items-start lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">${dcaCard}${targets}</div>`
-    : dcaCard;
+  // Phase 101: target allocation is export-only now, so the DCA plan control
+  // takes the whole row.
   extrasHost.innerHTML = [
-    shareExportCard(ctx),
-    decisionRow,
-    riskCard(ctx, response, market),
+    dcaPlanCard(ctx, market, settings),
     scenariosCard(ctx, market),
     sweepModal(ctx)
   ].join('');
@@ -439,11 +386,55 @@ function renderExtras() {
     dcaFocus = null;
   }
   extrasDirty = false;
-  paintDrawdown(ctx, response, market);
   if (compareOpen) paintScenarioOverlay();
   if (wasSweepOpen) {
     document.getElementById('rq-sweep-modal')?.showModal();
     paintSweepHeatmap();
+  }
+}
+
+// Navbar Export menu: one Excel workbook (4 sheets) or a clipboard copy.
+async function handleExport(btn) {
+  if (!deps) return;
+  const response = deps.getResponse();
+  const market = deps.getMarket();
+  if (!response || !market) return;
+  const ctx = baseCtx();
+  const settings = deps.getSettings();
+  const kind = btn.dataset.export;
+  if (kind === 'summary') {
+    const lines = [dcaSummaryLine(ctx, settings)].filter(Boolean);
+    if (await copyText(buildSummaryText(response, market, ctx, lines))) flashButton(btn, ctx.t('share.copied'));
+    return;
+  }
+  if (kind === 'targets') {
+    if (await copyText(targetsText(targetRows(), ctx))) flashButton(btn, ctx.t('share.copied'));
+    return;
+  }
+  // Excel: Summary (KPIs + settings + targets), Timeline, Yearly, Switches.
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = ctx.t('export.building');
+  try {
+    const sheets = [
+      summarySheet(response, market, ctx, {
+        settings,
+        extraLines: [dcaSummaryLine(ctx, settings)].filter(Boolean),
+        targets: targetRows()
+      }),
+      timelineSheet(response, ctx),
+      yearlySheet(response),
+      switchesSheet(response)
+    ];
+    const bytes = await buildXlsx(sheets);
+    if (bytes) {
+      downloadXlsx(`rq-${market.id}-${response.start_date}_${response.end_date}.xlsx`, bytes);
+    }
+  } catch (_) {
+    // A failed build must leave the UI usable; the item just restores its label.
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
   }
 }
 
@@ -473,20 +464,7 @@ function wireOnce() {
     const settings = deps.getSettings();
     if (!response || !market) return;
 
-    if (btn.id === 'rq-share-copy') {
-      if (await copyText(location.href)) flashButton(btn, ctx.t('share.copied'));
-    } else if (btn.id === 'rq-copy-summary') {
-      if (await copyText(buildSummaryText(response, market, ctx, [dcaSummaryLine(ctx, settings)].filter(Boolean)))) flashButton(btn, ctx.t('share.copied'));
-    } else if (btn.id === 'rq-csv-timeline') {
-      downloadCsv(`rq-${market.id}-timeline.csv`, buildTimelineCsv(response, ctx));
-    } else if (btn.id === 'rq-csv-yearly') {
-      downloadCsv(`rq-${market.id}-yearly.csv`, buildYearlyCsv(response));
-    } else if (btn.id === 'rq-csv-switches') {
-      downloadCsv(`rq-${market.id}-switches.csv`, buildSwitchesCsv(response));
-    } else if (btn.id === 'rq-sweep-open') {
-      document.getElementById('rq-sweep-modal')?.showModal();
-      paintSweepHeatmap();
-    } else if (btn.id === 'rq-sweep-run') {
+    if (btn.id === 'rq-sweep-run') {
       startSweep(ctx);
     } else if (btn.id === 'rq-sweep-abort') {
       if (sweepState?.controller) sweepState.controller.aborted = true;
@@ -535,9 +513,25 @@ function wireOnce() {
       });
     } else if (btn.hasAttribute('data-dca-info')) {
       document.getElementById('rq-dca-info')?.showModal();
-    } else if (btn.dataset.ticketCopy) {
-      if (await copyText(targetsText(targetRows(), ctx))) flashButton(btn, ctx.t('share.copied'));
     }
+  });
+
+  // Sweep + export moved out of the extras host (analysis group header and the
+  // navbar dropdown), so they are delegated at document level.
+  document.addEventListener('click', (e) => {
+    const target = e.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const sweepBtn = target.closest('[data-sweep-open]');
+    if (sweepBtn) {
+      const modal = document.getElementById('rq-sweep-modal');
+      if (modal) {
+        modal.showModal();
+        paintSweepHeatmap();
+      }
+      return;
+    }
+    const exportBtn = target.closest('[data-export]');
+    if (exportBtn) handleExport(exportBtn);
   });
 
   // DCA plan edits re-run the engine, so they apply on `change` (blur / Enter)

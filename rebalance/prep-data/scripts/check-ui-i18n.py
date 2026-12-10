@@ -165,7 +165,7 @@ def main():
         "[data-basket-chip]", "[data-chip-move]", "[data-info-topic]", "[data-dca-info]",
         ".tab", "summary", "#rq-sort-score", "#rq-sort-basket",
         "#rq-sweep-metric-cagr", "#rq-sweep-metric-maxdd", "[data-scenario-load]",
-        "[data-scenario-del]", "[data-ticket-copy]", "[data-alert-dismiss]",
+        "[data-scenario-del]", "[data-alert-dismiss]",
     ]
     missing_targets = [sel for sel in required_targets if sel not in minheight_sels]
     coarse_ok = bool(coarse_match) and not missing_targets

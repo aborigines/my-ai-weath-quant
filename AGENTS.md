@@ -70,7 +70,7 @@ python rebalance\prep-data\scripts\check-ui-i18n.py           # must end: ALL UI
   nothing hover-only, `grid-cols-2` pairs with no orphan cells, `.mono-num` on every figure.
 - Per-market simulation settings persist in `localStorage['rq_sim_v3']` (the legacy `rq_v2_sim` cookie is
   migrated once on boot, then deleted; the cookie is read/written again only when `localStorage` throws).
-  Theme/lang/FX/currency/mode stay in `rq2_*` cookies. Share links carry a fixed key subset
+  Theme/lang/FX/currency/mode and the analysis-panel fold state stay in `rq2_*` cookies. Share links carry a fixed key subset
   (`SETTINGS_KEYS` in `share.js`) in `#s=<base64url>`, applied at boot through `sanitizeSettings`; extend
   that subset when adding a persisted setting. The URL always mirrors the active setup (the payload also
   carries `cur`): mutations push one debounced history entry, `popstate` re-applies it, boot normalises

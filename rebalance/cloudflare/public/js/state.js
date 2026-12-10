@@ -88,6 +88,15 @@ export function getDataMode() {
   return getCookie('rq2_mode') === 'online' ? 'online' : 'offline';
 }
 
+// Analysis panel fold state (charts.js): default open, remembered per browser.
+export function getAnalysisOpen() {
+  return getCookie('rq2_analysis') !== 'closed';
+}
+
+export function setAnalysisOpen(open) {
+  setCookie('rq2_analysis', open ? 'open' : 'closed');
+}
+
 export function defaultSettingsForMarket(market) {
   // Market defaults are denominated in the market's native currency;
   // the UI field works in the DISPLAY currency, so convert on default.

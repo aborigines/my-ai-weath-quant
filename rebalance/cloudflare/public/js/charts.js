@@ -1,4 +1,6 @@
 import { monthlyEnriched as monthlyEnrichedRows } from './export.js';
+import { computeRisk, drawdownOption, riskKpiHtml } from './risk.js';
+import { getAnalysisOpen, setAnalysisOpen } from './state.js';
 
 // Wealth Rebalance - decision banner, KPIs, Apache ECharts curve, tables, monthly timeline.
 
@@ -9,6 +11,12 @@ function escapeHtml(s) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+// Tokens are read at paint time so a theme switch recolors every chart.
+function readToken(name) {
+  if (typeof document === 'undefined') return '';
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 function pctClass(v) {
@@ -36,10 +44,12 @@ export function renderResults(container, response, ctx) {
   const modeLabel = dataMode === 'online' ? t('status.liveOverlay') : t('status.dbReady');
   const regimeText = decodeTokens(response.regime_text || '');
 
-  const kpiCard = (label, value, cls = '') =>
-    `<div class="card card-border bg-base-100 shadow-sm p-3.5">
-       <div class="text-xs font-semibold uppercase tracking-wide text-base-content/70 truncate">${escapeHtml(label)}</div>
-       <div class="kpi-val mono-num text-lg sm:text-xl font-extrabold mt-1 ${cls} truncate">${escapeHtml(value)}</div>
+  // One strip instead of eight cards: label above, value below, hairline
+  // dividers only (Phase 101.1).
+  const kpiCell = (label, value, cls = '') =>
+    `<div class="min-w-0 px-3 py-2">
+       <div class="text-xs font-semibold uppercase tracking-wide text-base-content/60 truncate">${escapeHtml(label)}</div>
+       <div class="kpi-val mono-num text-sm sm:text-base font-extrabold mt-0.5 ${cls} truncate">${escapeHtml(value)}</div>
      </div>`;
 
   const targets = (response.targets || [])
@@ -60,6 +70,8 @@ export function renderResults(container, response, ctx) {
     .join('');
 
   const lookbacks = market.lookbacks_days || [];
+  const analysisOpen = getAnalysisOpen();
+  const hasRisk = Array.isArray(response.curve) && response.curve.length >= 2;
   const basketIndex = new Map((market.assets || []).map((a, i) => [a.id, i]));
   let scoreSort = 'score';
   const scoresBody = () => {
@@ -142,18 +154,31 @@ export function renderResults(container, response, ctx) {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${targets || `<p class="text-xs text-base-content/60">${escapeHtml(t('data.noData'))}</p>`}</div>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-      ${kpiCard(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency))}
-      ${kpiCard(t('data.kpiRoi'), fmtPct(response.roi_pct), pctClass(response.roi_pct))}
-      ${kpiCard(t('data.kpiCagr'), `${fmtPct(response.cagr_pct)}/yr`, pctClass(response.cagr_pct))}
-      ${kpiCard(t('data.kpiMaxDd'), fmtPct(response.max_dd_pct), 'text-error')}
-      ${kpiCard(t('data.kpiSwitches'), t('data.times', { n: response.switches }))}
-      ${kpiCard(t('data.kpiFees'), fmtMoney(response.total_fees, response.currency))}
-      ${kpiCard(t('data.kpiInvested'), fmtMoney(response.total_invested, response.currency))}
-      ${kpiCard(t('data.kpiProfit'), fmtMoney(response.net_profit, response.currency), pctClass(response.net_profit))}
+    <div class="card card-border bg-base-100 shadow-sm p-0 overflow-hidden">
+      <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 [&>*]:border-b [&>*]:border-base-300 md:[&>*]:border-b-0 [&>*]:border-r [&>*]:border-base-300 [&>*:last-child]:border-r-0">
+        ${kpiCell(t('data.kpiFinal'), fmtMoney(response.final_equity, response.currency))}
+        ${kpiCell(t('data.kpiRoi'), fmtPct(response.roi_pct), pctClass(response.roi_pct))}
+        ${kpiCell(t('data.kpiCagr'), `${fmtPct(response.cagr_pct)}/yr`, pctClass(response.cagr_pct))}
+        ${kpiCell(t('data.kpiMaxDd'), fmtPct(response.max_dd_pct), 'text-error')}
+        ${kpiCell(t('data.kpiSwitches'), t('data.times', { n: response.switches }))}
+        ${kpiCell(t('data.kpiFees'), fmtMoney(response.total_fees, response.currency))}
+        ${kpiCell(t('data.kpiInvested'), fmtMoney(response.total_invested, response.currency))}
+        ${kpiCell(t('data.kpiProfit'), fmtMoney(response.net_profit, response.currency), pctClass(response.net_profit))}
+      </div>
     </div>
 
-    <div class="card card-border bg-base-100 shadow-sm p-4">
+    <div class="card card-border bg-base-100 shadow-sm p-4" id="rq-analysis">
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 class="text-sm font-extrabold mr-1">${escapeHtml(t('analysis.title'))}</h3>
+        <button type="button" data-sweep-open class="btn btn-sm btn-outline">${escapeHtml(t('sweep.title'))}</button>
+        <button type="button" data-analysis-toggle class="btn btn-sm btn-ghost ml-auto" aria-expanded="${analysisOpen ? 'true' : 'false'}" aria-controls="rq-analysis-body">
+          <span data-analysis-label>${escapeHtml(analysisOpen ? t('analysis.hide') : t('analysis.show'))}</span>
+          <svg data-analysis-chevron viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-3.5 shrink-0 transition-transform ${analysisOpen ? 'rotate-180' : ''}" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div id="rq-analysis-body" class="flex flex-col gap-3 mt-2.5"${analysisOpen ? '' : ' hidden'}>
+
+    <div class="card card-border bg-base-200/40 shadow-sm p-4">
       <div class="flex items-center justify-between gap-2 mb-1">
         <h3 class="text-sm font-extrabold">${escapeHtml(t('chart.strategy'))} <span class="badge badge-xs badge-ghost mono-num ml-1">${escapeHtml(response.currency)}</span></h3>
       </div>
@@ -199,6 +224,19 @@ export function renderResults(container, response, ctx) {
       <div class="card card-border bg-base-100 shadow-sm p-4 overflow-x-auto">
         <h3 class="text-sm font-extrabold mb-2">${escapeHtml(t('data.monthly'))}</h3>
         ${monthlyHtml}
+      </div>
+    </div>
+
+    ${hasRisk ? `<div class="card card-border bg-base-200/40 shadow-sm p-4">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <h3 class="text-sm font-extrabold">${escapeHtml(t('risk.chartTitle'))} <span class="badge badge-xs badge-ghost mono-num ml-1">${escapeHtml(response.currency)}</span></h3>
+      </div>
+      <div id="rq-drawdown" class="w-full h-[180px]"></div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-2">
+        ${riskKpiHtml(computeRisk(response, market), { ...ctx, token: readToken, escapeHtml: (s) => escapeHtml(s) })}
+      </div>
+    </div>` : ''}
+
       </div>
     </div>
   `;
@@ -302,7 +340,40 @@ export function renderResults(container, response, ctx) {
     el._rqRo = new ResizeObserver(() => chart.resize());
     el._rqRo.observe(el);
   };
-  renderChart();
+
+  // Drawdown lives inside the collapsible analysis group now; paint it lazily so
+  // a closed group never initialises ECharts in a zero-width container.
+  const paintDrawdown = () => {
+    const el = container.querySelector('#rq-drawdown');
+    if (!el || el.clientWidth === 0 || typeof window.echarts === 'undefined') return;
+    let chart = echarts.getInstanceByDom(el);
+    if (!chart) chart = echarts.init(el);
+    try {
+      chart.setOption(drawdownOption(computeRisk(response, market), {
+        ...ctx, token: readToken, escapeHtml: (s) => escapeHtml(s)
+      }), { notMerge: true });
+      chart.resize();
+    } catch (_) { /* chart failed to paint; the KPI cards still render */ }
+  };
+
+  const analysisBody = container.querySelector('#rq-analysis-body');
+  const paintAnalysis = () => {
+    if (!analysisBody || analysisBody.hidden) return;
+    renderChart();
+    paintDrawdown();
+  };
+  container.querySelector('[data-analysis-toggle]')?.addEventListener('click', () => {
+    const open = analysisBody.hidden;
+    setAnalysisOpen(open);
+    analysisBody.hidden = !open;
+    const btn = container.querySelector('[data-analysis-toggle]');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const label = container.querySelector('[data-analysis-label]');
+    if (label) label.textContent = open ? t('analysis.hide') : t('analysis.show');
+    container.querySelector('[data-analysis-chevron]')?.classList.toggle('rotate-180', open);
+    if (open) requestAnimationFrame(paintAnalysis);
+  });
+  paintAnalysis();
   const setSort = (mode) => {
     scoreSort = mode;
     const body = container.querySelector('#rq-scores-body');

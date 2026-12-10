@@ -113,7 +113,6 @@
       #rq-sweep-metric-maxdd,
       [data-scenario-load],
       [data-scenario-del],
-      [data-ticket-copy],
       [data-alert-dismiss] {
         min-width: 2.5rem;
         min-height: 2.5rem;
@@ -203,6 +202,14 @@
           <button id="nav-mode-online" type="button" class="btn btn-sm join-item font-bold" data-i18n="nav.modeOnline">Online</button>
         </div>
         <button id="sync-btn" type="button" class="btn btn-sm btn-primary font-bold flex-none" data-i18n="nav.syncDb">Sync DB</button>
+        <div class="dropdown dropdown-end flex-none">
+          <button id="nav-export" type="button" tabindex="0" class="btn btn-sm btn-outline font-bold" data-i18n="nav.export">Export</button>
+          <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-50 w-52 p-1 shadow-lg border border-base-300">
+            <li><button type="button" data-export="excel" class="btn btn-sm btn-ghost justify-start w-full" data-i18n="export.excel">Excel workbook</button></li>
+            <li><button type="button" data-export="summary" class="btn btn-sm btn-ghost justify-start w-full" data-i18n="export.summary">Copy summary</button></li>
+            <li><button type="button" data-export="targets" class="btn btn-sm btn-ghost justify-start w-full" data-i18n="export.targets">Copy targets</button></li>
+          </ul>
+        </div>
       </div>
     </div>
   </header>
